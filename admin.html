@@ -1,0 +1,979 @@
+<div id="view-admin" class="view-section container-fluid p-3 p-md-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 stagger-1 gap-2">
+        <div class="d-flex align-items-center gap-3 flex-wrap">
+            <h5 class="fw-bold text-white mb-0 d-flex align-items-center text-nowrap">
+                <div class="bg-success text-black rounded-circle d-flex align-items-center justify-content-center me-2" style="width:28px; height:28px; font-size:1rem;"><i class="bi bi-shield-check"></i></div>
+                Admin Console
+            </h5>
+            <div class="nav-tabs-custom d-flex">
+                <button class="tab-btn active" id="btnTabEmp" onclick="window.switchAdminTab('emp')"><i class="bi bi-people-fill me-1"></i>พนักงาน</button>
+                <button class="tab-btn" id="btnTabLeave" onclick="window.switchAdminTab('leave')"><i class="bi bi-calendar2-check-fill me-1" style="color: #a855f7;"></i>ลางาน</button>
+                <button class="tab-btn" id="btnTabAcc" onclick="window.switchAdminTab('acc')"><i class="bi bi-cone-striped me-1"></i>อุบัติเหตุ</button>
+                <button class="tab-btn" id="btnTabWarn" onclick="window.switchAdminTab('warn')"><i class="bi bi-exclamation-triangle-fill me-1 text-danger"></i>ใบเตือน</button>
+                <button class="tab-btn" id="btnTabPayroll" onclick="window.switchAdminTab('payroll')"><i class="bi bi-cash-coin me-1 text-warning"></i>เงินเดือน</button>
+                <button class="tab-btn" id="btnTabEval" onclick="window.switchAdminTab('eval')"><i class="bi bi-star-fill me-1 text-success"></i>ประเมิน</button>
+                <button class="tab-btn" id="btnTabContact" onclick="window.switchAdminTab('contact')"><i class="bi bi-telephone-inbound-fill me-1 text-primary"></i>ติดต่อศูนย์</button>
+                <button class="tab-btn position-relative" id="btnTabCert" onclick="window.switchAdminTab('cert')">
+                    <i class="bi bi-file-earmark-check-fill me-1 text-info"></i>หนังสือรับรอง
+                    <span id="badgeCertPendingCount" class="badge bg-danger text-white rounded-pill ms-1 d-none" style="font-size: 0.65rem;">0</span>
+                </button>
+            </div>
+        </div>
+        <div class="d-flex gap-2">
+            <button class="btn btn-sm btn-outline-info rounded-pill px-3 admin-only hover-scale" onclick="window.exportEmployeesToCSV()" style="display:none;"><i class="bi bi-file-earmark-excel me-1"></i>Export ทะเบียน</button>
+            <button class="btn btn-sm btn-success rounded-pill px-3 text-dark fw-bold shadow-sm admin-only hover-scale" onclick="window.openModal('create')" style="display:none;"><i class="bi bi-person-plus-fill me-1"></i>เพิ่มพนักงานใหม่</button>
+            <button class="btn btn-sm btn-outline-danger rounded-pill px-2 hover-scale" onclick="window.logout()" title="ออกจากระบบ"><i class="bi bi-power"></i></button>
+        </div>
+    </div>
+
+    <div id="section-admin-emp">
+        <div class="row g-2 mb-3 stagger-2">
+            <div class="col-md-4">
+                <div class="stat-card h-100 d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="text-secondary text-uppercase" style="font-size:0.7rem; letter-spacing:1px;">พนักงาน (Active)</div>
+                        <h3 class="fw-bold text-white mb-0" id="statTotal">0</h3>
+                    </div>
+                    <div class="stat-icon"><i class="bi bi-people-fill"></i></div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="stat-card h-100 d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="text-secondary text-uppercase" style="font-size:0.7rem; letter-spacing:1px;">สัดส่วนเพศ</div>
+                        <div class="d-flex align-items-baseline gap-3">
+                            <div><span class="fs-5 fw-bold text-white" id="statMale">0</span> <span class="text-secondary small">ชาย</span></div>
+                            <div class="vr bg-secondary opacity-50" style="height: 15px;"></div>
+                            <div><span class="fs-5 fw-bold text-white" id="statFemale">0</span> <span class="text-secondary small">หญิง</span></div>
+                        </div>
+                    </div>
+                    <div class="stat-icon text-info bg-info bg-opacity-10"><i class="bi bi-gender-ambiguous"></i></div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="stat-card clickable h-100 d-flex justify-content-between align-items-center" onclick="window.openBirthdayModal()">
+                    <div>
+                        <div class="text-secondary text-uppercase" style="font-size:0.7rem; letter-spacing:1px;">วันเกิดเดือนนี้ <i class="bi bi-search text-success ms-1" style="font-size:0.6rem;"></i></div>
+                        <h3 class="fw-bold text-white mb-0" id="statBirth">0</h3>
+                    </div>
+                    <div class="stat-icon text-warning bg-warning bg-opacity-10"><i class="bi bi-cake2-fill"></i></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2 p-2 rounded-3 border border-secondary border-opacity-25 bg-black bg-opacity-25 stagger-3">
+            <div class="d-flex flex-wrap gap-2 align-items-center">
+                <div class="input-group input-group-sm" style="width: 240px;">
+                    <span class="input-group-text bg-transparent border-secondary text-secondary border-end-0"><i class="bi bi-search"></i></span>
+                    <input type="text" class="form-control bg-transparent border-secondary border-start-0 text-white shadow-none px-0" id="searchInput" onkeyup="window.filterTable()" placeholder="ค้นหาชื่อ, รหัส, ทะเบียนรถ...">
+                </div>
+                <select class="form-select form-select-sm bg-dark border-secondary text-warning rounded-pill px-3 shadow-none" style="width:auto;" id="filterEmpGroup" onchange="window.filterTable()">
+                    <option value="ALL">ทุกกลุ่มงาน</option>
+                    <option value="พขร.">พขร.</option>
+                    <option value="เด็กรถ,โฟร์คลิฟ">เด็กรถ,โฟร์คลิฟ</option>
+                    <option value="ออฟฟิศ">ออฟฟิศ</option>
+                </select>
+                <select class="form-select form-select-sm bg-dark border-secondary text-info rounded-pill px-3 shadow-none" style="width:auto;" id="filterEmpType" onchange="window.filterTable()">
+                    <option value="ALL">ทุกสังกัด</option>
+                    <option value="VKT">VKT</option>
+                    <option value="รถร่วม">รถร่วม</option>
+                    <option value="VKT/รถร่วม">VKT/รถร่วม</option>
+                </select>
+            </div>
+            <div class="d-flex gap-2 align-items-center flex-wrap">
+                <div class="form-check form-switch me-1 mb-0 d-flex align-items-center">
+                    <input class="form-check-input border-secondary shadow-none" type="checkbox" role="switch" id="showResignedCheck" onchange="window.filterTable()" style="cursor:pointer; width: 2em;">
+                    <label class="form-check-label text-secondary small ms-2" for="showResignedCheck" style="cursor:pointer;">รวมลาออก</label>
+                </div>
+                <button class="btn btn-sm btn-success text-dark fw-bold px-3 rounded-pill shadow-sm hover-scale text-nowrap" onclick="window.openSafetyDoc2Modal()"><i class="bi bi-file-earmark-spreadsheet-fill me-1"></i>เอกสารข้อ 2 (ทะเบียนลูกจ้าง)</button>
+                <button class="btn btn-sm btn-outline-secondary text-light px-3 rounded-pill hover-scale" onclick="window.openPositionStatsModal()"><i class="bi bi-pie-chart me-1"></i>ตำแหน่ง</button>
+                <button class="btn btn-sm btn-outline-secondary text-light px-3 rounded-pill hover-scale" onclick="window.openYearlyStatsModal()"><i class="bi bi-graph-up me-1"></i>สถิติรายปี</button>
+                <select class="form-select form-select-sm bg-dark border-secondary text-white rounded-pill px-3 shadow-none" style="width:auto;" id="rowsPerPage" onchange="window.renderTable(window.currentDisplayData)">
+                    <option value="50" selected>50 แถว</option>
+                    <option value="100">100 แถว</option>
+                    <option value="all">ทั้งหมด</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="glass-container-table stagger-4">
+            <div class="table-responsive">
+                <table class="table table-hover table-custom mb-0" id="adminTable">
+                    <thead>
+                        <tr>
+                            <th onclick="window.sortData('id')" class="ps-4">ID</th>
+                            <th onclick="window.sortData('name')">ชื่อ-นามสกุล</th>
+                            <th onclick="window.sortData('empGroup')">กลุ่ม / สังกัด</th>
+                            <th onclick="window.sortData('position')">ตำแหน่ง / ทะเบียนรถ</th>
+                            <th class="text-center" onclick="window.sortData('startDate')">อายุงาน</th>
+                            <th class="text-center" onclick="window.sortData('status')">สถานะ</th>
+                            <th class="text-center">อุบัติเหตุ</th>
+                            <th class="text-center">ใบเตือน</th>
+                            <th class="text-center">เอกสาร</th>
+                            <th class="text-end pe-4">จัดการ</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody">
+                        <tr><td colspan="10" class="text-center py-5 text-muted">กำลังโหลดข้อมูล...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="p-1 px-3 border-top border-secondary border-opacity-25 text-end bg-black bg-opacity-25"><small class="text-muted" id="tableFooter">Total: 0</small></div>
+        </div>
+    </div>
+
+    <div id="section-admin-leave" class="d-none">
+        <ul class="nav nav-pills custom-nav-pills mb-3 stagger-2" id="leaveAdminTabs" role="tablist">
+            <li class="nav-item">
+                <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#leave-pending" type="button">
+                    <i class="bi bi-hourglass-split me-1"></i>รออนุมัติ <span class="badge bg-danger ms-1" id="leavePendingCount">0</span>
+                </button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link" data-bs-toggle="tab" data-bs-target="#leave-manpower" type="button" onclick="window.renderManpowerTable()">
+                    <i class="bi bi-people-fill me-1 text-success"></i>Manpower เทศกาล
+                </button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link" data-bs-toggle="tab" data-bs-target="#leave-summary" type="button" onclick="window.renderLeaveSummaryTable()">
+                    <i class="bi bi-table me-1 text-info"></i>สรุปยอดรายปี
+                </button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link" data-bs-toggle="tab" data-bs-target="#leave-history" type="button" onclick="window.loadLeaveHistoryTable()">
+                    <i class="bi bi-clock-history me-1"></i>ประวัติการลา
+                </button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link" data-bs-toggle="tab" data-bs-target="#leave-settings" type="button">
+                    <i class="bi bi-gear-fill me-1 text-warning"></i>ตั้งค่าวันหยุด & เทศกาล
+                </button>
+            </li>
+        </ul>
+
+        <div class="tab-content stagger-3">
+            <div class="tab-pane fade show active" id="leave-pending">
+                <div class="d-flex justify-content-between align-items-center mb-2 p-2 rounded-3 border border-secondary border-opacity-25 bg-black bg-opacity-25">
+                    <h6 class="text-white fw-bold mb-0 ms-2"><i class="bi bi-list-check text-warning me-2"></i>รายการใบลาที่รออนุมัติ</h6>
+                    <div class="d-flex gap-2">
+                        <button class="btn btn-sm btn-success rounded-pill px-3 fw-bold text-dark" onclick="window.processLeaveRequests('Approved')"><i class="bi bi-check-circle me-1"></i>อนุมัติที่เลือก</button>
+                        <button class="btn btn-sm btn-danger rounded-pill px-3" onclick="window.processLeaveRequests('Rejected')"><i class="bi bi-x-circle me-1"></i>ไม่อนุมัติ</button>
+                    </div>
+                </div>
+                <div class="glass-container-table">
+                    <div class="table-responsive">
+                        <table class="table table-hover table-custom mb-0 align-middle">
+                            <thead>
+                                <tr>
+                                    <th class="ps-4" style="width:40px;"><input type="checkbox" class="form-check-input bg-dark border-secondary cursor-pointer" id="selectAllLeave" onchange="window.toggleSelectAllLeave(this)"></th>
+                                    <th>เลขที่ใบลา</th>
+                                    <th>พนักงาน</th>
+                                    <th>ประเภท</th>
+                                    <th>เริ่ม - สิ้นสุด</th>
+                                    <th class="text-center">จำนวนวัน</th>
+                                    <th>เหตุผล</th>
+                                </tr>
+                            </thead>
+                            <tbody id="pendingLeaveBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="tab-pane fade" id="leave-manpower">
+                <div class="row g-2 mb-3">
+                    <div class="col-6 col-md"><div class="stat-card border-success"><div class="small text-secondary">พร้อมรับงาน</div><h4 class="fw-bold text-success mb-0" id="mpStatReady">0</h4></div></div>
+                    <div class="col-6 col-md"><div class="stat-card"><div class="small text-secondary">ไม่พร้อมรับงาน</div><h4 class="fw-bold text-light mb-0" id="mpStatNotReady">0</h4></div></div>
+                    <div class="col-6 col-md"><div class="stat-card border-warning"><div class="small text-secondary">ลาเพิ่ม (ก่อน/หลัง)</div><h4 class="fw-bold text-warning mb-0" id="mpStatLeave">0</h4></div></div>
+                    <div class="col-6 col-md"><div class="stat-card border-danger"><div class="small text-danger">แจ้งลา (ยังไม่ลงใบลา)</div><h4 class="fw-bold text-danger mb-0" id="mpStatMissing">0</h4></div></div>
+                    <div class="col-12 col-md"><div class="stat-card"><div class="small text-muted">ยังไม่ตอบแผน</div><h4 class="fw-bold text-secondary mb-0" id="mpStatNoResp">0</h4></div></div>
+                </div>
+                <div class="d-flex flex-wrap gap-2 mb-2 p-2 rounded-3 border border-secondary border-opacity-25 bg-black bg-opacity-25 align-items-center">
+                    <select id="mpCampaignSelect" class="form-select form-select-sm bg-dark text-warning border-warning w-auto rounded-pill" onchange="window.renderManpowerTable()"></select>
+                    <select id="mpLocationFilter" class="form-select form-select-sm bg-dark text-light border-secondary w-auto rounded-pill" onchange="window.renderManpowerTable()"><option value="ALL">ทุกลาน</option></select>
+                    <select id="mpGroupFilter" class="form-select form-select-sm bg-dark text-light border-secondary w-auto rounded-pill" onchange="window.renderManpowerTable()">
+                        <option value="ALL">แสดงทุกกลุ่ม</option>
+                        <option value="ready_work">พร้อมรับงาน</option>
+                        <option value="not_ready">ไม่พร้อมรับงาน</option>
+                        <option value="extra_leave">ลาเพิ่ม (ก่อน/หลัง)</option>
+                        <option value="missing_leave">แจ้งลาแต่ยังไม่ลงใบลา</option>
+                        <option value="no_response">ยังไม่ตอบแผน</option>
+                    </select>
+                    <input type="text" id="mpSearchInput" class="form-control form-control-sm bg-dark text-white border-secondary rounded-pill ms-auto" style="width:200px;" placeholder="ค้นหาชื่อ, รหัส..." onkeyup="window.renderManpowerTable()">
+                </div>
+                <div class="glass-container-table">
+                    <div class="table-responsive">
+                        <table class="table table-hover table-custom mb-0 align-middle">
+                            <thead>
+                                <tr>
+                                    <th class="ps-4">รหัส</th>
+                                    <th>ชื่อ-สกุล</th>
+                                    <th>ลาน / สถานที่</th>
+                                    <th>สถานะ / แผนเทศกาล</th>
+                                    <th>หมายเหตุ / ช่วงวันลาจริง</th>
+                                </tr>
+                            </thead>
+                            <tbody id="manpowerTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="tab-pane fade" id="leave-summary">
+                <div class="d-flex flex-wrap gap-2 mb-2 p-2 rounded-3 border border-secondary border-opacity-25 bg-black bg-opacity-25 align-items-center">
+                    <select id="leaveSummaryYear" class="form-select form-select-sm bg-dark text-warning border-secondary w-auto rounded-pill" onchange="window.renderLeaveSummaryTable()"></select>
+                    <input type="text" id="searchLeaveSummary" class="form-control form-control-sm bg-dark text-white border-secondary rounded-pill" style="width:220px;" placeholder="ค้นหาชื่อ, รหัส..." onkeyup="window.renderLeaveSummaryTable()">
+                    <div class="ms-auto d-flex gap-2 align-items-center flex-wrap">
+                        <small class="text-muted">Export รายวัน:</small>
+                        <input type="date" id="exportDailyStart" class="form-control form-control-sm bg-dark text-white border-secondary w-auto">
+                        <input type="date" id="exportDailyEnd" class="form-control form-control-sm bg-dark text-white border-secondary w-auto">
+                        <button class="btn btn-sm btn-outline-success rounded-pill px-3" onclick="window.exportDailyLeaveCSV()"><i class="bi bi-download me-1"></i>CSV รายวัน</button>
+                    </div>
+                </div>
+                <div class="glass-container-table">
+                    <div class="table-responsive">
+                        <table class="table table-hover table-custom mb-0 align-middle text-center">
+                            <thead>
+                                <tr>
+                                    <th class="text-start ps-4">พนักงาน</th>
+                                    <th>พักร้อน</th>
+                                    <th>กิจ(ไม่หัก)</th>
+                                    <th>กิจ(หัก)</th>
+                                    <th>ป่วย(ไม่มีใบ)</th>
+                                    <th>ป่วย(มีใบ)</th>
+                                    <th>สลับวันหยุด</th>
+                                    <th>อื่นๆ</th>
+                                </tr>
+                            </thead>
+                            <tbody id="leaveSummaryBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="tab-pane fade" id="leave-history">
+                <div class="d-flex flex-wrap gap-2 mb-2 p-2 rounded-3 border border-secondary border-opacity-25 bg-black bg-opacity-25 align-items-center">
+                    <select id="leaveReportYear" class="form-select form-select-sm bg-dark text-white border-secondary w-auto rounded-pill" onchange="window.loadLeaveHistoryTable()"></select>
+                    <select id="leaveReportMonth" class="form-select form-select-sm bg-dark text-white border-secondary w-auto rounded-pill" onchange="window.loadLeaveHistoryTable()">
+                        <option value="all">ทุกเดือน</option>
+                        <option value="01">มกราคม</option><option value="02">กุมภาพันธ์</option><option value="03">มีนาคม</option>
+                        <option value="04">เมษายน</option><option value="05">พฤษภาคม</option><option value="06">มิถุนายน</option>
+                        <option value="07">กรกฎาคม</option><option value="08">สิงหาคม</option><option value="09">กันยายน</option>
+                        <option value="10">ตุลาคม</option><option value="11">พฤศจิกายน</option><option value="12">ธันวาคม</option>
+                    </select>
+                    <input type="text" id="searchLeaveHistory" class="form-control form-control-sm bg-dark text-white border-secondary rounded-pill ms-auto" style="width:220px;" placeholder="ค้นหาชื่อ, รหัส..." onkeyup="window.filterLeaveHistoryTable()">
+                    <button class="btn btn-sm btn-outline-success rounded-pill px-3" onclick="window.exportLeaveSummaryToExcel()"><i class="bi bi-file-earmark-excel me-1"></i>Export CSV</button>
+                </div>
+                <div class="glass-container-table">
+                    <div class="table-responsive">
+                        <table class="table table-hover table-custom mb-0 align-middle">
+                            <thead>
+                                <tr>
+                                    <th class="ps-4">เลขที่ใบลา</th>
+                                    <th>พนักงาน</th>
+                                    <th>ประเภท</th>
+                                    <th>ระยะเวลา</th>
+                                    <th class="text-center">จำนวนวัน</th>
+                                    <th class="text-center">สถานะ</th>
+                                    <th class="text-center pe-4">จัดการ</th>
+                                </tr>
+                            </thead>
+                            <tbody id="historyLeaveBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="tab-pane fade" id="leave-settings">
+                <div class="row g-3">
+                    <div class="col-12">
+                        <div class="card bg-transparent border-success border-opacity-25">
+                            <div class="card-header text-success border-secondary border-opacity-25"><i class="bi bi-calendar-heart me-2"></i>กำหนดช่วงวันหยุดยาว / เทศกาล (Popup หน้า User)</div>
+                            <div class="card-body">
+                                <input type="hidden" id="campIdEdit">
+                                <div class="row g-2 align-items-end mb-3">
+                                    <div class="col-md-4"><label class="small text-muted">ชื่อเทศกาล</label><input type="text" id="campNameInput" class="form-control form-control-sm" placeholder="เช่น เทศกาลสงกรานต์ 2570"></div>
+                                    <div class="col-md-2"><label class="small text-muted">วันเริ่มหยุด</label><input type="date" id="campStartInput" class="form-control form-control-sm"></div>
+                                    <div class="col-md-2"><label class="small text-muted">วันสิ้นสุด</label><input type="date" id="campEndInput" class="form-control form-control-sm"></div>
+                                    <div class="col-md-2"><div class="form-check mb-1"><input class="form-check-input" type="checkbox" id="campActiveCheck" checked><label class="form-check-label small" for="campActiveCheck">เปิดแสดง Popup</label></div></div>
+                                    <div class="col-md-2 d-flex gap-1">
+                                        <button class="btn btn-sm btn-success text-dark fw-bold rounded-pill w-100" onclick="window.saveCampaignAdmin()">บันทึก</button>
+                                        <button class="btn btn-sm btn-outline-secondary rounded-pill" id="btnCancelCampEdit" style="display:none;" onclick="window.resetCampaignFormAdmin()">ยกเลิก</button>
+                                    </div>
+                                </div>
+                                <div class="table-responsive" style="min-height:auto;">
+                                    <table class="table table-dark table-sm align-middle mb-0">
+                                        <thead><tr><th>ชื่อเทศกาล</th><th>ช่วงวันหยุด</th><th>สถานะ</th><th class="text-end">จัดการ</th></tr></thead>
+                                        <tbody id="adminCampaignsBody"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card bg-transparent border-info border-opacity-25 h-100">
+                            <div class="card-header text-info border-secondary border-opacity-25"><i class="bi bi-calendar-week me-2"></i>ตั้งค่าวันเสาร์หยุดตั้งต้น</div>
+                            <div class="card-body">
+                                <label class="small text-muted mb-2">กำหนดวันเสาร์หยุดครั้งแรกของปี เพื่อให้ระบบคำนวณเสาร์เว้นเสาร์อัตโนมัติ</label>
+                                <div class="d-flex gap-2">
+                                    <input type="date" id="baseSaturdayInput" class="form-control form-control-sm w-auto">
+                                    <button class="btn btn-sm btn-info px-4 fw-bold rounded-pill text-dark" onclick="window.saveBaseSaturday()">บันทึก</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card bg-transparent border-warning border-opacity-25 h-100">
+                            <div class="card-header text-warning border-secondary border-opacity-25"><i class="bi bi-calendar-x me-2"></i>วันหยุดบริษัทประจำปี</div>
+                            <div class="card-body d-flex flex-column justify-content-center">
+                                <label class="small text-muted mb-3">เพิ่ม แก้ไข หรือลบวันหยุดประจำปีของบริษัท</label>
+                                <button class="btn btn-outline-warning w-100 rounded-pill fw-bold" onclick="window.openHolidayModal()"><i class="bi bi-gear me-2"></i>เปิดหน้าจัดการวันหยุด</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="section-admin-acc" class="d-none">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 stagger-2">
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <div class="stat-card clickable border-warning p-2 px-3 d-flex align-items-center gap-3" onclick="window.showModalSafe('accTopCausesModal')">
+                    <div class="stat-icon text-warning bg-warning bg-opacity-10"><i class="bi bi-cone-striped"></i></div>
+                    <div>
+                        <h6 class="text-secondary mb-0" style="font-size: 0.7rem;" id="accStatYearLabel">อุบัติเหตุทั้งหมด</h6>
+                        <h4 class="fw-bold text-warning mb-0"><span id="accTotalCount">0</span> <span class="fs-6 fw-normal text-muted">ครั้ง</span></h4>
+                    </div>
+                </div>
+                <div class="stat-card border-info p-2 px-3 d-flex align-items-center gap-3">
+                    <div class="stat-icon text-info bg-info bg-opacity-10"><i class="bi bi-bandaid"></i></div>
+                    <div>
+                        <h6 class="text-secondary mb-0" style="font-size: 0.7rem;">ลูกจ้างบาดเจ็บ (ข้อ 6)</h6>
+                        <h4 class="fw-bold text-info mb-0"><span id="accInjuryCount">0</span> <span class="fs-6 fw-normal text-muted">ราย</span></h4>
+                    </div>
+                </div>
+            </div>
+            <div class="d-flex flex-wrap align-items-center gap-2 ms-auto">
+                <select id="accYearFilter" class="form-select form-select-sm rounded-pill bg-dark text-warning border-warning px-3 w-auto" onchange="window.filterAccidentTable()"><option value="ALL">ทุกปีรวมกัน</option></select>
+                <select id="accInjuryFilter" class="form-select form-select-sm rounded-pill bg-dark text-light border-secondary px-3 w-auto" onchange="window.filterAccidentTable()">
+                    <option value="ALL">ทุกประเภท</option>
+                    <option value="INJURY">เฉพาะมีผู้บาดเจ็บ</option>
+                    <option value="PROPERTY">เฉพาะทรัพย์สิน</option>
+                </select>
+                <input type="text" class="form-control form-control-sm bg-dark text-white border-secondary rounded-pill" style="width:200px;" id="searchAccidentInput" onkeyup="window.filterAccidentTable()" placeholder="ค้นหาชื่อ, เลขที่ ACC...">
+                <button type="button" class="btn btn-sm btn-warning fw-bold text-dark rounded-pill px-3 text-nowrap" onclick="window.openSafetyDoc6Modal()"><i class="bi bi-clipboard2-pulse-fill me-1"></i>เอกสารข้อ 6 (สถิติอุบัติเหตุ)</button>
+            </div>
+        </div>
+        <div class="glass-container-table stagger-3">
+            <div class="table-responsive">
+                <table class="table table-hover table-custom mb-0 align-middle">
+                    <thead>
+                        <tr>
+                            <th class="ps-4">เลขที่ / สถานะ</th>
+                            <th>พนักงาน</th>
+                            <th>วันเวลาเกิดเหตุ</th>
+                            <th>สถานที่</th>
+                            <th>รถ / ทะเบียน</th>
+                            <th>สาเหตุหลัก</th>
+                            <th class="text-center pe-4">เอกสาร / รูป</th>
+                        </tr>
+                    </thead>
+                    <tbody id="adminAccidentTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div id="section-admin-warn" class="d-none">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3 stagger-2">
+            <div class="stat-card clickable border-danger p-2 px-3 d-flex align-items-center gap-3" onclick="window.showModalSafe('warnTopEmpModal')">
+                <div class="stat-icon text-danger bg-danger bg-opacity-10"><i class="bi bi-file-earmark-break"></i></div>
+                <div>
+                    <h6 class="text-secondary mb-0" style="font-size: 0.7rem;">ใบเตือนทั้งหมด</h6>
+                    <h4 class="fw-bold text-danger mb-0"><span id="warnTotalCount">0</span> <span class="fs-6 fw-normal text-muted">ใบ</span></h4>
+                </div>
+            </div>
+            <div class="d-flex gap-2 align-items-center ms-auto">
+                <input type="text" class="form-control form-control-sm bg-dark text-white border-secondary rounded-pill" style="width:240px;" id="searchWarnInput" onkeyup="window.filterWarnTable()" placeholder="ค้นหาชื่อ, รหัส, เลขที่ใบเตือน...">
+                <button class="btn btn-danger btn-sm rounded-pill px-4 fw-bold text-nowrap" onclick="window.openCreateWarningModal()"><i class="bi bi-plus-circle me-1"></i>ออกใบเตือน</button>
+            </div>
+        </div>
+        <div class="glass-container-table stagger-3">
+            <div class="table-responsive">
+                <table class="table table-hover table-custom mb-0 align-middle">
+                    <thead>
+                        <tr>
+                            <th class="ps-4">เลขที่เอกสาร</th>
+                            <th>พนักงาน</th>
+                            <th>วันที่ออก</th>
+                            <th>วันที่ทำผิด</th>
+                            <th>ฐานความผิด</th>
+                            <th class="text-center pe-4">เอกสาร</th>
+                        </tr>
+                    </thead>
+                    <tbody id="adminWarnTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div id="section-admin-payroll" class="d-none">
+        <div class="row g-2 mb-3 stagger-2">
+            <div class="col-md-4"><div class="stat-card" style="border-left: 3px solid #00E676;"><div class="small text-secondary">รวมเงินเดือนสุทธิ</div><h3 class="fw-bold text-success mb-0" id="statPayrollNet">0.00</h3></div></div>
+            <div class="col-md-4"><div class="stat-card" style="border-left: 3px solid #0dcaf0;"><div class="small text-secondary">รวมประกันสังคม (นำส่ง)</div><h3 class="fw-bold text-info mb-0" id="statPayrollSSO">0.00</h3></div></div>
+            <div class="col-md-4"><div class="stat-card" style="border-left: 3px solid #ffc107;"><div class="small text-secondary">จำนวนสลิปที่ออกแล้ว</div><h3 class="fw-bold text-warning mb-0"><span id="statPayrollCount">0</span> <span class="fs-6 fw-normal text-muted">ใบ</span></h3></div></div>
+        </div>
+        <div class="d-flex flex-wrap gap-2 mb-2 p-2 rounded-3 border border-secondary border-opacity-25 bg-black bg-opacity-25 stagger-3">
+            <select id="filterPayrollYear" class="form-select form-select-sm bg-dark text-light border-secondary rounded-pill w-auto" onchange="window.filterPayrollTable()"></select>
+            <select id="filterPayrollMonthSelect" class="form-select form-select-sm bg-dark text-light border-secondary rounded-pill w-auto" onchange="window.filterPayrollTable()">
+                <option value="all">ทุกเดือน</option>
+                <option value="01">มกราคม</option><option value="02">กุมภาพันธ์</option><option value="03">มีนาคม</option>
+                <option value="04">เมษายน</option><option value="05">พฤษภาคม</option><option value="06">มิถุนายน</option>
+                <option value="07">กรกฎาคม</option><option value="08">สิงหาคม</option><option value="09">กันยายน</option>
+                <option value="10">ตุลาคม</option><option value="11">พฤศจิกายน</option><option value="12">ธันวาคม</option>
+            </select>
+            <input type="text" class="form-control form-control-sm bg-dark text-white border-secondary rounded-pill" style="width:180px;" id="searchPayrollInput" onkeyup="window.filterPayrollTable()" placeholder="ค้นหาพนักงาน...">
+            <select id="filterPayrollPosition" class="form-select form-select-sm bg-dark text-light border-secondary rounded-pill w-auto" onchange="window.filterPayrollTable()"><option value="all">ทุกตำแหน่ง</option></select>
+            <select id="filterSlipStatus" class="form-select form-select-sm bg-dark text-light border-secondary rounded-pill w-auto" onchange="window.filterPayrollTable()">
+                <option value="all">ทุกสถานะ</option>
+                <option value="issued">ออกสลิปแล้ว</option>
+                <option value="pending">ยังไม่ออก</option>
+            </select>
+            <select id="filterPayrollEmpStatus" class="form-select form-select-sm bg-dark text-light border-secondary rounded-pill w-auto" onchange="window.filterPayrollTable()">
+                <option value="Active">เฉพาะทำงานอยู่</option>
+                <option value="all">รวมลาออก</option>
+            </select>
+        </div>
+        <div class="glass-container-table stagger-4">
+            <div class="table-responsive">
+                <table class="table table-hover table-custom mb-0 align-middle">
+                    <thead>
+                        <tr>
+                            <th class="ps-4">ID</th>
+                            <th>ชื่อ-นามสกุล</th>
+                            <th>ตำแหน่ง</th>
+                            <th class="text-end">ฐานเงินเดือน</th>
+                            <th class="text-end text-success">ยอดรับสุทธิ</th>
+                            <th class="text-end text-info">ประกันสังคม</th>
+                            <th class="text-center">ประวัติสลิป</th>
+                            <th class="text-end pe-4">จัดการ</th>
+                        </tr>
+                    </thead>
+                    <tbody id="adminPayrollTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div id="section-admin-eval" class="d-none">
+        <div class="row g-2 mb-3 stagger-2">
+            <div class="col-md-4"><div class="stat-card" style="border-left: 3px solid #198754;"><div class="small text-secondary">ผู้ถูกประเมิน</div><h3 class="fw-bold text-success mb-0" id="statEvalTotal">0</h3></div></div>
+            <div class="col-md-4"><div class="stat-card" style="border-left: 3px solid #ffc107;"><div class="small text-secondary">คะแนนเฉลี่ยรวม</div><h3 class="fw-bold text-warning mb-0" id="statEvalAvg">0.00</h3></div></div>
+            <div class="col-md-4"><div class="stat-card" style="border-left: 3px solid #6c757d;"><div class="small text-secondary">ไม่ได้ประสานงาน</div><h3 class="fw-bold text-secondary mb-0" id="statEvalNA">0</h3></div></div>
+        </div>
+        <div class="d-flex flex-wrap gap-2 mb-2 p-2 rounded-3 border border-secondary border-opacity-25 bg-black bg-opacity-25 stagger-3">
+            <input type="month" id="filterEvalMonth" class="form-control form-control-sm bg-dark text-light border-secondary rounded-pill w-auto" onchange="window.filterAdminEvalTable()">
+            <input type="text" class="form-control form-control-sm bg-dark text-white border-secondary rounded-pill" style="width:240px;" id="searchEvalInput" onkeyup="window.filterAdminEvalTable()" placeholder="ค้นหาชื่อผู้ถูกประเมิน...">
+        </div>
+        <div class="glass-container-table stagger-4">
+            <div class="table-responsive">
+                <table class="table table-hover table-custom mb-0 align-middle">
+                    <thead>
+                        <tr>
+                            <th class="ps-4">เดือนที่ประเมิน</th>
+                            <th>ผู้ถูกประเมิน</th>
+                            <th class="text-center">จำนวนผู้ประเมิน</th>
+                            <th class="text-center">คะแนนเฉลี่ย</th>
+                            <th class="text-center pe-4">รายละเอียด</th>
+                        </tr>
+                    </thead>
+                    <tbody id="adminEvalTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div id="section-admin-contact" class="d-none">
+        <div class="d-flex justify-content-between align-items-center mb-3 stagger-2">
+            <div class="stat-card border-primary p-2 px-3 d-flex align-items-center gap-3">
+                <div class="stat-icon text-primary bg-primary bg-opacity-10"><i class="bi bi-telephone-inbound"></i></div>
+                <div><h6 class="text-secondary mb-0" style="font-size: 0.7rem;">รายชื่อผู้ติดต่อ</h6><h4 class="fw-bold text-primary mb-0" id="contactTotalCount">0</h4></div>
+            </div>
+            <button class="btn btn-primary btn-sm rounded-pill px-4 fw-bold" onclick="window.openContactModal()"><i class="bi bi-plus-circle me-1"></i>เพิ่มผู้ติดต่อ</button>
+        </div>
+        <div class="glass-container-table stagger-3">
+            <div class="table-responsive">
+                <table class="table table-hover table-custom mb-0 align-middle">
+                    <thead>
+                        <tr>
+                            <th class="ps-4 text-warning">กลุ่ม / โซน</th>
+                            <th>รหัส</th>
+                            <th>ชื่อ - นามสกุล</th>
+                            <th>ตำแหน่ง</th>
+                            <th>เบอร์โทร</th>
+                            <th class="text-end pe-4">จัดการ</th>
+                        </tr>
+                    </thead>
+                    <tbody id="adminContactTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div id="section-admin-cert" class="d-none">
+        <div class="row g-2 mb-3 stagger-2">
+            <div class="col-md-4"><div class="stat-card" style="border-left: 3px solid #ffc107;"><div class="small text-secondary">รออนุมัติ (Pending)</div><h3 class="fw-bold text-warning mb-0" id="statCertPending">0</h3></div></div>
+            <div class="col-md-4"><div class="stat-card" style="border-left: 3px solid #00E676;"><div class="small text-secondary">อนุมัติแล้ว (Approved)</div><h3 class="fw-bold text-success mb-0" id="statCertApproved">0</h3></div></div>
+            <div class="col-md-4"><div class="stat-card" style="border-left: 3px solid #0dcaf0;"><div class="small text-secondary">คำขอทั้งหมด</div><h3 class="fw-bold text-info mb-0" id="statCertTotal">0</h3></div></div>
+        </div>
+        <div class="d-flex flex-wrap gap-2 mb-2 p-2 rounded-3 border border-secondary border-opacity-25 bg-black bg-opacity-25 stagger-3">
+            <input type="text" class="form-control form-control-sm bg-dark text-white border-secondary rounded-pill" style="width:240px;" id="searchCertInput" onkeyup="window.filterAdminCertTable()" placeholder="ค้นหาชื่อ, รหัส, เลขที่คำขอ...">
+            <select id="filterCertStatus" class="form-select form-select-sm bg-dark text-light border-secondary rounded-pill w-auto" onchange="window.filterAdminCertTable()">
+                <option value="all">ทุกสถานะ</option>
+                <option value="Pending">รออนุมัติ</option>
+                <option value="Approved">อนุมัติแล้ว</option>
+                <option value="Rejected">ไม่อนุมัติ</option>
+            </select>
+        </div>
+        <div class="glass-container-table stagger-4">
+            <div class="table-responsive">
+                <table class="table table-hover table-custom mb-0 align-middle">
+                    <thead>
+                        <tr>
+                            <th class="ps-4">เลขที่คำขอ / วันที่</th>
+                            <th>พนักงาน</th>
+                            <th>ตำแหน่ง</th>
+                            <th>วัตถุประสงค์</th>
+                            <th class="text-center">อายุเอกสาร (30 วัน)</th>
+                            <th class="text-center">สถานะ</th>
+                            <th class="text-end pe-4">จัดการ</th>
+                        </tr>
+                    </thead>
+                    <tbody id="adminCertTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade admin-popup-modal" id="safetyDoc2Modal" tabindex="-1">
+        <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content border-neon-success">
+                <div class="modal-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <h5 class="modal-title fw-bold text-success mb-0"><i class="bi bi-file-earmark-spreadsheet-fill me-2"></i>เอกสารข้อ 2 : ทะเบียนลูกจ้าง และยอดสรุปจำนวนลูกจ้าง</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row g-2 mb-3 p-3 rounded border border-secondary border-opacity-25 bg-black bg-opacity-50 align-items-end">
+                        <div class="col-lg-3 col-md-6">
+                            <label class="small text-muted mb-1 fw-bold">ชื่อสถานประกอบกิจการ</label>
+                            <input type="text" id="doc2CompanyName" class="form-control form-control-sm" value="ห้างหุ้นส่วนจำกัด วีเคที ทรานสปอร์ต" oninput="window.renderSafetyDoc2()">
+                        </div>
+                        <div class="col-lg-2 col-md-6">
+                            <label class="small text-muted mb-1 fw-bold">ตัวกรองปี (พ.ศ.)</label>
+                            <select id="doc2YearFilter" class="form-select form-select-sm text-warning fw-bold" onchange="window.renderSafetyDoc2()"><option value="all" selected>ทุกปี (ทั้งหมด)</option></select>
+                        </div>
+                        <div class="col-lg-2 col-md-6">
+                            <label class="small text-muted mb-1 fw-bold">สถานะพนักงาน</label>
+                            <select id="doc2StatusFilter" class="form-select form-select-sm" onchange="window.renderSafetyDoc2()">
+                                <option value="Active" selected>ทำงานอยู่ (Active)</option>
+                                <option value="all">ทั้งหมด (รวมลาออก)</option>
+                            </select>
+                        </div>
+                        <div class="col-lg-2 col-md-6">
+                            <label class="small text-muted mb-1 fw-bold">ขอบเขตลูกจ้าง</label>
+                            <select id="doc2ScopeFilter" class="form-select form-select-sm text-success fw-bold" onchange="window.renderSafetyDoc2()">
+                                <option value="company" selected>ไม่รวมรถร่วม (เฉพาะ หจก.)</option>
+                                <option value="all">รวมรถร่วมบริการ</option>
+                            </select>
+                        </div>
+                        <div class="col-lg-3 col-md-12 text-lg-end d-flex gap-2 justify-content-lg-end mt-2 mt-lg-0">
+                            <button type="button" class="btn btn-sm btn-outline-info rounded-pill px-3 fw-bold text-nowrap" onclick="window.exportSafetyDocExcel('safetyDoc2PrintArea', 'ข้อ2_ทะเบียนลูกจ้างและยอดสรุป')"><i class="bi bi-file-earmark-excel-fill me-1"></i>โหลด Excel</button>
+                            <button type="button" class="btn btn-sm btn-success text-dark rounded-pill px-3 fw-bold text-nowrap" onclick="window.printSafetyDoc('safetyDoc2PrintArea', 'เอกสารข้อ 2 ทะเบียนลูกจ้างและยอดสรุป')"><i class="bi bi-printer-fill me-1"></i>พิมพ์ / PDF</button>
+                        </div>
+                    </div>
+                    <div id="safetyDoc2PrintArea" class="p-3 rounded bg-white text-dark" style="overflow-x: auto;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade admin-popup-modal" id="safetyDoc6Modal" tabindex="-1">
+        <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content border-neon-warning">
+                <div class="modal-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <h5 class="modal-title fw-bold text-warning mb-0"><i class="bi bi-clipboard2-pulse-fill me-2"></i>เอกสารข้อ 6 : สถิติการประสบอันตรายจากการทำงาน</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row g-2 mb-3 p-3 rounded border border-secondary border-opacity-25 bg-black bg-opacity-50 align-items-end">
+                        <div class="col-lg-4 col-md-6">
+                            <label class="small text-muted mb-1 fw-bold">ชื่อสถานประกอบกิจการ</label>
+                            <input type="text" id="doc6CompanyName" class="form-control form-control-sm" value="ห้างหุ้นส่วนจำกัด วีเคที ทรานสปอร์ต" oninput="window.renderSafetyDoc6()">
+                        </div>
+                        <div class="col-lg-2 col-md-6">
+                            <label class="small text-muted mb-1 fw-bold">ประจำปี (พ.ศ.)</label>
+                            <select id="doc6YearFilter" class="form-select form-select-sm text-warning fw-bold" onchange="window.renderSafetyDoc6()"></select>
+                        </div>
+                        <div class="col-lg-3 col-md-6">
+                            <label class="small text-muted mb-1 fw-bold">ขอบเขตผู้ปฏิบัติงาน</label>
+                            <select id="doc6ScopeFilter" class="form-select form-select-sm" onchange="window.renderSafetyDoc6()">
+                                <option value="company" selected>เฉพาะลูกจ้าง หจก. (ไม่รวมรถร่วม)</option>
+                                <option value="all">รวมทั้งหมด (แยกรายชื่อรถร่วมด้านล่าง)</option>
+                            </select>
+                        </div>
+                        <div class="col-lg-3 col-md-6 text-md-end d-flex gap-2 justify-content-md-end mt-2 mt-lg-0">
+                            <button type="button" class="btn btn-sm btn-outline-info rounded-pill px-3 fw-bold text-nowrap" onclick="window.exportSafetyDocExcel('safetyDoc6PrintArea', 'ข้อ6_สถิติการประสบอันตรายจากการทำงาน')"><i class="bi bi-file-earmark-excel-fill me-1"></i>โหลด Excel</button>
+                            <button type="button" class="btn btn-sm btn-warning text-dark rounded-pill px-3 fw-bold text-nowrap" onclick="window.printSafetyDoc('safetyDoc6PrintArea', 'เอกสารข้อ 6 สถิติการประสบอันตรายจากการทำงาน')"><i class="bi bi-printer-fill me-1"></i>พิมพ์ / PDF</button>
+                        </div>
+                    </div>
+                    <div id="safetyDoc6PrintArea" class="p-3 rounded bg-white text-dark" style="overflow-x: auto;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade admin-popup-modal" id="payrollModal" tabindex="-1" data-bs-backdrop="static">
+        <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content border-success">
+                <div class="modal-header border-bottom border-success">
+                    <h5 class="modal-title fw-bold text-success fs-6"><i class="bi bi-cash-coin me-2"></i>ออกสลิปเงินเดือน</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-3">
+                    <form id="payrollForm" onsubmit="window.submitPayrollForm(event)">
+                        <input type="hidden" id="pr_empId"><input type="hidden" id="pr_prefix"><input type="hidden" id="pr_firstName"><input type="hidden" id="pr_lastName"><input type="hidden" id="pr_position">
+                        <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+                            <h6 class="fw-bold text-white mb-0" id="pr_empName">...</h6>
+                            <div class="form-check form-switch mb-0" id="keepPrevDataContainer">
+                                <input class="form-check-input border-warning" type="checkbox" id="keepPrevData" onchange="window.toggleKeepData()">
+                                <label class="form-check-label text-warning small" for="keepPrevData">ดึงข้อมูลเดือนล่าสุด</label>
+                            </div>
+                        </div>
+                        <div class="row g-2 mb-2">
+                            <div class="col-md-6"><label class="small text-muted">วันที่จ่ายเงิน *</label><input type="date" class="form-control form-control-sm" id="pr_payDate" required onchange="window.calcPayrollTotals()"></div>
+                            <div class="col-md-6"><label class="small text-muted">ฐานเงินเดือน *</label><input type="number" class="form-control form-control-sm text-end" id="pr_baseSalary" required onkeyup="window.calcPayrollTotals()" onchange="window.calcPayrollTotals()"></div>
+                        </div>
+                        <div class="row g-2">
+                            <div class="col-md-6">
+                                <div class="p-2 rounded border border-success border-opacity-25">
+                                    <div class="text-success fw-bold small mb-2">รายได้อื่นๆ</div>
+                                    <div class="input-group input-group-sm mb-1"><span class="input-group-text lbl-fit">1. ประกันสังคม (ออกให้)</span><input type="number" class="form-control payroll-input" id="pr_inc1" onkeyup="window.calcPayrollTotals()"></div>
+                                    <div class="input-group input-group-sm mb-1"><span class="input-group-text lbl-fit">2. ค่าเที่ยว</span><input type="number" class="form-control payroll-input" id="pr_inc2" onkeyup="window.calcPayrollTotals()"></div>
+                                    <div class="input-group input-group-sm mb-1"><span class="input-group-text lbl-fit">3. ค่ายกขน</span><input type="number" class="form-control payroll-input" id="pr_inc3" onkeyup="window.calcPayrollTotals()"></div>
+                                    <div class="input-group input-group-sm mb-1"><span class="input-group-text lbl-fit">4. ค่าดูแลลูกพ่วง</span><input type="number" class="form-control payroll-input" id="pr_inc4" onkeyup="window.calcPayrollTotals()"></div>
+                                    <div class="input-group input-group-sm mb-1"><span class="input-group-text lbl-fit">5. เบี้ยขยัน</span><input type="number" class="form-control payroll-input" id="pr_inc5" onkeyup="window.calcPayrollTotals()"></div>
+                                    <div class="input-group input-group-sm mb-1"><span class="input-group-text lbl-fit">6. เบี้ยพิเศษ</span><input type="number" class="form-control payroll-input" id="pr_inc6" onkeyup="window.calcPayrollTotals()"></div>
+                                    <div class="input-group input-group-sm mb-1"><span class="input-group-text lbl-fit">7. เบี้ยเลี้ยง</span><input type="number" class="form-control payroll-input" id="pr_inc7" onkeyup="window.calcPayrollTotals()"></div>
+                                    <div class="input-group input-group-sm mb-1"><span class="input-group-text lbl-fit">8. ค่าล่วงเวลา</span><input type="number" class="form-control payroll-input" id="pr_inc8" onkeyup="window.calcPayrollTotals()"></div>
+                                    <div class="input-group input-group-sm mb-1"><input type="text" id="pr_inc9_name" class="form-control lbl-fit" value="รายได้อื่นๆ 1"><input type="number" class="form-control payroll-input" id="pr_inc9" onkeyup="window.calcPayrollTotals()"></div>
+                                    <div class="input-group input-group-sm mb-1"><input type="text" id="pr_inc10_name" class="form-control lbl-fit" value="รายได้อื่นๆ 2"><input type="number" class="form-control payroll-input" id="pr_inc10" onkeyup="window.calcPayrollTotals()"></div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="p-2 rounded border border-danger border-opacity-25">
+                                    <div class="text-danger fw-bold small mb-2">รายการหัก</div>
+                                    <div class="input-group input-group-sm mb-1"><span class="input-group-text lbl-fit">1. ภาษี ณ ที่จ่าย (1%)</span><input type="number" class="form-control payroll-input payroll-dec" id="pr_dec1" onkeyup="window.calcPayrollTotals()"></div>
+                                    <div class="input-group input-group-sm mb-1"><span class="input-group-text lbl-fit">2. ประกันสังคม</span><input type="number" class="form-control payroll-input payroll-dec" id="pr_dec2" onkeyup="window.calcPayrollTotals()"></div>
+                                    <div class="input-group input-group-sm mb-1"><span class="input-group-text lbl-fit">3. เงินประกัน</span><input type="number" class="form-control payroll-input payroll-dec" id="pr_dec3" onkeyup="window.calcPayrollTotals()"></div>
+                                    <div class="input-group input-group-sm mb-1"><span class="input-group-text lbl-fit">4. เบิกล่วงหน้า</span><input type="number" class="form-control payroll-input payroll-dec" id="pr_dec4" onkeyup="window.calcPayrollTotals()"></div>
+                                    <div class="input-group input-group-sm mb-1"><span class="input-group-text lbl-fit">5. ค่าไฟ</span><input type="number" class="form-control payroll-input payroll-dec" id="pr_dec5" onkeyup="window.calcPayrollTotals()"></div>
+                                    <div class="input-group input-group-sm mb-1"><span class="input-group-text lbl-fit">6. ผ่อนโทรศัพท์</span><input type="number" class="form-control payroll-input payroll-dec" id="pr_dec6" onkeyup="window.calcPayrollTotals()"></div>
+                                    <div class="input-group input-group-sm mb-1"><span class="input-group-text lbl-fit">7. เงินกู้ยืม</span><input type="number" class="form-control payroll-input payroll-dec" id="pr_dec7" onkeyup="window.calcPayrollTotals()"></div>
+                                    <div class="input-group input-group-sm mb-1"><span class="input-group-text lbl-fit">8. ค่าเสียหายรถ</span><input type="number" class="form-control payroll-input payroll-dec" id="pr_dec8" onkeyup="window.calcPayrollTotals()"></div>
+                                    <div class="input-group input-group-sm mb-1"><input type="text" id="pr_dec9_name" class="form-control lbl-fit" value="ค่างวดรถส่วนตัว"><input type="number" class="form-control payroll-input payroll-dec" id="pr_dec9" onkeyup="window.calcPayrollTotals()"></div>
+                                    <div class="input-group input-group-sm mb-1"><input type="text" id="pr_dec10_name" class="form-control lbl-fit" value="ค่าค้างตู้ / อื่นๆ"><input type="number" class="form-control payroll-input payroll-dec" id="pr_dec10" onkeyup="window.calcPayrollTotals()"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row g-2 mt-2 text-center">
+                            <div class="col-md-4"><div class="p-2 rounded border border-success border-opacity-50"><div class="small text-muted">รวมรายรับ</div><div class="text-success fw-bold fs-5" id="pr_totalIncomeShow">0.00</div></div></div>
+                            <div class="col-md-4"><div class="p-2 rounded border border-danger border-opacity-50"><div class="small text-muted">รวมรายการหัก</div><div class="text-danger fw-bold fs-5" id="pr_totalDeductShow">0.00</div></div></div>
+                            <div class="col-md-4"><div class="p-2 rounded border border-warning"><div class="small text-warning">ยอดรับสุทธิ</div><div class="text-warning fw-bold fs-4" id="pr_netSalaryShow">0.00</div></div></div>
+                        </div>
+                        <div class="mt-3 text-end border-top border-secondary pt-2">
+                            <button type="button" class="btn btn-sm btn-secondary rounded-pill px-4 me-2" data-bs-dismiss="modal">ยกเลิก</button>
+                            <button type="submit" class="btn btn-sm btn-success fw-bold text-dark rounded-pill px-5" id="btnSubmitPayroll">บันทึกสลิปเงินเดือน</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade admin-popup-modal" id="payrollHistoryModal" tabindex="-1">
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content border-neon-info">
+                <div class="modal-header"><h5 class="modal-title fw-bold text-info">ประวัติสลิปเงินเดือน</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body p-0">
+                    <table class="table table-dark table-hover mb-0 text-center align-middle">
+                        <thead><tr><th class="ps-4 text-start">วันที่จ่าย</th><th class="text-end">รายรับรวม</th><th class="text-end">รายการหัก</th><th class="text-end">สุทธิ</th><th>พิมพ์สลิป</th><th class="pe-4">จัดการ</th></tr></thead>
+                        <tbody id="payrollHistoryBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade admin-popup-modal" id="evalDetailModal" tabindex="-1">
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content border-neon-success">
+                <div class="modal-header"><h5 class="modal-title text-success fw-bold">รายละเอียดผลประเมิน</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body">
+                    <div class="mb-3 d-flex justify-content-between align-items-center pb-2 border-bottom border-secondary">
+                        <div><h5 class="text-white mb-0" id="detailEvalName">...</h5><small class="text-warning" id="detailEvalMonth"></small></div>
+                        <h3 class="text-success fw-bold mb-0" id="detailEvalAvg">0.00</h3>
+                    </div>
+                    <div id="evalDetailList"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade admin-popup-modal" id="accTopCausesModal" tabindex="-1">
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content border-neon-warning">
+                <div class="modal-header"><h5 class="modal-title fw-bold text-warning">สถิติอุบัติเหตุสูงสุด - <span id="accTopModalYearText">ทุกปี</span></h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body" id="accTopCausesList"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade admin-popup-modal" id="warnTopEmpModal" tabindex="-1">
+        <div class="modal-dialog modal-md modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content border-neon-danger">
+                <div class="modal-header"><h5 class="modal-title fw-bold text-danger">ถูกเตือนบ่อย (Top 10)</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body" id="warnTopEmployeesList"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade admin-popup-modal" id="birthdayModal" tabindex="-1">
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content border-neon-warning">
+                <div class="modal-header"><h5 class="modal-title fw-bold text-warning">วันเกิดเดือนนี้</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body" id="birthdayListBody"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade admin-popup-modal" id="positionStatsModal" tabindex="-1">
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content border-neon-success">
+                <div class="modal-header"><h5 class="modal-title fw-bold text-success">สถิติแยกตามตำแหน่ง</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body" id="positionStatsList"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade admin-popup-modal" id="positionDetailModal" tabindex="-1">
+        <div class="modal-dialog modal-md modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content border-neon-success">
+                <div class="modal-header"><h5 class="modal-title fw-bold text-success" id="positionDetailTitle">...</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body" id="positionDetailList"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade admin-popup-modal" id="yearlyStatsModal" tabindex="-1">
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content border-neon-info">
+                <div class="modal-header"><h5 class="modal-title fw-bold text-info">สถิติพนักงานเข้า-ออกรายปี</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body p-0">
+                    <table class="table table-dark table-hover mb-0 text-center align-middle">
+                        <thead><tr><th>ปี</th><th class="text-success">เข้าใหม่</th><th class="text-danger">ลาออก</th><th>สุทธิสะสม</th></tr></thead>
+                        <tbody id="yearStatsBodyModal"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade admin-popup-modal" id="yearDetailModal" tabindex="-1">
+        <div class="modal-dialog modal-md modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content border-neon-info">
+                <div class="modal-header"><h5 class="modal-title fw-bold text-info" id="yearDetailTitle">...</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body" id="yearDetailList"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade admin-popup-modal" id="accidentDetailModal" tabindex="-1">
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content border-neon-warning">
+                <div class="modal-header"><h5 class="modal-title fw-bold text-warning">อัปเดตอุบัติเหตุ: <span id="m_accDocNo"></span></h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body">
+                    <input type="hidden" id="m_accDocNoHidden">
+                    <div class="row g-2 mb-3 small">
+                        <div class="col-md-6"><span class="text-muted">พนักงาน:</span> <b class="text-white" id="m_accEmpName"></b></div>
+                        <div class="col-md-6"><span class="text-muted">วันเวลา:</span> <span class="text-white" id="m_accDateTime"></span></div>
+                        <div class="col-md-6"><span class="text-muted">ยานพาหนะ:</span> <span class="text-white" id="m_accVehicle"></span></div>
+                        <div class="col-md-6"><span class="text-muted">สาเหตุ:</span> <b class="text-danger" id="m_accCause"></b></div>
+                    </div>
+                    <div class="row g-2">
+                        <div class="col-md-6"><label class="small text-muted">สถานที่</label><input type="text" id="m_accLocation" class="form-control form-control-sm"></div>
+                        <div class="col-md-6"><label class="small text-muted">ความเสียหาย</label><input type="text" id="m_accDamage" class="form-control form-control-sm"></div>
+                        <div class="col-12"><label class="small text-muted">รายละเอียด</label><textarea id="m_accDetail" class="form-control form-control-sm" rows="2"></textarea></div>
+                        <div class="col-md-4">
+                            <label class="small text-info">มีการบาดเจ็บ (ข้อ 6)</label>
+                            <select id="m_accHasInjury" class="form-select form-select-sm" onchange="window.toggleAccInjuryFields()">
+                                <option value="NO">ไม่มีผู้บาดเจ็บ</option>
+                                <option value="YES">มีลูกจ้างบาดเจ็บ</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4" id="divAccSeverity" style="display:none;">
+                            <label class="small text-info">ความรุนแรง</label>
+                            <select id="m_accSeverity" class="form-select form-select-sm">
+                                <option value="บาดเจ็บเล็กน้อย (ไม่หยุดงาน)">บาดเจ็บเล็กน้อย</option>
+                                <option value="หยุดงานไม่เกิน 3 วัน">หยุดงานไม่เกิน 3 วัน</option>
+                                <option value="หยุดงานเกิน 3 วัน">หยุดงานเกิน 3 วัน</option>
+                                <option value="สูญเสียอวัยวะ/ทุพพลภาพ">สูญเสียอวัยวะ</option>
+                                <option value="เสียชีวิต">เสียชีวิต</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4" id="divAccLostDays" style="display:none;"><label class="small text-info">วันหยุดงาน</label><input type="number" id="m_accLostDays" min="0" value="0" class="form-control form-control-sm"></div>
+                        <div class="col-md-6" id="divAccBodyPart" style="display:none;"><label class="small text-info">อวัยวะที่บาดเจ็บ</label><input type="text" id="m_accBodyPart" class="form-control form-control-sm"></div>
+                        <div class="col-md-6" id="divAccDept" style="display:none;"><label class="small text-info">แผนก / ฝ่าย</label><input type="text" id="m_accDept" class="form-control form-control-sm"></div>
+                        <div class="col-md-4">
+                            <label class="small text-warning">สถานะ</label>
+                            <select id="m_accStatus" class="form-select form-select-sm">
+                                <option value="รอดำเนินการ">รอดำเนินการ</option>
+                                <option value="กำลังตรวจสอบ">กำลังตรวจสอบ</option>
+                                <option value="ส่งซ่อม/เคลมประกัน">ส่งซ่อม/เคลมประกัน</option>
+                                <option value="ปิดงานเรียบร้อย">ปิดงานเรียบร้อย</option>
+                            </select>
+                        </div>
+                        <div class="col-md-8"><label class="small text-success">แนวทางการแก้ไข</label><input type="text" id="m_accFix" class="form-control form-control-sm"></div>
+                        <div class="col-12"><label class="small text-info">ข้อปฏิบัติ/ป้องกัน</label><textarea id="m_accPrevent" class="form-control form-control-sm" rows="2"></textarea></div>
+                    </div>
+                </div>
+                <div class="modal-footer border-top border-secondary">
+                    <button class="btn btn-sm btn-outline-danger me-auto rounded-pill px-3" onclick="window.deleteAccident()">ลบเอกสาร</button>
+                    <button class="btn btn-sm btn-secondary rounded-pill px-3" data-bs-dismiss="modal">ยกเลิก</button>
+                    <button class="btn btn-sm btn-warning fw-bold text-dark rounded-pill px-4" onclick="window.saveAccidentResolution()">บันทึกอัปเดต</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade admin-popup-modal" id="warningCreateModal" tabindex="-1" data-bs-backdrop="static">
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content border-neon-danger">
+                <div class="modal-header"><h5 class="modal-title fw-bold text-danger">ออกหนังสือเตือน</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body">
+                    <form id="warningForm" onsubmit="window.submitWarningForm(event)">
+                        <div class="row g-2">
+                            <div class="col-12"><label class="small text-muted">เลือกพนักงาน *</label><input class="form-control form-control-sm" list="warnEmpOptions" id="warnEmpInput" required><datalist id="warnEmpOptions"></datalist></div>
+                            <div class="col-md-6"><label class="small text-muted">วันที่ออกเอกสาร *</label><input type="date" id="warnIssueDate" class="form-control form-control-sm" required></div>
+                            <div class="col-md-6"><label class="small text-muted">วันที่ทำผิด *</label><input type="date" id="warnIncidentDate" class="form-control form-control-sm" required></div>
+                            <div class="col-12"><label class="small text-muted">สิ่งที่แนบมาด้วย</label><input type="text" id="warnAttachments" class="form-control form-control-sm"></div>
+                            <div class="col-12"><label class="small text-muted">ฐานความผิดข้อที่ 1 *</label><input type="text" id="warnOffense1" class="form-control form-control-sm" required></div>
+                            <div class="col-12"><label class="small text-muted">ฐานความผิดข้อที่ 2</label><input type="text" id="warnOffense2" class="form-control form-control-sm"></div>
+                            <div class="col-12"><label class="small text-muted">หมายเหตุ</label><textarea id="warnNotes" class="form-control form-control-sm" rows="2"></textarea></div>
+                            <div class="col-md-6"><label class="small text-muted">ผู้ออกใบเตือน *</label><select id="warnIssuedBy" class="form-select form-select-sm" required><option value="กิตติศักดิ์ อุส่าห์ (หัวหน้าฝ่ายขนส่ง)">กิตติศักดิ์ อุส่าห์</option><option value="ฝ่ายบุคคล (HR)">ฝ่ายบุคคล (HR)</option><option value="ผู้ดูแลระบบ">ผู้ดูแลระบบ</option></select></div>
+                            <div class="col-md-3"><label class="small text-muted">หลักฐาน 1</label><input type="file" id="warnPhoto1" class="form-control form-control-sm" accept="image/*"></div>
+                            <div class="col-md-3"><label class="small text-muted">หลักฐาน 2</label><input type="file" id="warnPhoto2" class="form-control form-control-sm" accept="image/*"></div>
+                        </div>
+                        <div class="mt-3 text-end border-top border-secondary pt-3">
+                            <button type="button" class="btn btn-sm btn-secondary rounded-pill px-4 me-2" data-bs-dismiss="modal">ยกเลิก</button>
+                            <button type="submit" class="btn btn-sm btn-danger rounded-pill px-4 fw-bold" id="btnSubmitWarning">บันทึกใบเตือน</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade admin-popup-modal" id="warningDetailModal" tabindex="-1">
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content border-neon-danger">
+                <div class="modal-header"><h5 class="modal-title fw-bold text-danger">ใบเตือน: <span id="e_warnDocNo"></span></h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body">
+                    <input type="hidden" id="e_warnDocNoHidden">
+                    <div class="mb-2 text-white fw-bold">พนักงาน: <span id="e_warnEmpName" class="text-warning"></span></div>
+                    <div class="row g-2">
+                        <div class="col-md-6"><label class="small text-muted">วันที่ออก</label><input type="date" id="e_warnIssueDate" class="form-control form-control-sm"></div>
+                        <div class="col-md-6"><label class="small text-muted">วันที่ทำผิด</label><input type="date" id="e_warnIncidentDate" class="form-control form-control-sm"></div>
+                        <div class="col-12"><label class="small text-muted">สิ่งที่แนบ</label><input type="text" id="e_warnAttachments" class="form-control form-control-sm"></div>
+                        <div class="col-12"><label class="small text-muted">ฐานความผิด 1</label><input type="text" id="e_warnOffense1" class="form-control form-control-sm"></div>
+                        <div class="col-12"><label class="small text-muted">ฐานความผิด 2</label><input type="text" id="e_warnOffense2" class="form-control form-control-sm"></div>
+                        <div class="col-12"><label class="small text-muted">หมายเหตุ</label><textarea id="e_warnNotes" class="form-control form-control-sm" rows="2"></textarea></div>
+                        <div class="col-md-6"><label class="small text-muted">ผู้ออก</label><input type="text" id="e_warnIssuedBy" class="form-control form-control-sm"></div>
+                    </div>
+                </div>
+                <div class="modal-footer border-top border-secondary">
+                    <button class="btn btn-sm btn-outline-danger me-auto rounded-pill px-3" onclick="window.deleteWarning()">ลบเอกสาร</button>
+                    <button class="btn btn-sm btn-secondary rounded-pill px-3" data-bs-dismiss="modal">ยกเลิก</button>
+                    <button class="btn btn-sm btn-danger fw-bold rounded-pill px-4" onclick="window.saveWarningResolution()">บันทึกแก้ไข</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade admin-popup-modal" id="contactModal" tabindex="-1" data-bs-backdrop="static">
+        <div class="modal-dialog modal-md modal-dialog-centered">
+            <div class="modal-content border-neon-info">
+                <div class="modal-header"><h5 class="modal-title fw-bold text-primary">จัดการผู้ติดต่อ</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body">
+                    <form id="contactForm" onsubmit="window.saveContact(event)">
+                        <input type="hidden" id="c_oldGroup"><input type="hidden" id="c_oldEmpId">
+                        <div class="mb-3"><label class="small text-muted">ชื่อกลุ่ม / โซน *</label><input type="text" id="c_groupName" class="form-control form-control-sm" required></div>
+                        <div class="mb-3"><label class="small text-muted">เลือกพนักงาน *</label><input class="form-control form-control-sm" list="contactEmpOptions" id="c_empInput" required><datalist id="contactEmpOptions"></datalist></div>
+                        <div class="d-flex justify-content-between pt-2 border-top border-secondary">
+                            <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-3" id="btnDeleteContact" style="display:none;" onclick="window.deleteContact()">ลบข้อมูล</button>
+                            <div class="ms-auto">
+                                <button type="button" class="btn btn-sm btn-secondary rounded-pill px-3 me-2" data-bs-dismiss="modal">ยกเลิก</button>
+                                <button type="submit" class="btn btn-sm btn-primary rounded-pill px-4 fw-bold">บันทึก</button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade admin-popup-modal" id="adminLeaveDetailModal" tabindex="-1">
+        <div class="modal-dialog modal-md modal-dialog-centered">
+            <div class="modal-content border-neon-info">
+                <div class="modal-header"><h5 class="modal-title fw-bold text-info">รายละเอียดการลา</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body small">
+                    <div class="d-flex justify-content-between py-1 border-bottom border-secondary border-opacity-25"><span class="text-muted">เลขที่ใบลา:</span><span id="ald_id" class="font-monospace"></span></div>
+                    <div class="d-flex justify-content-between py-1 border-bottom border-secondary border-opacity-25"><span class="text-muted">พนักงาน:</span><span id="ald_name" class="fw-bold"></span></div>
+                    <div class="d-flex justify-content-between py-1 border-bottom border-secondary border-opacity-25"><span class="text-muted">ประเภท:</span><span id="ald_type" class="text-info fw-bold"></span></div>
+                    <div class="d-flex justify-content-between py-1 border-bottom border-secondary border-opacity-25"><span class="text-muted">ระยะเวลา:</span><span id="ald_date"></span></div>
+                    <div class="d-flex justify-content-between py-1 border-bottom border-secondary border-opacity-25"><span class="text-muted">จำนวนวัน:</span><span id="ald_days" class="text-success fw-bold"></span></div>
+                    <div class="d-flex justify-content-between py-1 border-bottom border-secondary border-opacity-25"><span class="text-muted">สถานที่:</span><span id="ald_location"></span></div>
+                    <div class="d-flex justify-content-between py-1 border-bottom border-secondary border-opacity-25"><span class="text-muted">สถานะ:</span><span id="ald_status" class="fw-bold"></span></div>
+                    <div class="mt-2"><span class="text-muted d-block mb-1">เหตุผล:</span><div id="ald_reason" class="p-2 rounded bg-black bg-opacity-50" style="white-space: pre-wrap;"></div></div>
+                </div>
+                <div class="modal-footer border-top border-secondary">
+                    <button type="button" class="btn btn-sm btn-secondary rounded-pill px-4" data-bs-dismiss="modal">ปิด</button>
+                    <button type="button" class="btn btn-sm btn-danger rounded-pill px-4 fw-bold" id="btnAdminCancelLeave">ยกเลิกใบลา</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade admin-popup-modal" id="holidayManagerModal" tabindex="-1" data-bs-backdrop="static">
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content border-neon-warning">
+                <div class="modal-header"><h5 class="modal-title fw-bold text-warning">จัดการวันหยุดบริษัท</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body p-0">
+                    <div class="p-3 bg-black bg-opacity-25 border-bottom border-secondary d-flex gap-2 align-items-end flex-wrap">
+                        <input type="hidden" id="h_oldDate">
+                        <div class="flex-grow-1"><label class="small text-muted">ชื่อวันหยุด</label><input type="text" id="h_name" class="form-control form-control-sm" placeholder="เช่น วันปีใหม่"></div>
+                        <div><label class="small text-muted">วันที่</label><input type="date" id="h_date" class="form-control form-control-sm"></div>
+                        <div class="d-flex gap-1">
+                            <button class="btn btn-sm btn-outline-secondary rounded-pill" id="btnCancelEditHoliday" style="display:none;" onclick="window.resetHolidayForm()">ยกเลิก</button>
+                            <button class="btn btn-sm btn-warning fw-bold text-dark px-3 rounded-pill" id="btnSaveHoliday" onclick="window.saveHolidayLogic()">เพิ่มวันหยุด</button>
+                        </div>
+                    </div>
+                    <table class="table table-dark table-hover mb-0 align-middle text-center">
+                        <thead><tr><th class="ps-4 text-start">วันที่</th><th>ชื่อวันหยุด</th><th class="text-end pe-4">จัดการ</th></tr></thead>
+                        <tbody id="holidayTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,942 @@
+<div id="view-user" class="view-section container p-3 p-md-4">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center align-items-start mb-4 gap-3">
+        <div class="flex-grow-1">
+            <h4 class="fw-bold text-white mb-1" style="letter-spacing: 1px;">
+                <i class="bi bi-truck text-warning me-2"></i>DRIVER PORTAL
+            </h4>
+            <div class="text-secondary small">
+                ยินดีต้อนรับ, <span id="userNameHeader" class="fw-bold text-warning">...</span>
+            </div>
+        </div>
+        
+        <div class="d-flex flex-row align-items-center gap-2 justify-content-start justify-content-md-end" style="white-space: nowrap;">
+            <div id="u_evalTopMenuContainer" style="display: none;">
+                <button id="btnOpenEvalModal" onclick="window.u_openEvaluationModal()" class="btn btn-outline-success btn-sm rounded-pill px-3 fw-bold shadow-sm d-flex align-items-center">
+                    <i class="bi bi-star-fill me-1"></i> ประเมิน <span id="u_evalStatusBadge" class="badge bg-danger ms-2">ยังไม่ประเมิน</span>
+                </button>
+            </div>
+            <button class="btn btn-outline-danger btn-sm rounded-pill px-3 fw-bold shadow-sm d-flex align-items-center" onclick="window.logout()">
+                <i class="bi bi-power me-1"></i> ออกจากระบบ
+            </button>
+        </div>
+    </div>
+
+    <div id="userLoading" class="text-center py-5">
+        <div class="spinner-border text-warning" role="status"></div>
+        <div class="mt-3 text-muted">กำลังโหลดข้อมูลพนักงาน...</div>
+    </div>
+
+    <div id="userProfileContent" class="row g-4" style="display:none; animation: fadeIn 0.5s ease-out;">
+        <div class="col-lg-4">
+            <div id="stickyProfileWrapper" style="position: sticky; top: 20px;">
+                <div id="userProfileCard"></div>
+            </div>
+        </div>
+        
+        <div class="col-lg-8">
+            <div class="main-content-card p-3 p-md-4 shadow-lg">
+                
+                <!-- เมนูแนวนอน (PC/Tablet) — ซ่อนปุ่มแท็บลางานด้วย d-none เพื่อให้ Bootstrap สลับซ่อนแท็บได้สมบูรณ์โดยไม่แสดงปุ่มซ้ำ -->
+                <ul class="nav nav-pills custom-nav-pills mb-4 d-none d-md-flex flex-wrap gap-1" id="userTabs" role="tablist">
+                    <li class="nav-item d-none" role="presentation">
+                        <button class="nav-link active" id="tab-btn-leave" data-bs-toggle="tab" data-bs-target="#tab-content-leave" type="button" role="tab">ลางาน</button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link d-flex align-items-center" id="tab-btn-payslips" data-bs-toggle="tab" data-bs-target="#tab-content-payslips" type="button" role="tab">
+                            <i class="bi bi-cash-stack me-1"></i> สลิปเงินเดือน
+                            <span class="badge bg-warning text-dark ms-1" id="u_payslipCountBadge">0</span>
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link d-flex align-items-center" id="tab-btn-docs" data-bs-toggle="tab" data-bs-target="#tab-content-docs" type="button" role="tab">
+                            <i class="bi bi-folder2-open me-1"></i> เอกสาร
+                            <span class="badge bg-secondary ms-1" id="u_docCountBadge">0</span>
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link text-danger d-flex align-items-center" id="tab-btn-warns" data-bs-toggle="tab" data-bs-target="#tab-content-warns" type="button" role="tab">
+                            <i class="bi bi-exclamation-triangle-fill me-1"></i> ใบเตือน
+                            <span class="badge bg-danger ms-1" id="u_warnCountBadge">0</span>
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link text-info d-flex align-items-center" id="tab-btn-accs" data-bs-toggle="tab" data-bs-target="#tab-content-accs" type="button" role="tab">
+                            <i class="bi bi-cone-striped me-1"></i> อุบัติเหตุ
+                            <span class="badge bg-info text-dark ms-1" id="u_accCountBadge">0</span>
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link text-success d-flex align-items-center" id="tab-btn-evals" data-bs-toggle="tab" data-bs-target="#tab-content-evals" type="button" role="tab">
+                            <i class="bi bi-star-fill me-1"></i> ผลประเมิน
+                            <span class="badge bg-success ms-1" id="u_evalCountBadge">0</span>
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link text-light d-flex align-items-center" id="tab-btn-contacts" data-bs-toggle="tab" data-bs-target="#tab-content-contacts" type="button" role="tab" onclick="window.u_loadContacts()">
+                            <i class="bi bi-telephone-outbound-fill text-primary me-1"></i> ติดต่อศูนย์
+                        </button>
+                    </li>
+                </ul>
+
+                <!-- เมนู Dropdown (มือถือ) -->
+                <div class="dropdown d-md-none mb-4">
+                    <button class="btn btn-dark w-100 text-start d-flex justify-content-between align-items-center py-3 px-3 shadow-sm rounded-3 border-secondary" type="button" id="mobileTabBtn" data-bs-toggle="dropdown" aria-expanded="false" style="background: rgba(20,20,20,0.8);">
+                        <div id="mobileTabTitle" class="fw-bold"><i class="bi bi-calendar2-week-fill me-2 text-warning"></i> ลางาน</div>
+                        <i class="bi bi-chevron-down text-muted"></i>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-dark w-100 shadow-lg border-secondary border-opacity-50 mt-1" style="border-radius: 12px; overflow: hidden; background: #151515;">
+                        <li><a class="dropdown-item py-3 px-3 d-flex justify-content-between align-items-center border-bottom border-secondary border-opacity-25" href="javascript:void(0)" onclick="window.u_selectMobileTab('tab-btn-payslips', '<i class=\'bi bi-cash-stack me-2 text-warning\'></i> สลิปเงินเดือน')">
+                            <span class="text-light fw-bold"><i class="bi bi-cash-stack me-2 text-warning"></i> สลิปเงินเดือน</span>
+                            <span class="badge bg-warning text-dark rounded-pill" id="u_payslipCountBadge_m">0</span>
+                        </a></li>
+                        <li><a class="dropdown-item py-3 px-3 d-flex justify-content-between align-items-center border-bottom border-secondary border-opacity-25" href="javascript:void(0)" onclick="window.u_selectMobileTab('tab-btn-docs', '<i class=\'bi bi-folder2-open me-2 text-light\'></i> เอกสารประจำตัว')">
+                            <span class="text-light fw-bold"><i class="bi bi-folder2-open me-2"></i> เอกสารประจำตัว</span>
+                            <span class="badge bg-secondary rounded-pill" id="u_docCountBadge_m">0</span>
+                        </a></li>
+                        <li><a class="dropdown-item py-3 px-3 d-flex justify-content-between align-items-center border-bottom border-secondary border-opacity-25" href="javascript:void(0)" onclick="window.u_selectMobileTab('tab-btn-warns', '<i class=\'bi bi-exclamation-triangle-fill me-2 text-danger\'></i> ใบเตือน')">
+                            <span class="text-light fw-bold"><i class="bi bi-exclamation-triangle-fill me-2 text-danger"></i> ใบเตือน</span>
+                            <span class="badge bg-danger rounded-pill" id="u_warnCountBadge_m">0</span>
+                        </a></li>
+                        <li><a class="dropdown-item py-3 px-3 d-flex justify-content-between align-items-center border-bottom border-secondary border-opacity-25" href="javascript:void(0)" onclick="window.u_selectMobileTab('tab-btn-accs', '<i class=\'bi bi-cone-striped me-2 text-info\'></i> อุบัติเหตุ')">
+                            <span class="text-light fw-bold"><i class="bi bi-cone-striped me-2 text-info"></i> อุบัติเหตุ</span>
+                            <span class="badge bg-info text-dark rounded-pill" id="u_accCountBadge_m">0</span>
+                        </a></li>
+                        <li><a class="dropdown-item py-3 px-3 d-flex justify-content-between align-items-center border-bottom border-secondary border-opacity-25" href="javascript:void(0)" onclick="window.u_selectMobileTab('tab-btn-evals', '<i class=\'bi bi-star-fill me-2 text-success\'></i> ผลประเมิน')">
+                            <span class="text-light fw-bold"><i class="bi bi-star-fill me-2 text-success"></i> ผลประเมิน</span>
+                            <span class="badge bg-success rounded-pill" id="u_evalCountBadge_m">0</span>
+                        </a></li>
+                        <li><a class="dropdown-item py-3 px-3 d-flex justify-content-between align-items-center" href="javascript:void(0)" onclick="window.u_selectMobileTab('tab-btn-contacts', '<i class=\'bi bi-telephone-outbound-fill me-2 text-primary\'></i> ติดต่อศูนย์')">
+                            <span class="text-light fw-bold"><i class="bi bi-telephone-outbound-fill me-2 text-primary"></i> ติดต่อศูนย์</span>
+                        </a></li>
+                    </ul>
+                </div>
+                
+                <div class="tab-content" id="userTabsContent">
+
+                    <!-- แท็บลางานออนไลน์ (เปิดเริ่มต้น และเรียกผ่านปุ่มลางานในการ์ดซ้ายได้ตลอด) -->
+                    <div class="tab-pane fade show active" id="tab-content-leave" role="tabpanel">
+                        <!-- แบนเนอร์แผนเทศกาล -->
+                        <div id="holiday-campaign-banner" class="p-3 mb-3 rounded-3 border align-items-center justify-content-between flex-wrap gap-2" style="display:none; background: rgba(16, 185, 129, 0.12); border-color: rgba(16, 185, 129, 0.35);">
+                            <div id="holiday-campaign-status" class="small text-light"></div>
+                            <div class="d-flex gap-2">
+                                <button type="button" id="go-leave-from-banner-btn" class="btn btn-sm btn-danger rounded-pill px-3 fw-bold" style="display:none;">ไปลงใบลา</button>
+                                <button type="button" id="change-holiday-plan-btn" class="btn btn-sm btn-outline-warning rounded-pill px-3">เปลี่ยนใจ</button>
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom border-secondary border-opacity-50">
+                            <h6 class="fw-bold text-warning mb-0"><i class="bi bi-calendar2-check-fill me-2"></i>ระบบลางานออนไลน์</h6>
+                            <button type="button" class="btn btn-sm btn-outline-warning rounded-pill px-3" onclick="window.u_showLeaveRules()">
+                                <i class="bi bi-info-circle me-1"></i>ระเบียบการลา
+                            </button>
+                        </div>
+
+                        <!-- ยอดวันลาคงเหลือ -->
+                        <div class="small text-info fw-bold mb-2"><i class="bi bi-pie-chart-fill me-1"></i>ยอดวันลาคงเหลือ</div>
+                        <div id="u_balanceContainer" class="d-grid gap-2 mb-4" style="grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));"></div>
+
+                        <!-- ฟอร์มสร้างใบลาใหม่ -->
+                        <div class="p-3 rounded-3 mb-4 border border-secondary border-opacity-25 bg-black bg-opacity-25">
+                            <div class="fw-bold text-success mb-3"><i class="bi bi-pencil-square me-2"></i>สร้างใบลาใหม่</div>
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="small text-muted mb-1 fw-bold">ประเภทการลา *</label>
+                                    <select id="u_leaveType" class="form-select bg-dark text-light border-secondary shadow-none" onchange="window.u_manageFormLogic()">
+                                        <option value="ลาพักร้อน">ลาพักร้อน</option>
+                                        <option value="ลากิจ (ไม่หักเงิน)">ลากิจ (ไม่หักเงิน)</option>
+                                        <option value="ลากิจ (หักเงิน)">ลากิจ (หักเงิน)</option>
+                                        <option value="ลาป่วย (ไม่มีใบรับรองแพทย์)">ลาป่วย (ไม่มีใบรับรองแพทย์)</option>
+                                        <option value="ลาป่วย (มีใบรับรองแพทย์)">ลาป่วย (มีใบรับรองแพทย์)</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="small text-muted mb-1 fw-bold">หน่วยการลา *</label>
+                                    <select id="u_leaveUnit" class="form-select bg-dark text-light border-secondary shadow-none" onchange="window.u_manageFormLogic()">
+                                        <option value="เต็มวัน">เต็มวัน</option>
+                                        <option value="ครึ่งวันเช้า">ครึ่งวันเช้า</option>
+                                        <option value="ครึ่งวันบ่าย">ครึ่งวันบ่าย</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="small text-muted mb-1 fw-bold">วันที่เริ่ม *</label>
+                                    <input type="date" id="u_leaveStartDate" class="form-control bg-dark text-light border-secondary shadow-none" onchange="window.u_manageFormLogic()">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="small text-muted mb-1 fw-bold">ถึงวันที่ *</label>
+                                    <input type="date" id="u_leaveEndDate" class="form-control bg-dark text-light border-secondary shadow-none" onchange="window.u_manageFormLogic()">
+                                </div>
+                                <div class="col-12">
+                                    <label class="small text-muted mb-1 fw-bold">สถานที่ปฏิบัติงาน (ลาน) *</label>
+                                    <select id="u_leaveLocation" class="form-select bg-dark text-light border-secondary shadow-none">
+                                        <option value="">-- กรุณาเลือกสถานที่ --</option>
+                                    </select>
+                                </div>
+                                <div class="col-12">
+                                    <div class="p-2 rounded-3 text-center fw-bold text-dark fs-5" style="background: #00E676;">
+                                        <span id="u_totalLeaveDays">0</span> <small class="fs-6">วัน</small>
+                                    </div>
+                                </div>
+                                <div class="col-12" id="u_swapInfoContainer" style="display:none;">
+                                    <div class="p-3 rounded border border-info border-opacity-50 bg-info bg-opacity-10 small">
+                                        <div id="u_swapAvailableText"></div>
+                                        <div id="u_futureSwapWrapper" class="mt-2" style="display:none;">
+                                            <label class="small text-warning fw-bold mb-1">เลือกวันที่จะมาทำแทน *</label>
+                                            <input type="date" id="u_futureSwapInput" class="form-control form-control-sm bg-dark text-light border-warning">
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-12">
+                                    <label class="small text-muted mb-1 fw-bold">เหตุผล/รายละเอียด *</label>
+                                    <textarea id="u_leaveReason" class="form-control bg-dark text-light border-secondary shadow-none" rows="2" placeholder="ระบุเหตุผลการลาให้ชัดเจน..."></textarea>
+                                </div>
+                                <div class="col-12 text-end">
+                                    <button type="button" class="btn btn-success text-dark fw-bold rounded-pill px-5 shadow-sm" onclick="window.u_submitLeaveForm()">
+                                        <i class="bi bi-send-fill me-2"></i>ส่งใบลา
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- ประวัติการลา -->
+                        <div class="fw-bold text-light mb-2"><i class="bi bi-clock-history me-2 text-info"></i>ประวัติการลาของคุณ</div>
+                        <div class="table-responsive">
+                            <table class="table table-dark table-hover align-middle mb-0 small">
+                                <thead>
+                                    <tr>
+                                        <th>ประเภท</th>
+                                        <th>เริ่ม</th>
+                                        <th>สิ้นสุด</th>
+                                        <th>สถานะ</th>
+                                        <th class="text-end">จัดการ</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="u_leaveHistoryTbody">
+                                    <tr><td colspan="5" class="text-center py-4 text-muted">กำลังโหลด...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- แท็บสลิปเงินเดือน -->
+                    <div class="tab-pane fade" id="tab-content-payslips" role="tabpanel">
+                        <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom border-secondary border-opacity-50">
+                            <h6 class="fw-bold text-warning mb-0"><i class="bi bi-wallet2 me-2"></i>ประวัติรับเงินเดือนย้อนหลัง</h6>
+                        </div>
+                        <div id="u_userPayslipListTab">
+                            <div class="text-center text-muted py-4 small"><div class="spinner-border spinner-border-sm text-warning mb-2"></div><br>กำลังโหลด...</div>
+                        </div>
+                    </div>
+
+                    <!-- แท็บเอกสาร -->
+                    <div class="tab-pane fade" id="tab-content-docs" role="tabpanel">
+                        <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom border-secondary border-opacity-50">
+                            <h6 class="fw-bold text-white mb-0"><i class="bi bi-file-earmark-person me-2"></i>เอกสารประจำตัว</h6>
+                        </div>
+                        <div id="u_userDocList" class="row g-3"></div>
+                    </div>
+
+                    <!-- แท็บใบเตือน -->
+                    <div class="tab-pane fade" id="tab-content-warns" role="tabpanel">
+                        <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom border-secondary border-opacity-50">
+                            <h6 class="fw-bold text-danger mb-0"><i class="bi bi-exclamation-triangle me-2"></i>ประวัติการกระทำผิด/ใบเตือน</h6>
+                            <select class="form-select form-select-sm bg-dark text-white border-secondary" style="width: auto;" id="u_warnLimit" onchange="window.u_renderWarningsList()">
+                                <option value="10" selected>10 แถว</option>
+                                <option value="20">20 แถว</option>
+                                <option value="all">ทั้งหมด</option>
+                            </select>
+                        </div>
+                        <div id="u_userWarningListTab"></div>
+                    </div>
+
+                    <!-- แท็บอุบัติเหตุ -->
+                    <div class="tab-pane fade" id="tab-content-accs" role="tabpanel">
+                        <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom border-secondary border-opacity-50">
+                            <h6 class="fw-bold text-info mb-0"><i class="bi bi-cone-striped me-2"></i>ประวัติการแจ้งอุบัติเหตุ</h6>
+                            <select class="form-select form-select-sm bg-dark text-white border-secondary" style="width: auto;" id="u_accLimit" onchange="window.u_renderAccidentsList()">
+                                <option value="10" selected>10 แถว</option>
+                                <option value="20">20 แถว</option>
+                                <option value="all">ทั้งหมด</option>
+                            </select>
+                        </div>
+                        <div id="u_userAccidentListTab">
+                            <div class="text-center text-muted py-4 small"><div class="spinner-border spinner-border-sm text-info mb-2"></div><br>กำลังโหลด...</div>
+                        </div>
+                    </div>
+
+                    <!-- แท็บผลประเมิน -->
+                    <div class="tab-pane fade" id="tab-content-evals" role="tabpanel">
+                        <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom border-secondary border-opacity-50 flex-wrap gap-2">
+                            <h6 class="fw-bold text-success mb-0"><i class="bi bi-stars me-2"></i>ผลการประเมินการทำงาน (รายเดือน)</h6>
+                            <span class="badge bg-dark border border-secondary text-secondary rounded-pill px-3 py-1">
+                                <i class="bi bi-shield-lock-fill text-success me-1"></i>ซ่อนรายชื่อผู้ประเมิน (Anonymous)
+                            </span>
+                        </div>
+                        <div id="u_userEvalListTab">
+                            <div class="text-center text-muted py-4 small"><div class="spinner-border spinner-border-sm text-success mb-2"></div><br>กำลังโหลด...</div>
+                        </div>
+                    </div>
+
+                    <!-- แท็บติดต่อศูนย์ -->
+                    <div class="tab-pane fade" id="tab-content-contacts" role="tabpanel">
+                        <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom border-secondary border-opacity-50">
+                            <h6 class="fw-bold text-light mb-0"><i class="bi bi-person-badge-fill me-2 text-primary"></i>รายชื่อผู้ติดต่อ / แจ้งปัญหา</h6>
+                        </div>
+                        <div id="u_contactListTab">
+                            <div class="text-center text-muted py-4 small">
+                                <div class="spinner-border spinner-border-sm text-light mb-2"></div><br>กำลังโหลดข้อมูลการติดต่อ...
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Overlay ข้อบังคับเกี่ยวกับการทำงาน (ฉบับเต็ม หมวด 1-8 + ระเบียบการลา + ลายเซ็น) -->
+<div id="rulesOverlay" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.95); z-index:9999;">
+    <div class="d-flex justify-content-center align-items-center w-100 h-100 p-2 p-md-4">
+        <div class="d-flex flex-column rounded-4 w-100" style="background: #111; border: 1px solid #ffc107; box-shadow: 0 0 30px rgba(255, 193, 7, 0.2); max-width: 860px; max-height: 95vh;">
+            
+            <div class="px-4 py-3 border-bottom border-warning flex-shrink-0">
+                <h5 class="fw-bold text-warning m-0 fs-5">
+                    <i class="bi bi-file-earmark-text-fill me-2"></i>ข้อบังคับเกี่ยวกับการทำงาน และระเบียบการลา
+                </h5>
+            </div>
+
+            <div class="px-4 py-3 text-light overflow-auto" style="font-size: 0.93rem; line-height: 1.65; flex-grow: 1;">
+                
+                <div class="text-center pb-3 mb-3 border-bottom border-secondary border-opacity-50">
+                    <div class="fw-bold text-white fs-5">ห้างหุ้นส่วนจำกัด วีเคที แอนด์ ทรานสปอร์ต</div>
+                    <div class="text-warning small fw-bold">VKT & TRANSPORT LIMITED PARTNERSHIP</div>
+                    <div class="small text-secondary mt-1">5/12 หมู่ 15 ต.คลองสอง อ.คลองหลวง จ.ปทุมธานี 12120</div>
+                    <div class="small text-secondary">โทรศัพท์ : 02-102-1303, 081-906-2079, 086-401-8534</div>
+                    <div class="badge bg-warning bg-opacity-10 text-warning border border-warning border-opacity-50 mt-2 px-3 py-1">
+                        วันที่ 1 เดือน มกราคม พ.ศ. 2569
+                    </div>
+                </div>
+
+                <div class="alert alert-warning border-warning bg-warning bg-opacity-10 text-warning mb-4 small">
+                    <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                    เพื่อให้การบริหารงานบุคคลและการปฏิบัติงานของพนักงานเป็นไปด้วยความเรียบร้อย มีมาตรฐานความปลอดภัย และสอดคล้องกับพระราชบัญญัติคุ้มครองแรงงาน รวมถึงกฎกระทรวงคุ้มครองแรงงานในงานขนส่งทางบก ห้างหุ้นส่วนจำกัด วีเคที แอนด์ ทรานสปอร์ต จึงกำหนดข้อบังคับเกี่ยวกับการทำงานไว้ดังต่อไปนี้
+                </div>
+
+                <!-- เงื่อนไขและระเบียบการลา -->
+                <div class="p-3 mb-4 rounded-3" style="background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.4);">
+                    <h6 class="text-success fw-bold mb-2"><i class="bi bi-calendar2-check-fill me-2"></i>เงื่อนไขและระเบียบการลา (แนวปฏิบัติภายในห้างฯ)</h6>
+                    <p class="mb-2"><b class="text-warning">การลาป่วย :</b> จะต้องแจ้งให้ผู้บังคับบัญชาทราบก่อนเวลา 10.00 น. ของวันที่ลานั้น และจะต้องเขียนใบลาวันแรกที่กลับเข้ามาทำงาน การลาป่วยตั้งแต่ 3 วันทำงานขึ้นไป ไม่ว่าจะมีวันหยุดคั่นหรือไม่ก็ตามต้องมีใบรับรองของแพทย์</p>
+                    <p class="mb-2"><b class="text-warning">การลากิจ :</b> จะต้องแจ้งให้ผู้บังคับบัญชาทราบล่วงหน้าก่อนอย่างน้อย 2 วันทำการ และต้องได้รับการอนุมัติก่อนจึงจะหยุดงานได้</p>
+                    <ol class="ps-3 mb-2">
+                        <li>การลาจะลาได้ตามระเบียบข้อบังคับของห้างฯ เท่านั้น</li>
+                        <li>โปรดระบุเหตุผลที่ขอลาให้ชัดเจนว่ามีธุรกิจเป็นเรื่องอะไร จำเป็นมากน้อยเพียงใด</li>
+                        <li>การลาหยุดพักผ่อนประจำปีต้องลาล่วงหน้าอย่างน้อย 3 วัน และได้รับอนุมัติแล้วจึงหยุดได้</li>
+                    </ol>
+                    <div class="p-2 px-3 rounded-3 small" style="background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.45); color: #fca5a5;">
+                        <b>หมายเหตุ :</b> การลาจะมีผลสมบูรณ์ ต่อเมื่อได้รับการอนุมัติจากผู้บังคับบัญชา หากไม่เขียนนำส่งจะถูกหัก 1,000 บาท/วัน และเมื่อเขียนเสร็จให้นำส่งคืนฝ่ายบุคคล เพื่อใช้เขียนครั้งต่อไป
+                    </div>
+                </div>
+
+                <!-- หมวดที่ 1 -->
+                <h6 class="text-success fw-bold border-bottom border-secondary border-opacity-50 pb-1">หมวดที่ 1 วันทำงาน เวลาทำงานปกติ และเวลาพัก</h6>
+                <div class="ps-2 mb-4">
+                    <div class="fw-bold text-info mt-2">1.1 วันทำงานปกติ</div>
+                    <ul class="list-unstyled ps-3 mb-2">
+                        <li class="mb-1"><b>(1) พนักงานประจำสำนักงานและช่างซ่อมบำรุง:</b> ทำงานสัปดาห์ละ 6 วัน คือ วันจันทร์ ถึง วันเสาร์</li>
+                        <li class="mb-1"><b>(2) พนักงานขับรถและพนักงานประจำรถ:</b> ทำงานสัปดาห์ละไม่เกิน 6 วัน โดยจัดตารางเดินรถหมุนเวียนตามใบสั่งงานและลักษณะงานขนส่งไม่ประจำทาง</li>
+                    </ul>
+                    <div class="fw-bold text-info mt-2">1.2 เวลาทำงานปกติ</div>
+                    <ul class="list-unstyled ps-3 mb-2">
+                        <li class="mb-1"><b>(1) พนักงานประจำสำนักงานและช่างซ่อมบำรุง:</b> เวลาทำงานปกติไม่เกินวันละ 8 ชั่วโมง และสัปดาห์ละไม่เกิน 48 ชั่วโมง เริ่มทำงานเวลา 09.00 น. ถึงเวลา 18.00 น.</li>
+                        <li class="mb-1"><b>(2) พนักงานขับรถและพนักงานประจำรถ:</b> เวลาเริ่มต้นและสิ้นสุดการทำงานในแต่ละวันให้เป็นไปตามใบสั่งงานหรือตารางการเดินรถ โดยกำหนดเวลาทำงานปกติไม่เกินวันละ 8 ชั่วโมง ทั้งนี้ ห้ามมิให้พนักงานขับรถทำหน้าที่ขับขี่ยานพาหนะเกินวันละ 8 ชั่วโมง และต้องมีเวลาพักผ่อนก่อนเริ่มทำงานในวันทำงานถัดไปไม่น้อยกว่า 10 ชั่วโมง</li>
+                    </ul>
+                    <div class="fw-bold text-info mt-2">1.3 เวลาพัก</div>
+                    <ul class="list-unstyled ps-3 mb-0">
+                        <li class="mb-1"><b>(1) พนักงานประจำสำนักงานและช่างซ่อมบำรุง:</b> จัดให้มีเวลาพักระหว่างการทำงานปกติวันละ 1 ชั่วโมง คือ เวลา 12.00 น. ถึงเวลา 13.00 น. หรือหลังจากทำงานติดต่อกันมาแล้วไม่เกิน 5 ชั่วโมง</li>
+                        <li class="mb-1"><b>(2) พนักงานขับรถ:</b> จัดให้มีเวลาพักระหว่างการทำงานวันละไม่น้อยกว่า 1 ชั่วโมง หลังจากปฏิบัติหน้าที่ขับขี่ยานพาหนะติดต่อกันมาแล้วไม่เกิน 4 ชั่วโมง ทั้งนี้อาจตกลงแบ่งเวลาพักออกเป็นช่วงๆ ได้ แต่ละช่วงต้องไม่น้อยกว่า 20 นาที และเมื่อรวมกันแล้วต้องไม่น้อยกว่าวันละ 1 ชั่วโมง</li>
+                        <li class="mb-1"><b>(3) เวลาพักก่อนการทำงานล่วงเวลา:</b> กรณีให้พนักงานทำงานล่วงเวลาต่อจากเวลาทำงานปกติไม่น้อยกว่า 2 ชั่วโมง ห้างฯ จะจัดให้พนักงานพักก่อนเริ่มทำงานล่วงเวลาไม่น้อยกว่า 20 นาที</li>
+                    </ul>
+                </div>
+
+                <!-- หมวดที่ 2 -->
+                <h6 class="text-success fw-bold border-bottom border-secondary border-opacity-50 pb-1">หมวดที่ 2 วันหยุดและหลักเกณฑ์การหยุด</h6>
+                <div class="ps-2 mb-4">
+                    <div class="fw-bold text-info mt-2">2.1 วันหยุดประจำสัปดาห์</div>
+                    <ul class="list-unstyled ps-3 mb-2">
+                        <li class="mb-1"><b>(1)</b> ห้างฯ จัดให้พนักงานมีวันหยุดประจำสัปดาห์ สัปดาห์ละไม่น้อยกว่า 1 วัน โดยมีระยะห่างกันไม่เกิน 6 วัน</li>
+                        <li class="mb-1"><b>(2)</b> พนักงานประจำสำนักงานและช่างซ่อมบำรุง ให้หยุดประจำสัปดาห์ทุกวันอาทิตย์</li>
+                        <li class="mb-1"><b>(3)</b> พนักงานขับรถและพนักงานในงานขนส่ง เนื่องจากลักษณะงานเป็นงานขนส่งไม่ประจำทาง ห้างฯ และพนักงานอาจตกลงกันสะสมและเลื่อนวันหยุดประจำสัปดาห์ไปหยุดเมื่อใดก็ได้ภายในระยะเวลา 4 สัปดาห์ติดต่อกัน</li>
+                        <li class="mb-1"><b>(4)</b> พนักงานรายเดือนมีสิทธิได้รับค่าจ้างในวันหยุดประจำสัปดาห์ ส่วนพนักงานรายวัน รายชั่วโมง หรือตามผลงาน ไม่มีสิทธิได้รับค่าจ้างในวันหยุดประจำสัปดาห์</li>
+                    </ul>
+                    <div class="fw-bold text-info mt-2">2.2 วันหยุดตามประเพณี</div>
+                    <ul class="list-unstyled ps-3 mb-2">
+                        <li class="mb-1"><b>(1)</b> ห้างฯ กำหนดให้มีวันหยุดตามประเพณีไม่น้อยกว่าปีละ 13 วัน โดยรวมวันแรงงานแห่งชาติ และพิจารณาจากวันหยุดราชการประจำปี วันหยุดทางศาสนา หรือขนบธรรมเนียมประเพณีแห่งท้องถิ่น โดยจะประกาศให้ทราบล่วงหน้าก่อนเริ่มปีปฏิทินของทุกปี และพนักงานมีสิทธิได้รับค่าจ้างในวันหยุดตามประเพณี</li>
+                        <li class="mb-1"><b>(2)</b> กรณีวันหยุดตามประเพณีตรงกับวันหยุดประจำสัปดาห์ของพนักงาน ให้หยุดชดเชยวันหยุดตามประเพณีในวันทำงานถัดไป สำหรับพนักงานในงานขนส่ง ห้างฯ และพนักงานอาจตกลงกันหยุดวันอื่นชดเชยวันหยุดตามประเพณี หรือห้างฯ จะจ่ายค่าทำงานในวันหยุดให้แทนก็ได้</li>
+                    </ul>
+                    <div class="fw-bold text-info mt-2">2.3 วันหยุดพักผ่อนประจำปี</div>
+                    <ul class="list-unstyled ps-3 mb-0">
+                        <li class="mb-1"><b>(1)</b> พนักงานซึ่งทำงานติดต่อกันมาครบ 1 ปี มีสิทธิหยุดพักผ่อนประจำปีได้ไม่น้อยกว่าปีละ 6 วันทำงาน โดยได้รับค่าจ้าง สำหรับพนักงานที่ทำงานยังไม่ครบ 1 ปี ห้างฯ อาจกำหนดให้หยุดตามส่วนก็ได้</li>
+                        <li class="mb-1"><b>(2)</b> พนักงานต้องยื่นใบขออนุมติหยุดพักผ่อนประจำปีล่วงหน้าไม่น้อยกว่า 7 วันทำการ เพื่อประโยชน์ในการจัดตารางเดินรถทดแทน</li>
+                        <li class="mb-1"><b>(3)</b> ห้างฯ และพนักงานอาจตกลงกันล่วงหน้าเพื่อสะสมและเลื่อนวันหยุดพักผ่อนประจำปีที่ยังไม่ได้หยุดในปีนั้นไปรวมหยุดในปีต่อๆ ไปได้</li>
+                    </ul>
+                </div>
+
+                <!-- หมวดที่ 3 -->
+                <h6 class="text-success fw-bold border-bottom border-secondary border-opacity-50 pb-1">หมวดที่ 3 หลักเกณฑ์การทำงานล่วงเวลา และการทำงานในวันหยุด</h6>
+                <div class="ps-2 mb-4">
+                    <div class="fw-bold text-info mt-2">3.1 การทำงานล่วงเวลาและการทำงานในวันหยุด</div>
+                    <ul class="list-unstyled ps-3 mb-2">
+                        <li class="mb-1"><b>(1)</b> ห้างฯ อาจให้พนักงานทำงานล่วงเวลาหรือทำงานในวันหยุดได้เมื่อได้รับความยินยอมจากพนักงานก่อนเป็นคราวๆ ไป</li>
+                        <li class="mb-1"><b>(2)</b> ในกรณีที่ลักษณะหรือสภาพของงานต้องทำติดต่อกันไป หากหยุดจะเสียหายแก่งาน หรือเป็นงานฉุกเฉิน ห้างฯ อาจสั่งให้พนักงานทำงานล่วงเวลาหรือทำงานในวันหยุดได้เท่าที่จำเป็น</li>
+                        <li class="mb-1"><b>(3)</b> เนื่องจากห้างฯ ประกอบกิจการขนส่ง ห้างฯ อาจสั่งให้พนักงานทำงานในวันหยุดได้ตามความจำเป็นของตารางเดินรถโดยไม่จำต้องได้รับความยินยอมจากพนักงานก่อน</li>
+                    </ul>
+                    <div class="fw-bold text-info mt-2">3.2 ข้อจำกัดการทำงานล่วงเวลาของพนักงานขับรถ</div>
+                    <p class="ps-3 mb-2">ห้ามมิให้พนักงานขับรถทำงานล่วงเวลา เว้นแต่จะได้รับความยินยอมเป็นหนังสือจากพนักงานขับรถก่อน ในกรณีที่ได้รับความยินยอมแล้ว อาจให้ทำงานล่วงเวลาได้ไม่เกินวันละ 2 ชั่วโมง เว้นแต่มีเหตุสุดวิสัย อุบัติเหตุ หรือปัญหาการจราจร</p>
+                    <div class="fw-bold text-info mt-2">3.3 ชั่วโมงรวมสูงสุด</div>
+                    <p class="ps-3 mb-0">ชั่วโมงการทำงานล่วงเวลา การทำงานในวันหยุด และการทำงานล่วงเวลาในวันหยุด เมื่อรวมกันแล้วต้องไม่เกิน 36 ชั่วโมงต่อสัปดาห์</p>
+                </div>
+
+                <!-- หมวดที่ 4 -->
+                <h6 class="text-success fw-bold border-bottom border-secondary border-opacity-50 pb-1">หมวดที่ 4 วันและสถานที่จ่ายค่าจ้าง ค่าล่วงเวลา และค่าตอบแทน</h6>
+                <div class="ps-2 mb-4">
+                    <div class="fw-bold text-info mt-2">4.1 กำหนดวันและสถานที่จ่ายค่าจ้างและค่าตอบแทน</div>
+                    <ul class="list-unstyled ps-3 mb-2">
+                        <li class="mb-1"><b>(1)</b> ห้างฯ จะจ่ายค่าจ้าง ค่าล่วงเวลา ค่าทำงานในวันหยุด ค่าล่วงเวลาในวันหยุด และค่าตอบแทนอื่นเป็นเงินตราไทย ณ สถานที่ทำงานของพนักงาน หรือโอนเข้าบัญชีเงินฝากธนาคารของพนักงานตามที่ได้ให้ความยินยอมไว้เป็นหนังสือ</li>
+                        <li class="mb-1"><b>(2)</b> กำหนดจ่ายค่าจ้างเดือนละ 1 ครั้ง ในวันที่ สิ้นเดือนของทุกเดือน หากวันกำหนดจ่ายตรงกับวันหยุดประจำสัปดาห์หรือวันหยุดธนาคาร ห้างฯ จะเลื่อนจ่ายให้ในวันทำการก่อนถึงวันหยุดนั้น</li>
+                        <li class="mb-1"><b>(3)</b> กรณีเลิกจ้าง ห้างฯ จะจ่ายค่าจ้าง ค่าล่วงเวลา ค่าทำงานในวันหยุด และเงินที่ต้องจ่ายตามกฎหมายให้แก่พนักงานภายใน 3 วันนับแต่วันเลิกจ้าง</li>
+                    </ul>
+                    <div class="fw-bold text-info mt-2">4.2 อัตราค่าล่วงเวลา ค่าทำงานในวันหยุด และค่าตอบแทนงานขนส่งทางบก</div>
+                    <ul class="list-unstyled ps-3 mb-2">
+                        <li class="mb-1"><b>(1) พนักงานทั่วไป (พนักงานสำนักงานและช่างซ่อมบำรุง) :</b>
+                            <ul class="ps-3 mb-1">
+                                <li>ค่าล่วงเวลาในวันทำงานปกติ: จ่ายไม่น้อยกว่า 1.5 เท่า ของอัตราค่าจ้างต่อชั่วโมงในวันทำงานตามจำนวนชั่วโมงที่ทำ</li>
+                                <li>ค่าทำงานในวันหยุด: พนักงานที่มีสิทธิได้รับค่าจ้างในวันหยุด (รายเดือน) จ่ายเพิ่มขึ้นไม่น้อยกว่า 1 เท่า ของอัตราค่าจ้างต่อชั่วโมง / พนักงานที่ไม่มีสิทธิได้รับค่าจ้างในวันหยุด (รายวัน) จ่ายไม่น้อยกว่า 2 เท่า ของอัตราค่าจ้างต่อชั่วโมง</li>
+                                <li>ค่าล่วงเวลาในวันหยุด: จ่ายไม่น้อยกว่า 3 เท่า ของอัตราค่าจ้างต่อชั่วโมงในวันทำงานตามจำนวนชั่วโมงที่ทำ</li>
+                            </ul>
+                        </li>
+                        <li class="mb-1"><b>(2) พนักงานขับรถในงานขนส่งทางบก :</b>
+                            <ul class="ps-3 mb-1">
+                                <li>การทำงานในวันหยุดในเวลาทำงานปกติ: ได้รับค่าทำงานในวันหยุดตามอัตราในข้อ (1)</li>
+                                <li>การทำงานเกินเวลาทำงานปกติในวันทำงานและในวันหยุด: พนักงานขับรถได้รับค่าตอบแทนเป็นเงินเท่ากับอัตราค่าจ้างต่อชั่วโมงในวันทำงาน (1 เท่า) ตามจำนวนชั่วโมงที่ทำจริง เว้นแต่ห้างฯ จะมีข้อตกลงหรือประกาศจ่ายค่าล่วงเวลา ค่าเที่ยว หรือเบี้ยเลี้ยงให้เป็นพิเศษในอัตราที่สูงกว่า</li>
+                            </ul>
+                        </li>
+                        <li class="mb-1"><b>(3)</b> พนักงานซึ่งมีอำนาจหน้าที่ทำการแทนนายจ้างในการจ้าง การให้บำเหน็จ หรือการเลิกจ้าง ไม่มีสิทธิได้รับค่าล่วงเวลาในวันทำงานและค่าล่วงเวลาในวันหยุด</li>
+                    </ul>
+                    <div class="fw-bold text-info mt-2">4.3 การหักค่าจ้างและค่าตอบแทนในการทำงาน</div>
+                    <p class="ps-3 mb-1">ห้างฯ จะไม่หักค่าจ้าง ค่าล่วงเวลา ค่าทำงานในวันหยุด และค่าล่วงเวลาในวันหยุด เว้นแต่เป็นการหักเพื่อ</p>
+                    <ul class="list-unstyled ps-3 mb-0">
+                        <li class="mb-1"><b>(1)</b> ชำระภาษีเงินได้ตามจำนวนที่พนักงานต้องจ่าย หรือชำระเงินอื่นตามที่มีกฎหมายบัญญัติ (เช่น เงินสมทบประกันสังคม กยศ.)</li>
+                        <li class="mb-1"><b>(2)</b> ชำระค่าบำรุงสหภาพแรงงานตามข้อบังคับของสหภาพแรงงาน</li>
+                        <li class="mb-1"><b>(3)</b> ชำระหนี้สินสหกรณ์ออมทรัพย์ หรือหนี้ที่เป็นไปเพื่อสวัสดิการที่เป็นประโยชน์แก่พนักงานฝ่ายเดียว โดยได้รับความยินยอมล่วงหน้าจากพนักงาน</li>
+                        <li class="mb-1"><b>(4)</b> เป็นเงินประกันตามที่กฎหมายกำหนด หรือชดใช้ค่าเสียหายให้แก่ห้างฯ ซึ่งพนักงานได้กระทำโดยจงใจหรือประมาทเลินเล่ออย่างร้ายแรง โดยได้รับความยินยอมเป็นหนังสือลงลายมือชื่อพนักงาน</li>
+                        <li class="mb-1"><b>(5)</b> เป็นเงินสะสมตามข้อตกลงเกี่ยวกับกองทุนเงินสะสม ทั้งนี้ การหักตาม (2) (3) (4) และ (5) ในแต่ละกรณีต้องไม่เกินร้อยละ 10 และจะหักรวมกันได้ไม่เกิน 1 ใน 5 ของเงินที่พนักงานมีสิทธิได้รับตามกำหนดเวลาการจ่าย เว้นแต่ได้รับความยินยอมเป็นหนังสือลงลายมือชื่อพนักงาน</li>
+                    </ul>
+                </div>
+
+                <!-- หมวดที่ 5 -->
+                <h6 class="text-success fw-bold border-bottom border-secondary border-opacity-50 pb-1">หมวดที่ 5 วันลาและหลักเกณฑ์การลา</h6>
+                <div class="ps-2 mb-4">
+                    <p class="mb-2"><b class="text-info">5.1 วันลาป่วย :</b> พนักงานมีสิทธิลาป่วยได้เท่าที่ป่วยจริง โดยได้รับค่าจ้างตลอดระยะเวลาที่ลาแต่ไม่เกินปีละ 30 วันทำงาน การลาป่วยตั้งแต่ 3 วันทำงานขึ้นไป ห้างฯ อาจให้พนักงานแสดงใบรับรองของแพทย์แผนปัจจุบันชั้นหนึ่งหรือของสถานพยาบาลของทางราชการ หากไม่อาจแสดงได้ให้พนักงานชี้แจงให้ห้างฯ ทราบ ทั้งนี้ วันที่ไม่อาจทำงานได้เนื่องจากประสบอันตรายหรือเจ็บป่วยจากการทำงาน หรือวันลาเพื่อคลอดบุตร ไม่ถือเป็นวันลาป่วย</p>
+                    <p class="mb-2"><b class="text-info">5.2 วันลากิจธุระอันจำเป็น :</b> พนักงานมีสิทธิลาเพื่อกิจธุระอันจำเป็นได้ไม่น้อยกว่าปีละ 3 วันทำงาน โดยได้รับค่าจ้าง ทั้งนี้ ให้พนักงานยื่นใบลาล่วงหน้าต่อผู้บังคับบัญชาไม่น้อยกว่า 3 วันทำการ เว้นแต่กรณีมีเหตุจำเป็นเร่งด่วนที่ไม่สามารถแจ้งล่วงหน้าได้ ให้แจ้งในโอกาสแรกและยื่นใบลาทันทีในวันกลับเข้าทำงาน</p>
+                    <div class="fw-bold text-info mt-2">5.3 วันลาคลอดบุตร การลาดูแลบุตร และการลาช่วยเหลือคู่สมรสคลอดบุตร</div>
+                    <ul class="list-unstyled ps-3 mb-2">
+                        <li class="mb-1"><b>(1) การลาคลอดบุตร:</b> พนักงานหญิงมีครรภ์มีสิทธิลาเพื่อคลอดบุตรได้ครรภ์หนึ่งไม่เกิน 120 วัน โดยนับรวมวันหยุดที่มีในระหว่างวันลา และวันลาเพื่อตรวจครรภ์ก่อนคลอดบุตรด้วย ทั้งนี้ ให้ได้รับค่าจ้างจากห้างฯ เท่ากับค่าจ้างในวันทำงานตลอดระยะเวลาที่ลา แต่ไม่เกิน 60 วัน</li>
+                        <li class="mb-1"><b>(2) การลาต่อเนื่องเพื่อเลี้ยงดูบุตรกรณีเจ็บป่วยหรือผิดปกติ:</b> ในกรณีที่บุตรมีภาวะเจ็บป่วยที่เสี่ยงต่อการเกิดโรคแทรกซ้อน มีความผิดปกติ หรือมีภาวะความพิการ พนักงานหญิงมีสิทธิลาต่อเนื่องจากการลาคลอดบุตรตาม (1) เพื่อเลี้ยงดูบุตรได้อีกไม่เกิน 15 วัน โดยต้องแสดงใบรับรองแพทย์แผนปัจจุบันชั้นหนึ่งประกอบการลา และให้ได้รับค่าจ้างในอัตราร้อยละ 50 ของค่าจ้างในวันทำงานตลอดระยะเวลาที่ลา</li>
+                        <li class="mb-1"><b>(3) การลาไปช่วยเหลือคู่สมรสซึ่งคลอดบุตร:</b> พนักงานมีสิทธิลาไปช่วยเหลือคู่สมรสโดยชอบด้วยกฎหมายซึ่งคลอดบุตรได้ครรภ์หนึ่งไม่เกิน 15 วันทำงาน โดยใช้สิทธิก่อนหรือในวันที่ลาเพื่อคลอดบุตร หรือภายใน 90 วันนับแต่วันที่คลอดบุตร และให้ได้รับค่าจ้างเท่ากับค่าจ้างในวันทำงานตลอดระยะเวลาที่ลาแต่ไม่เกิน 15 วันทำงาน โดยต้องแสดงหลักฐานทะเบียนสมรสและสูติบัตรหรือใบรับรองแพทย์ประกอบการลา</li>
+                    </ul>
+                    <p class="mb-2"><b class="text-info">5.4 วันลาเพื่อทำหมัน :</b> พนักงานมีสิทธิลาเพื่อทำหมันและลาเนื่องจากการทำหมันได้ตามระยะเวลาที่แพทย์แผนปัจจุบันชั้นหนึ่งกำหนดและออกใบรับรอง โดยได้รับค่าจ้างในวันลานั้น</p>
+                    <p class="mb-2"><b class="text-info">5.5 วันลาเพื่อรับราชการทหาร :</b> พนักงานมีสิทธิลาเพื่อรับราชการทหารในการเรียกพลเพื่อตรวจสอบ เพื่อฝึกวิชาทหาร หรือเพื่อทดลองความพรั่งพร้อมตามกฎหมายว่าด้วยการรับราชการทหาร โดยแสดงหมายเรียกต่อห้างฯ ทราบล่วงหน้า และให้ได้รับค่าจ้างเท่ากับค่าจ้างในวันทำงานตลอดระยะเวลาที่ลา แต่ไม่เกินปีละ 60 วัน</p>
+                    <p class="mb-0"><b class="text-info">5.6 วันลาเพื่อการฝึกอบรมหรือพัฒนาความรู้ความสามารถ :</b> พนักงานมีสิทธิลาเพื่อการฝึกอบรมหรือพัฒนาความรู้ความสามารถตามหลักสูตรที่มีกำหนดช่วงเวลาชัดเจน หรือเพื่อการสอบวัดผลทางการศึกษาที่ทางราชการจัดหรืออนุญาตให้จัดขึ้น (รวมถึงการอบรมเพื่อต่ออายุใบอนุญาตขับรถตามกฎหมายขนส่ง) โดยต้องแจ้งเหตุในการลาพร้อมหลักฐานให้ห้างฯ ทราบล่วงหน้าไม่น้อยกว่า 7 วัน ทั้งนี้ วันลาฝึกอบรมไม่ได้รับค่าจ้าง เว้นแต่เป็นการอบรมที่ห้างฯ เป็นผู้สั่งให้ไปอบรม ห้างฯ สงวนสิทธิไม่อนุญาตให้ลาหากในปีนั้นพนักงานเคยได้รับอนุญาตให้ลามาแล้วไม่น้อยกว่า 30 วัน หรือ 3 ครั้ง หรือแสดงได้ว่าการลาจะก่อให้เกิดความเสียหายหรือกระทบต่อธุรกิจของห้างฯ</p>
+                </div>
+
+                <!-- หมวดที่ 6 -->
+                <h6 class="text-success fw-bold border-bottom border-secondary border-opacity-50 pb-1">หมวดที่ 6 วินัย โทษทางวินัย และการพักงาน</h6>
+                <div class="ps-2 mb-4">
+                    <div class="fw-bold text-info mt-2">6.1 วินัยในการทำงานและมาตรฐานความปลอดภัยงานขนส่ง</div>
+                    <p class="ps-3 mb-1">พนักงานต้องรักษาวินัยและปฏิบัติตามคำสั่งอันชอบด้วยกฎหมายและเป็นธรรมของห้างฯ อย่างเคร่งครัด ดังต่อไปนี้</p>
+                    <ul class="list-unstyled ps-3 mb-2">
+                        <li class="mb-1"><b>(1)</b> ปฏิบัติหน้าที่ด้วยความซื่อสัตย์สุจริต ขยันหมั่นเพียร และรักษาผลประโยชน์ของห้างฯ</li>
+                        <li class="mb-1"><b>(2)</b> ตรงต่อเวลาในการเข้าทำงานและการนำรถเข้า-ออกตามตารางการเดินรถที่กำหนด</li>
+                        <li class="mb-1 text-danger"><b>(3)</b> ห้ามดื่มสุรา เครื่องดื่มที่มีแอลกอฮอล์ เสพยาเสพติดให้โทษ หรือสารออกฤทธิ์ต่อจิตและประสาททั้งก่อนปฏิบัติงานและระหว่างปฏิบัติงานโดยเด็ดขาด โดยระดับแอลกอฮอล์ของพนักงานขับรถขณะปฏิบัติหน้าที่ต้องเป็นศูนย์</li>
+                        <li class="mb-1"><b>(4)</b> พนักงานขับรถต้องมีใบอนุญาตขับรถที่ถูกต้องตามประเภทของรถและไม่หมดอายุ ต้องตรวจเช็กสภาพความพร้อมของรถก่อนออกเดินทาง ปฏิบัติตามกฎหมายจราจรและกฎหมายกรมการขนส่งทางบกอย่างเคร่งครัด ห้ามขับรถเร็วเกินกว่าอัตราที่กฎหมายหรือห้างฯ กำหนด และห้ามใช้โทรศัพท์เคลื่อนที่ขณะขับรถโดยไม่ใช้อุปกรณ์เสริม</li>
+                        <li class="mb-1"><b>(5)</b> ต้องดูแลรักษาทรัพย์สิน ยานพาหนะ อุปกรณ์ประจำรถ และสินค้าของลูกค้าผู้ว่าจ้างขนส่งมิให้สูญหายหรือเสียหาย ห้ามนำรถของห้างฯ ไปใช้ในกิจการส่วนตัว นำผู้ที่ไม่มีส่วนเกี่ยวข้องขึ้นรถ หรือรับจ้างขนส่งสินค้านอกเหนือคำสั่งของห้างฯ และห้ามบรรทุกสิ่งผิดกฎหมายทุกชนิด</li>
+                        <li class="mb-1 text-danger"><b>(6)</b> ห้ามทุจริตต่อหน้าที่ เช่น การลักลอบดูดน้ำมันเชื้อเพลิง การสลับสับเปลี่ยนอะไหล่รถ การปลอมแปลงหรือแก้ไขบิลค่าน้ำมัน ค่าผ่านทาง ค่าซ่อมรถ หรือเอกสารเบิกจ่ายใดๆ</li>
+                        <li class="mb-1"><b>(7)</b> ห้ามเล่นการพนัน ก่อการทะเลาะวิวาท หรือทำร้ายร่างกายภายในสถานที่ทำงาน สถานที่ของลูกค้า หรือระหว่างการปฏิบัติงาน</li>
+                        <li class="mb-1"><b>(8)</b> ห้ามเปิดเผยข้อมูลเส้นทาง ราคาค่าขนส่ง รายชื่อลูกค้า หรือความลับทางการค้าของห้างฯ แก่บุคคลภายนอก</li>
+                    </ul>
+                    <div class="fw-bold text-info mt-2">6.2 โทษทางวินัย</div>
+                    <p class="ps-3 mb-1">พนักงานผู้ใดฝ่าฝืนวินัยหรือข้อบังคับเกี่ยวกับการทำงาน ห้างฯ จะพิจารณาลงโทษทางวินัยตามความหนักเบาแห่งการกระทำความผิด โดยไม่จำเป็นต้องเรียงตามลำดับ ดังนี้</p>
+                    <ul class="list-unstyled ps-3 mb-2">
+                        <li><b>(1)</b> ตักเตือนด้วยวาจา</li>
+                        <li><b>(2)</b> ตักเตือนเป็นหนังสือ (มีผลบังคับได้ไม่เกิน 1 ปี นับแต่วันที่พนักงานได้กระทำผิด)</li>
+                        <li><b>(3)</b> พักงานโดยไม่จ่ายค่าจ้าง ครั้งละไม่เกิน 7 วัน</li>
+                        <li class="text-danger"><b>(4)</b> เลิกจ้างโดยไม่จ่ายค่าชดเชย และไม่บอกกล่าวล่วงหน้า</li>
+                    </ul>
+                    <div class="fw-bold text-info mt-2">6.3 การสั่งพักงานเพื่อสอบสวนความผิด</div>
+                    <p class="ps-3 mb-0">ในกรณีที่พนักงานถูกกล่าวหาว่ากระทำความผิดและห้างฯ เห็นว่าจำเป็นต้องทำการสอบสวน ห้างฯ มีอำนาจสั่งพักงานพนักงานเพื่อสอบสวนความผิดได้ โดยมีคำสั่งพักงานเป็นหนังสือระบุความผิดและกำหนดระยะเวลาพักงานไม่เกิน 7 วัน และต้องแจ้งให้พนักงานทราบก่อนการพักงาน ในระหว่างการพักงาน ห้างฯ จะจ่ายเงินให้แก่พนักงานในอัตราไม่น้อยกว่าร้อยละ 50 ของค่าจ้างในวันทำงานที่พนักงานได้รับก่อนถูกพักงาน หากการสอบสวนเสร็จสิ้นแล้วปรากฏว่าพนักงานไม่มีความผิด ห้างฯ จะจ่ายค่าจ้างให้แก่พนักงานเท่ากับค่าจ้างในวันทำงานนับแต่วันที่ถูกพักงาน พร้อมด้วยดอกเบี้ยอัตราร้อยละ 15 ต่อปี โดยคำนวณเงินที่จ่ายให้ระหว่างพักงานเป็นส่วนหนึ่งของค่าจ้าง</p>
+                </div>
+
+                <!-- หมวดที่ 7 -->
+                <h6 class="text-success fw-bold border-bottom border-secondary border-opacity-50 pb-1">หมวดที่ 7 การร้องทุกข์</h6>
+                <div class="ps-2 mb-4">
+                    <p class="mb-2"><b class="text-info">7.1 ขอบเขตและความหมายของข้อร้องทุกข์ :</b> เมื่อพนักงานเห็นว่าตนไม่ได้รับความเป็นธรรม ได้รับความเดือดร้อน หรือมีความขัดแย้งเกี่ยวกับสภาพการจ้าง สภาพการทำงาน การบังคับบัญชา หรือการปฏิบัติตามข้อบังคับนี้ พนักงานมีสิทธิยื่นคำร้องทุกข์ต่อห้างฯ ได้</p>
+                    <p class="mb-2"><b class="text-info">7.2 วิธีการและขั้นตอนการยื่นคำร้องทุกข์ :</b> ให้พนักงานทำคำร้องทุกข์เป็นหนังสือลงลายมือชื่อ ระบุเรื่องราวข้อเท็จจริงและแนวทางแก้ไขที่ต้องการ ยื่นต่อผู้บังคับบัญชาชั้นต้นภายใน 7 วันนับแต่วันที่เกิดเหตุหรือทราบเหตุ หากเป็นเรื่องร้องทุกข์เกี่ยวกับผู้บังคับบัญชาชั้นต้น ให้ยื่นคำร้องทุกข์โดยตรงต่อหุ้นส่วนผู้จัดการ</p>
+                    <p class="mb-2"><b class="text-info">7.3 การสอบสวน พิจารณา และกระบวนการยุติข้อร้องทุกข์ :</b> ผู้รับคำร้องทุกข์จะดำเนินการสอบสวนข้อเท็จจริงจากผู้ร้องทุกข์และผู้ที่เกี่ยวข้องด้วยความเป็นธรรมโดยเร็ว และเสนอความเห็นต่อหุ้นส่วนผู้จัดการเพื่อพิจารณาวินิจฉัยชี้ขาดและแจ้งผลให้ผู้ร้องทุกข์ทราบเป็นหนังสือภายใน 15 วันทำการนับแต่วันที่ได้รับคำร้องทุกข์ หากผู้ร้องทุกข์พอใจในผลการพิจารณาให้ถือว่าข้อร้องทุกข์ยุติลง</p>
+                    <p class="mb-0"><b class="text-info">7.4 ความคุ้มครองผู้ร้องทุกข์และผู้เกี่ยวข้อง :</b> ห้างฯ จะไม่เลิกจ้าง ลงโทษ ลดตำแหน่ง หรือกระทำการใดๆ อันเป็นผลร้ายต่อพนักงานที่ยื่นคำร้องทุกข์ ให้ถ้อยคำ ชี้แจงข้อเท็จจริง หรือเป็นพยานในการสอบสวนด้วยความสุจริต</p>
+                </div>
+
+                <!-- หมวดที่ 8 -->
+                <h6 class="text-success fw-bold border-bottom border-secondary border-opacity-50 pb-1">หมวดที่ 8 การหยุดกิจการชั่วคราว การเลิกจ้าง ค่าชดเชย และค่าชดเชยพิเศษ</h6>
+                <div class="ps-2 mb-4">
+                    <p class="mb-2"><b class="text-info">8.1 การหยุดกิจการชั่วคราว :</b> ในกรณีที่ห้างฯ มีความจำเป็นต้องหยุดกิจการทั้งหมดหรือบางส่วนเป็นการชั่วคราวโดยเหตุหนึ่งเหตุใดที่สำคัญอันมีผลกระทบต่อการประกอบกิจการ ซึ่งมิใช่เหตุสุดวิสัย ห้างฯ จะแจ้งให้พนักงานและพนักงานตรวจแรงงานทราบล่วงหน้าเป็นหนังสือก่อนวันเริ่มหยุดกิจการไม่น้อยกว่า 3 วันทำการ และจะจ่ายเงินให้แก่พนักงานไม่น้อยกว่าร้อยละ 75 ของค่าจ้างในวันทำงานที่พนักงานได้รับก่อนหยุดกิจการตลอดระยะเวลาที่ไม่ได้ให้พนักงานทำงาน</p>
+                    <div class="fw-bold text-info mt-2">8.2 การบอกเลิกสัญญาจ้าง</div>
+                    <ul class="list-unstyled ps-3 mb-2">
+                        <li class="mb-1"><b>(1)</b> สัญญาจ้างที่มีกำหนดระยะเวลาแน่นอน สัญญาจ้างย่อมสิ้นสุดลงเมื่อครบกำหนดระยะเวลาโดยห้างฯ และพนักงานไม่จำต้องบอกกล่าวล่วงหน้า</li>
+                        <li class="mb-1"><b>(2)</b> สัญญาจ้างที่ไม่มีกำหนดระยะเวลา (รวมถึงสัญญาจ้างทดลองงาน) หากห้างฯ ประสงค์จะเลิกจ้างหรือพนักงานประสงค์จะลาออก ให้ฝ่ายนั้นบอกกล่าวล่วงหน้าเป็นหนังสือให้อีกฝ่ายหนึ่งทราบในเมื่อถึงหรือก่อนจะถึงกำหนดจ่ายค่าจ้างคราวหนึ่งคราวใด เพื่อให้เป็นผลเลิกสัญญากันเมื่อถึงกำหนดจ่ายค่าจ้างคราวถัดไปข้างหน้า (แต่ไม่จำต้องบอกกล่าวล่วงหน้าเกิน 3 เดือน) สำหรับพนักงานที่ขอลาออก ขอให้แจ้งล่วงหน้าอย่างน้อย 30 วัน เพื่อส่งมอบงานและยานพาหนะในความรับผิดชอบ</li>
+                        <li class="mb-1"><b>(3)</b> ในกรณีที่ห้างฯ เลิกจ้างโดยมิใช่ความผิดตามมาตรา 119 ห้างฯ จะจ่ายค่าจ้างสำหรับวันหยุดพักผ่อนประจำปีในปีที่เลิกจ้างตามส่วนที่พนักงานพึงมีสิทธิได้รับ รวมถึงวันหยุดพักผ่อนประจำปีสะสมทั้งหมด ส่วนกรณีพนักงานลาออกเอง ห้างฯ จะจ่ายค่าจ้างสำหรับวันหยุดพักผ่อนประจำปีสะสมที่พนักงานพึงมีสิทธิได้รับ</li>
+                    </ul>
+                    <div class="fw-bold text-info mt-2">8.3 ค่าชดเชยปกติกรณีเลิกจ้าง</div>
+                    <p class="ps-3 mb-1">ในกรณีที่ห้างฯ เลิกจ้างโดยพนักงานมิได้กระทำความผิดตามข้อ 8.4 ห้างฯ จะจ่ายค่าชดเชยให้แก่พนักงานตามระยะเวลาที่ทำงานติดต่อกัน ดังต่อไปนี้</p>
+                    <ul class="list-unstyled ps-3 mb-2">
+                        <li class="mb-1"><b>(1)</b> ทำงานติดต่อกันครบ 120 วัน แต่ไม่ครบ 1 ปี จ่ายไม่น้อยกว่าค่าจ้างอัตราสุดท้าย 30 วัน (หรือไม่น้อยกว่าค่าจ้างของการทำงาน 30 วันสุดท้ายสำหรับพนักงานตามผลงาน)</li>
+                        <li class="mb-1"><b>(2)</b> ทำงานติดต่อกันครบ 1 ปี แต่ไม่ครบ 3 ปี จ่ายไม่น้อยกว่าค่าจ้างอัตราสุดท้าย 90 วัน (หรือไม่น้อยกว่าค่าจ้างของการทำงาน 90 วันสุดท้ายสำหรับพนักงานตามผลงาน)</li>
+                        <li class="mb-1"><b>(3)</b> ทำงานติดต่อกันครบ 3 ปี แต่ไม่ครบ 6 ปี จ่ายไม่น้อยกว่าค่าจ้างอัตราสุดท้าย 180 วัน (หรือไม่น้อยกว่าค่าจ้างของการทำงาน 180 วันสุดท้ายสำหรับพนักงานตามผลงาน)</li>
+                        <li class="mb-1"><b>(4)</b> ทำงานติดต่อกันครบ 6 ปี แต่ไม่ครบ 10 ปี จ่ายไม่น้อยกว่าค่าจ้างอัตราสุดท้าย 240 วัน (หรือไม่น้อยกว่าค่าจ้างของการทำงาน 240 วันสุดท้ายสำหรับพนักงานตามผลงาน)</li>
+                        <li class="mb-1"><b>(5)</b> ทำงานติดต่อกันครบ 10 ปี แต่ไม่ครบ 20 ปี จ่ายไม่น้อยกว่าค่าจ้างอัตราสุดท้าย 300 วัน (หรือไม่น้อยกว่าค่าจ้างของการทำงาน 300 วันสุดท้ายสำหรับพนักงานตามผลงาน)</li>
+                        <li class="mb-1"><b>(6)</b> ทำงานติดต่อกันครบ 20 ปีขึ้นไป จ่ายไม่น้อยกว่าค่าจ้างอัตราสุดท้าย 400 วัน (หรือไม่น้อยกว่าค่าจ้างของการทำงาน 400 วันสุดท้ายสำหรับพนักงานตามผลงาน)</li>
+                    </ul>
+                    <div class="fw-bold text-info mt-2">8.4 ข้อยกเว้นการไม่จ่ายค่าชดเชย</div>
+                    <p class="ps-3 mb-1">ห้างฯ ไม่ต้องจ่ายค่าชดเชยให้แก่พนักงานซึ่งถูกเลิกจ้างในกรณีดังต่อไปนี้</p>
+                    <ul class="list-unstyled ps-3 mb-2">
+                        <li class="mb-1"><b>1.</b> กรณีสัญญาจ้างที่มีกำหนดระยะเวลาการจ้างไว้แน่นอนเป็นหนังสือและเลิกจ้างตามกำหนดระยะเวลานั้น สำหรับงานในโครงการเฉพาะที่มิใช่งานปกติของธุรกิจหรือการค้าของห้างฯ งานอันมีลักษณะเป็นครั้งคราวที่มีกำหนดการสิ้นสุดหรือความสำเร็จของงาน หรืองานตามฤดูกาล ซึ่งงานนั้นจะต้องแล้วเสร็จภายในเวลาไม่เกิน 2 ปี</li>
+                        <li class="mb-1"><b>2.</b> กรณีที่ห้างฯ เลิกจ้างพนักงานเนื่องจากกระทำความผิดอย่างหนึ่งอย่างใดตามมาตรา 119 ดังต่อไปนี้
+                            <ul class="list-unstyled ps-3 mt-1">
+                                <li class="mb-1"><b>(1)</b> ทุจริตต่อหน้าที่ หรือกระทำความผิดอาญาโดยเจตนาแก่นายจ้าง</li>
+                                <li class="mb-1"><b>(2)</b> จงใจทำให้นายจ้างได้รับความเสียหาย</li>
+                                <li class="mb-1"><b>(3)</b> ประมาทเลินเล่อเป็นเหตุให้นายจ้างได้รับความเสียหายอย่างร้ายแรง</li>
+                                <li class="mb-1"><b>(4)</b> ฝ่าฝืนข้อบังคับเกี่ยวกับการทำงาน ระเบียบ หรือคำสั่งอันชอบด้วยกฎหมายและเป็นธรรมของนายจ้าง และนายจ้างได้ตักเตือนเป็นหนังสือแล้ว เว้นแต่กรณีที่ร้ายแรงนายจ้างไม่จำเป็นต้องตักเตือน ทั้งนี้ หนังสือเตือนให้มีผลบังคับได้ไม่เกิน 1 ปีนับแต่วันที่ลูกจ้างได้กระทำผิด</li>
+                                <li class="mb-1"><b>(5)</b> ละทิ้งหน้าที่เป็นเวลา 3 วันทำงานติดต่อกัน ไม่ว่าจะมีวันหยุดคั่นหรือไม่ก็ตาม โดยไม่มีเหตุอันสมควร</li>
+                                <li class="mb-1"><b>(6)</b> ได้รับโทษจำคุกตามคำพิพากษาถึงที่สุดให้จำคุก (ในกรณีความผิดที่ได้กระทำโดยประมาทหรือความผิดลหุโทษ ต้องเป็นกรณีที่เป็นเหตุให้นายจ้างได้รับความเสียหาย)</li>
+                            </ul>
+                        </li>
+                    </ul>
+                    <div class="fw-bold text-info mt-2">8.5 ค่าชดเชยพิเศษ</div>
+                    <ul class="list-unstyled ps-3 mb-0">
+                        <li class="mb-1"><b>(1) กรณีย้ายสถานประกอบกิจการ:</b> หากห้างฯ ย้ายสถานประกอบกิจการไปตั้ง ณ สถานที่ใหม่หรือสถานที่อื่นของห้างฯ อันมีผลกระทบสำคัญต่อการดำรงชีวิตตามปกติของพนักงานหรือครอบครัว ห้างฯ จะปิดประกาศแจ้งให้ทราบล่วงหน้าไม่น้อยกว่า 30 วันก่อนวันย้าย หากไม่แจ้งหรือแจ้งล่วงหน้าน้อยกว่า 30 วัน จะจ่ายค่าชดเชยพิเศษแทนการบอกกล่าวล่วงหน้าเท่ากับค่าจ้างอัตราสุดท้าย 30 วัน และหากพนักงานไม่ประสงค์จะไปทำงานด้วย พนักงานมีสิทธิบอกเลิกสัญญาจ้างเป็นหนังสือได้ภายใน 30 วันนับแต่วันที่ปิดประกาศแจ้งหรือวันที่ย้ายสถานประกอบกิจการ โดยได้รับค่าชดเชยพิเศษไม่น้อยกว่าอัตราค่าชดเชยปกติที่มีสิทธิได้รับ</li>
+                        <li class="mb-1"><b>(2) กรณีปรับปรุงหน่วยงานหรือนำเครื่องจักร/เทคโนโลยีมาใช้:</b> หากห้างฯ มีความจำเป็นต้องลดจำนวนพนักงานเนื่องจากการปรับปรุงหน่วยงาน กระบวนการผลิต การจำหน่าย หรือการบริการ อันเนื่องมาจากการนำเครื่องจักรมาใช้หรือเปลี่ยนแปลงเครื่องจักรหรือเทคโนโลยี ห้างฯ จะแจ้งวันที่จะเลิกจ้าง เหตุผล และรายชื่อพนักงานต่อพนักงานตรวจแรงงานและพนักงานที่จะเลิกจ้างทราบล่วงหน้าไม่น้อยกว่า 60 วัน หากไม่แจ้งหรือแจ้งน้อยกว่า 60 วัน จะจ่ายค่าชดเชยพิเศษแทนการบอกกล่าวล่วงหน้าเท่ากับค่าจ้างอัตราสุดท้าย 60 วัน นอกเหนือจากค่าชดเชยปกติ และกรณีพนักงานดังกล่าวทำงานติดต่อกันเกิน 6 ปีขึ้นไป จะจ่ายค่าชดเชยพิเศษเพิ่มขึ้นจากค่าชดเชยปกติอีกไม่น้อยกว่าค่าจ้างอัตราสุดท้าย 15 วันต่อการทำงานครบ 1 ปี (เศษของปีถ้ามากกว่า 180 วันให้นับเป็น 1 ปี) แต่รวมค่าชดเชยพิเศษส่วนนี้แล้วไม่เกินค่าจ้างอัตราสุดท้าย 360 วัน</li>
+                    </ul>
+                </div>
+
+                <!-- ข้อตกลงเพิ่มเติมกรณีพนักงานเข้าใหม่ -->
+                <h6 class="text-warning fw-bold">ข้อตกลงเพิ่มเติม : แจ้งกรณีพนักงานเข้าใหม่</h6>
+                <div class="p-3 mb-4 bg-dark border border-secondary rounded small">
+                    <div>1. ชุดพนักงานถ้าอยู่ไม่ถึง 1 ปี = ปรับชุดละ 1,000 บาท</div>
+                    <div>2. บัตรท่าเรือถ้าอยู่ไม่ถึง 6 เดือน = ปรับ 200 บาท</div>
+                    <div>3. อบรม SCG ถ้าอยู่ไม่ถึง 6 เดือน = ปรับ 2,000 บาท</div>
+                    <div>4. หนังสือเตือน, ใบเตือน = ปรับ 500 บาท/ใบ</div>
+                    <div class="mt-2 text-warning">5. หักเงินสะสมเข้ากองกลางเดือนละ 500 บาท (หากไม่ประสงค์หัก จะไม่สามารถเบิกเงินล่วงหน้ารายสัปดาห์ได้)</div>
+                </div>
+
+                <!-- ส่วนลงชื่อ -->
+                <div class="text-center pt-3 pb-2 border-top border-secondary border-opacity-50 small text-light">
+                    <div class="mb-1">( ........................................................... )</div>
+                    <div class="fw-bold text-white">( นาย วชิระ อังธนะดิลก )</div>
+                    <div class="text-secondary">หุ้นส่วนผู้จัดการ</div>
+                    <div class="text-warning">1 มกราคม 2569</div>
+                </div>
+            </div>
+
+            <div class="px-4 py-3 border-top border-secondary border-opacity-50 flex-shrink-0">
+                <div class="form-check mb-3 d-flex justify-content-center align-items-center">
+                    <input class="form-check-input bg-dark border-warning mt-0 me-2" type="checkbox" id="acceptRulesCheck" style="cursor: pointer; width: 1.5em; height: 1.5em;" onchange="window.u_toggleAcceptRulesBtn(this)">
+                    <label class="form-check-label text-warning fw-bold cursor-pointer" for="acceptRulesCheck" style="cursor: pointer; font-size: 1rem;">
+                        ข้าพเจ้าได้อ่าน รับทราบ และยอมรับข้อบังคับเกี่ยวกับการทำงานและระเบียบการลา
+                    </label>
+                </div>
+                <div class="d-flex flex-column flex-sm-row justify-content-center gap-3">
+                    <button type="button" class="btn btn-outline-danger rounded-pill px-5 py-2 fw-bold" onclick="window.u_declineRules()">
+                        <i class="bi bi-x-circle me-1"></i> ไม่ยอมรับ (ออกจากระบบ)
+                    </button>
+                    <button type="button" class="btn btn-secondary rounded-pill px-5 py-2 fw-bold" id="btnAcceptRules" disabled onclick="window.u_acceptCompanyRules()">
+                        <i class="bi bi-check-circle-fill me-1"></i> ยืนยันการยอมรับ
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal รายละเอียดประวัติการลา -->
+<div class="modal fade" id="user-history-detail-modal" tabindex="-1" style="z-index: 1060;">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content bg-dark text-light border border-info border-opacity-50">
+            <div class="modal-header border-secondary border-opacity-50">
+                <h5 class="modal-title text-info fw-bold"><i class="bi bi-file-earmark-text me-2"></i>รายละเอียดใบลา</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body small">
+                <div class="d-flex justify-content-between py-1 border-bottom border-secondary border-opacity-25"><span class="text-muted">เลขที่ใบลา:</span><span id="uhd-id" class="font-monospace text-info"></span></div>
+                <div class="d-flex justify-content-between py-1 border-bottom border-secondary border-opacity-25"><span class="text-muted">ประเภท:</span><span id="uhd-type" class="fw-bold"></span></div>
+                <div class="d-flex justify-content-between py-1 border-bottom border-secondary border-opacity-25"><span class="text-muted">สถานที่:</span><span id="uhd-location"></span></div>
+                <div class="d-flex justify-content-between py-1 border-bottom border-secondary border-opacity-25"><span class="text-muted">ระยะเวลา:</span><span id="uhd-date"></span></div>
+                <div class="d-flex justify-content-between py-1 border-bottom border-secondary border-opacity-25"><span class="text-muted">จำนวนวัน:</span><span id="uhd-days" class="text-success fw-bold"></span></div>
+                <div class="d-flex justify-content-between py-1 border-bottom border-secondary border-opacity-25"><span class="text-muted">สถานะ:</span><span id="uhd-status" class="fw-bold"></span></div>
+                <div class="mt-2"><span class="text-muted d-block mb-1">เหตุผล:</span><div id="uhd-reason" class="p-2 rounded bg-black bg-opacity-50" style="white-space: pre-wrap;"></div></div>
+            </div>
+            <div class="modal-footer border-top border-secondary border-opacity-50">
+                <button type="button" class="btn btn-sm btn-secondary rounded-pill px-4" data-bs-dismiss="modal">ปิด</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- กรอบซ่อนสำหรับสร้างรูป VKT Leave Pass -->
+<div style="position:fixed; left:-9999px; top:0;">
+    <div id="hidden-capture-frame" style="width:420px; background:#fff; color:#333; padding:24px; border:4px solid #10b981; border-radius:18px; font-family:'Prompt',sans-serif;">
+        <h4 style="text-align:center; color:#10b981; font-weight:800; margin:0;">VKT LEAVE PASS</h4>
+        <hr style="border-top:2px dashed #10b981;">
+        <div id="capture-content" style="font-size:14px; line-height:1.7;"></div>
+        <div id="capture-timestamp" style="text-align:right; font-size:11px; color:#888; margin-top:12px;"></div>
+    </div>
+</div>
+
+<!-- Modal ลานรับ-คืนตู้ -->
+<div class="modal fade" id="u_yardModal" tabindex="-1" style="z-index: 1060;">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content bg-dark text-light border border-info border-opacity-50">
+            <div class="modal-header border-secondary border-opacity-50 pb-3 text-start">
+                <h5 class="modal-title text-info fw-bold">
+                    <i class="bi bi-geo-alt-fill me-2"></i>ลานรับ-คืนตู้
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4 text-start">
+                <div class="row g-2 mb-4 p-3 rounded" style="background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);">
+                    <div class="col-md-6">
+                        <label class="small text-muted mb-1">ค้นหาลาน หรือ ที่อยู่</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-transparent border-secondary text-info">
+                                <i class="bi bi-search"></i>
+                            </span>
+                            <input type="text" id="u_yardSearchInput" class="form-control bg-transparent text-light border-secondary shadow-none" placeholder="พิมพ์ชื่อลาน..." onkeyup="window.u_filterYards()">
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="small text-muted mb-1">แยกตามโซน</label>
+                        <select id="u_yardZoneSelect" class="form-select bg-transparent text-light border-secondary shadow-none" onchange="window.u_filterYards()">
+                            <option value="all" class="text-dark">🌐 แสดงทุกโซน</option>
+                        </select>
+                    </div>
+                </div>
+                <div id="u_yardList" class="row g-3">
+                    <div class="text-center p-5">
+                        <div class="spinner-border text-info"></div>
+                        <p class="mt-2 text-muted">กำลังโหลดข้อมูล...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal แจ้งซ่อม -->
+<div class="modal fade" id="u_userRepairModal" tabindex="-1" data-bs-backdrop="static" style="z-index: 1060;">
+    <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+        <div class="modal-content logistics-modal" style="border-color: #0d6efd;">
+            <div class="modal-header logistics-modal-header py-3 border-bottom border-primary text-start">
+                <h5 class="modal-title fw-bold fs-5 text-primary">
+                    <i class="bi bi-wrench me-2"></i>ใบแจ้งซ่อมบำรุงรถ / ปัญหาการใช้งาน
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4 bg-black bg-opacity-50 text-start">
+                <form id="u_userRepairForm" onsubmit="window.u_submitRepair(event)">
+                    <div class="logistics-card p-3 mb-3" style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.08); border-radius: 12px;">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="small text-muted mb-1 fw-bold">วันที่แจ้งซ่อม *</label>
+                                <input type="date" class="form-control bg-dark text-light border-secondary shadow-none" id="u_repDate" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="small text-muted mb-1 fw-bold">ทะเบียนรถ *</label>
+                                <select class="form-select bg-dark text-light border-secondary shadow-none" id="u_repPlate" required>
+                                    <option value="">กำลังโหลดทะเบียน...</option>
+                                </select>
+                            </div>
+                            <div class="col-md-12">
+                                <label class="small text-muted mb-1 fw-bold">เลขไมล์ปัจจุบัน (ถ้ามี)</label>
+                                <input type="number" class="form-control bg-dark text-light border-secondary shadow-none" id="u_repMile" placeholder="เช่น 125000">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="logistics-card p-3 mb-3" style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.08); border-radius: 12px;">
+                        <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom border-secondary border-opacity-25">
+                            <label class="small text-light fw-bold m-0 fs-6">
+                                <i class="bi bi-list-check me-2 text-primary"></i>รายการซ่อมบำรุง
+                            </label>
+                            <button type="button" class="btn btn-sm btn-outline-primary rounded-pill" onclick="window.u_addRepairRow()">
+                                <i class="bi bi-plus"></i> เพิ่มรายการ
+                            </button>
+                        </div>
+                        <div id="u_userRepairItemsContainer">
+                            <div class="input-group input-group-sm mb-2 u-repair-row">
+                                <select class="form-select bg-dark text-light border-secondary rep-select shadow-none" style="max-width: 45%;" onchange="window.u_toggleCustomInput(this)" required>
+                                    <option value="" disabled selected>เลือกรายการ...</option>
+                                    <option value="ถ่ายน้ำมันเครื่อง">ถ่ายน้ำมันเครื่อง</option>
+                                    <option value="เปลี่ยนกรองน้ำมันเครื่อง">เปลี่ยนกรองน้ำมันเครื่อง</option>
+                                    <option value="เป่ากรองอากาศ">เป่ากรองอากาศ</option>
+                                    <option value="เป่ากรองแอร์">เป่ากรองแอร์</option>
+                                    <option value="เป่าหน้าเครื่อง">เป่าหน้าเครื่อง</option>
+                                    <option value="เช็คลมยาง">เช็คลมยาง</option>
+                                    <option value="อัดจารบี">อัดจารบี</option>
+                                    <option value="สลับยาง">สลับยาง</option>
+                                    <option value="เปลี่ยนยาง">เปลี่ยนยาง</option>
+                                    <option value="other">อื่นๆ (ระบุเอง)</option>
+                                </select>
+                                <input type="text" class="form-control bg-dark text-light border-warning rep-custom d-none shadow-none" placeholder="ระบุอาการ/รายการ">
+                                <button type="button" class="btn btn-outline-danger btn-remove-rep shadow-none" onclick="window.u_removeRepairRow(this)">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="logistics-card p-3 mb-0" style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.08); border-radius: 12px;">
+                        <label class="small text-muted mb-2 fw-bold">หมายเหตุ / อาการเพิ่มเติม</label>
+                        <textarea class="form-control bg-dark text-light border-secondary shadow-none" id="u_repNote" rows="2" placeholder="อธิบายอาการเบื้องต้น หรือ ตำแหน่งเพิ่มเติม..."></textarea>
+                    </div>
+                    <div class="mt-4 text-end border-top border-secondary border-opacity-25 pt-4">
+                        <button type="button" class="btn btn-secondary rounded-pill px-4 me-2" data-bs-dismiss="modal">ยกเลิก</button>
+                        <button type="submit" class="btn btn-primary rounded-pill px-5 shadow-lg fw-bold" id="btnSubmitRep">ส่งใบแจ้งซ่อม</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal แก้ไขข้อมูลส่วนตัว -->
+<div class="modal fade" id="u_empModal" tabindex="-1" data-bs-backdrop="static">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content logistics-modal">
+            <div class="modal-header py-3 logistics-modal-header text-start">
+                <h5 class="modal-title fw-bold fs-5 text-warning">
+                    <i class="bi bi-person-vcard me-2"></i>จัดการข้อมูลส่วนตัว
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4 bg-black bg-opacity-50 text-start">
+                <form id="u_empForm" onsubmit="window.u_submitEmpForm(event)">
+                    <input type="hidden" id="u_formMode" value="edit">
+                    <input type="hidden" id="u_empId">
+                    <input type="hidden" id="u_role">
+                    <input type="hidden" id="u_empStatus">
+                    <input type="hidden" id="u_resignDate">
+                    <input type="hidden" id="u_username">
+                    <input type="hidden" id="u_startDate">
+                    
+                    <div class="card border-0 mb-4 bg-transparent shadow-none">
+                        <div class="card-body p-0">
+                            <ul class="nav nav-pills nav-fill gap-2 flex-md-wrap" role="tablist">
+                                <li class="nav-item">
+                                    <button type="button" class="nav-link active rounded-pill fw-bold w-100" data-bs-toggle="tab" data-bs-target="#u_tabInfo">1. ข้อมูลเบื้องต้น</button>
+                                </li>
+                                <li class="nav-item">
+                                    <button type="button" class="nav-link rounded-pill fw-bold w-100" data-bs-toggle="tab" data-bs-target="#u_tabDocs">2. อัปเดตเอกสาร</button>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="tab-content">
+                        <div class="tab-pane fade show active" id="u_tabInfo">
+                            <div class="row g-4">
+                                <div class="col-12">
+                                    <div class="p-3 mb-0 rounded" style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1);">
+                                        <div class="fw-bold text-secondary mb-3 pb-2" style="border-bottom: 1px solid rgba(255,255,255,0.1);">
+                                            <i class="bi bi-person-lines-fill me-2"></i>ข้อมูลพื้นฐาน (ไม่สามารถแก้ไขเองได้)
+                                        </div>
+                                        <div class="row g-3">
+                                            <div class="col-md-5">
+                                                <label class="small text-muted mb-1 fw-bold">ชื่อ-นามสกุล</label>
+                                                <input type="text" class="form-control form-control-sm bg-dark text-secondary border-secondary shadow-none" id="u_fullname" readonly>
+                                            </div>
+                                            <div class="col-md-3">
+                                                <label class="small text-muted mb-1 fw-bold">เพศ</label>
+                                                <input type="text" class="form-control form-control-sm bg-dark text-secondary border-secondary shadow-none" id="u_gender" readonly>
+                                            </div>
+                                            <div class="col-md-4">
+                                                <label class="small text-muted mb-1 fw-bold">สิทธิ์ประกันสังคม</label>
+                                                <input type="text" class="form-control form-control-sm bg-dark text-secondary border-secondary shadow-none" id="u_ssoType" readonly>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-12">
+                                    <div class="p-3 mb-0 rounded" style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1);">
+                                        <div class="fw-bold text-success mb-3 pb-2" style="border-bottom: 1px solid rgba(255,255,255,0.1);">
+                                            <i class="bi bi-pencil-square me-2"></i>ข้อมูลส่วนตัว (อนุญาตให้อัปเดตได้)
+                                        </div>
+                                        <div class="row g-3">
+                                            <div class="col-md-3">
+                                                <label class="small text-muted mb-1 fw-bold">ชื่อเล่น</label>
+                                                <input type="text" class="form-control form-control-sm bg-dark text-light border-secondary shadow-none" id="u_nickname">
+                                            </div>
+                                            <div class="col-md-3">
+                                                <label class="small text-muted mb-1 fw-bold">เบอร์โทรศัพท์</label>
+                                                <input type="text" class="form-control form-control-sm bg-dark text-light border-secondary font-monospace shadow-none" id="u_phone">
+                                            </div>
+                                            <div class="col-md-3">
+                                                <label class="small text-muted mb-1 fw-bold">Password ระบบ</label>
+                                                <input type="text" class="form-control form-control-sm bg-dark text-light border-secondary font-monospace shadow-none" id="u_password" required>
+                                            </div>
+                                            <div class="col-md-3">
+                                                <label class="small text-muted mb-1 fw-bold">วันเดือนปีเกิด</label>
+                                                <input type="date" class="form-control form-control-sm bg-dark text-light border-secondary shadow-none" id="u_birthDate">
+                                            </div>
+                                            <div class="col-md-4">
+                                                <label class="small text-muted mb-1 fw-bold">โรงพยาบาลประกันสังคม</label>
+                                                <select class="form-select form-select-sm bg-dark text-light border-secondary shadow-none" id="u_ssoHosp">
+                                                    <option value="">- เลือกโรงพยาบาล -</option>
+                                                </select>
+                                            </div>
+                                            <div class="col-md-8">
+                                                <label class="small text-muted mb-1 fw-bold">ที่อยู่ปัจจุบัน</label>
+                                                <input type="text" class="form-control form-control-sm bg-dark text-light border-secondary shadow-none" id="u_address">
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-12">
+                                    <div class="row g-3">
+                                        <div class="col-md-6">
+                                            <div class="p-3 h-100 mb-0 rounded" style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1);">
+                                                <div class="fw-bold text-white mb-3 pb-2" style="border-bottom: 1px solid rgba(255,255,255,0.1);">
+                                                    <i class="bi bi-person-vcard me-2 text-info"></i>บัตรประชาชน
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="small text-muted mb-1 fw-bold">เลขบัตรประชาชน 13 หลัก</label>
+                                                    <input type="text" class="form-control form-control-sm bg-dark text-light border-secondary font-monospace shadow-none" id="u_idCardNum" placeholder="x-xxxx-xxxxx-xx-x">
+                                                </div>
+                                                <div>
+                                                    <label class="small text-muted mb-1 fw-bold">วันหมดอายุบัตรประชาชน</label>
+                                                    <input type="date" class="form-control form-control-sm bg-dark text-light border-secondary shadow-none" id="u_idExp">
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="p-3 h-100 mb-0 rounded" style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1);">
+                                                <div class="fw-bold text-white mb-3 pb-2" style="border-bottom: 1px solid rgba(255,255,255,0.1);">
+                                                    <i class="bi bi-car-front me-2 text-info"></i>ใบอนุญาตขับขี่
+                                                </div>
+                                                <div class="row g-2">
+                                                    <div class="col-6 mb-2">
+                                                        <label class="small text-muted mb-1 fw-bold">ประเภท</label>
+                                                        <select class="form-select form-select-sm bg-dark text-light border-warning shadow-none" id="u_licType">
+                                                            <option value="">- เลือกประเภท -</option>
+                                                        </select>
+                                                    </div>
+                                                    <div class="col-6 mb-2">
+                                                        <label class="small text-muted mb-1 fw-bold">เลขที่ใบขับขี่</label>
+                                                        <input type="text" class="form-control form-control-sm bg-dark text-light border-warning font-monospace shadow-none" id="u_licNum" placeholder="ระบุเลขที่">
+                                                    </div>
+                                                    <div class="col-12">
+                                                        <label class="small text-muted mb-1 fw-bold">วันหมดอายุใบขับขี่</label>
+                                                        <input type="date" class="form-control form-control-sm bg-dark text-warning fw-bold border-warning shadow-none" id="u_licExp">
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="tab-pane fade" id="u_tabDocs">
+                            <div class="p-4 rounded" style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1);">
+                                <div class="alert alert-dark border border-warning text-warning small p-3 mb-4 bg-black bg-opacity-50 text-start">
+                                    <i class="bi bi-exclamation-circle-fill me-2"></i>อัปโหลดเฉพาะไฟล์ที่ต้องการอัปเดต / เปลี่ยนแปลง หากไม่ต้องการเปลี่ยนให้ปล่อยว่างไว้
+                                </div>
+                                <div class="row g-4 text-start">
+                                    <div class="col-md-4">
+                                        <label class="small text-muted mb-1 fw-bold">รูปถ่ายหน้าตรง</label>
+                                        <input type="file" class="form-control bg-dark text-light border-secondary shadow-none form-control-sm" id="u_filePhoto">
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="small text-muted mb-1 fw-bold">สำเนาบัตรประชาชน</label>
+                                        <input type="file" class="form-control bg-dark text-light border-secondary shadow-none form-control-sm" id="u_fileIdCard">
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="small text-muted mb-1 fw-bold text-warning">ใบอนุญาตขับขี่ (สำคัญ)</label>
+                                        <input type="file" class="form-control bg-dark text-light border-warning shadow-none form-control-sm" id="u_fileDrive">
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="small text-muted mb-1 fw-bold">หนังสือเดินทาง (Passport)</label>
+                                        <input type="file" class="form-control bg-dark text-light border-secondary shadow-none form-control-sm" id="u_filePassport">
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="small text-muted mb-1 fw-bold">สำเนาทะเบียนบ้าน</label>
+                                        <input type="file" class="form-control bg-dark text-light border-secondary shadow-none form-control-sm" id="u_fileHouse">
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="small text-muted mb-1 fw-bold text-info">ประวัติอาชญากรรม</label>
+                                        <input type="file" class="form-control bg-dark text-light border-secondary shadow-none form-control-sm" id="u_fileCriminal">
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="small text-muted mb-1 fw-bold text-info">ใบตรวจสุขภาพ</label>
+                                        <input type="file" class="form-control bg-dark text-light border-secondary shadow-none form-control-sm" id="u_fileHealth">
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="small text-muted mb-1 fw-bold">วุฒิการศึกษา</label>
+                                        <input type="file" class="form-control bg-dark text-light border-secondary shadow-none form-control-sm" id="u_fileEdu">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer border-top border-secondary pt-4 mt-2 px-0 pb-0">
+                        <button type="button" class="btn btn-secondary rounded-pill px-5" data-bs-dismiss="modal">ยกเลิก</button>
+                        <button type="submit" class="btn btn-warning fw-bold text-dark rounded-pill px-5 shadow-sm">
+                            <i class="bi bi-save-fill me-2"></i>อัปเดตข้อมูลส่วนตัว
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal ประเมินการทำงานประจำเดือน -->
+<div class="modal fade" id="u_evaluationModal" tabindex="-1" data-bs-backdrop="static">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content logistics-modal" style="border-color: #198754; background: #111;">
+            <div class="modal-header logistics-modal-header py-3 border-bottom border-success">
+                <h5 class="modal-title fw-bold text-success fs-5">
+                    <i class="bi bi-star-fill me-2"></i>ประเมินการทำงานประจำเดือน
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-3 p-md-4 bg-black bg-opacity-50 text-start">
+                <div class="d-flex justify-content-between align-items-center mb-4 gap-2 flex-wrap bg-dark p-3 rounded border border-success border-opacity-25">
+                    <div class="d-flex align-items-center gap-2">
+                        <label class="text-light fw-bold mb-0 text-nowrap">ประจำเดือน:</label>
+                        <input type="month" id="u_evalMonth" class="form-control bg-black text-white border-success form-control-sm shadow-none" required onchange="window.u_checkCurrentMonthEvalStatus()">
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <label class="text-light fw-bold mb-0 text-nowrap">ตำแหน่ง:</label>
+                        <select id="u_evalPositionFilter" class="form-select bg-black text-white border-success form-control-sm shadow-none" onchange="window.u_filterEvalDrivers()">
+                            <option value="all">ทั้งหมด</option>
+                        </select>
+                    </div>
+                    <button type="button" class="btn btn-outline-warning btn-sm rounded-pill px-3 mt-2 mt-md-0 w-100 w-md-auto" onclick="window.u_setAllVisibleToNA()">
+                        <i class="bi bi-check2-all"></i> ตั้งค่าคนที่เหลือเป็น 'ไม่ได้ประสานงาน'
+                    </button>
+                </div>
+                <div id="u_evalDriverList" class="d-flex flex-column gap-2">
+                    <div class="text-center text-muted py-5"><div class="spinner-border text-success"></div><br>กำลังโหลดรายชื่อ...</div>
+                </div>
+            </div>
+            <div class="modal-footer border-top border-secondary">
+                <button type="button" class="btn btn-secondary rounded-pill px-4" data-bs-dismiss="modal">ปิด</button>
+                <button type="button" id="u_btnSaveEval" class="btn btn-success rounded-pill px-5 fw-bold" onclick="window.u_saveEvaluations()">บันทึกผลการประเมิน</button>
+            </div>
+        </div>
+    </div>
+</div>
