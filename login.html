@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="refresh" content="0; url=https://vkttrans.github.io/Nexus/">
+    <title>ย้ายระบบไปที่ VKT Nexus</title>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;600;700&display=swap" rel="stylesheet">
+    <script>
+        try {
+            localStorage.removeItem('sessionToken');
+            localStorage.removeItem('userRole');
+            sessionStorage.clear();
+        } catch (e) {}
+        window.location.replace("https://vkttrans.github.io/Nexus/");
+    </script>
+    <style>
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #020617;
+            color: #f1f5f9;
+            font-family: 'Prompt', sans-serif;
+            text-align: center;
+            padding: 20px;
+        }
+        .card {
+            background: rgba(15, 23, 42, 0.9);
+            border: 1px solid rgba(16, 185, 129, 0.35);
+            border-radius: 20px;
+            padding: 36px 28px;
+            max-width: 420px;
+            width: 100%;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.6);
+        }
+        .spinner {
+            width: 38px;
+            height: 38px;
+            border: 3px solid rgba(16, 185, 129, 0.2);
+            border-top-color: #10b981;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin: 0 auto 16px;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        h2 { color: #10b981; margin: 0 0 10px; font-size: 22px; }
+        p { color: #94a3b8; font-size: 14px; line-height: 1.6; margin: 0 0 24px; }
+        .btn {
+            display: inline-block;
+            background: linear-gradient(90deg, #10b981, #059669);
+            color: #fff;
+            text-decoration: none;
+            padding: 12px 28px;
+            border-radius: 50px;
+            font-weight: 600;
+            font-size: 16px;
+            box-shadow: 0 5px 15px rgba(16, 185, 129, 0.35);
+        }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <div class="spinner"></div>
+        <h2>ย้ายเข้าสู่ระบบ VKT Nexus</h2>
+        <p>ระบบลางานได้รวมเข้ากับ <b>VKT Nexus (Driver Portal)</b> เรียบร้อยแล้ว<br>กำลังพาท่านไปยังหน้าระบบใหม่...</p>
+        <a href="https://vkttrans.github.io/Nexus/" class="btn">เข้าสู่ VKT Nexus คลิกที่นี่</a>
+    </div>
+</body>
+</html>
