@@ -149,6 +149,11 @@
                     <i class="bi bi-gear-fill me-1 text-warning"></i>ตั้งค่าวันหยุด & เทศกาล
                 </button>
             </li>
+            <li class="nav-item ms-lg-auto">
+                <button class="btn btn-sm btn-success text-dark fw-bold rounded-pill px-3" type="button" onclick="window.openDailyReadinessModal()">
+                    <i class="bi bi-truck-front-fill me-1"></i>เช็กกำลังพลพร้อมทำงานรายวัน
+                </button>
+            </li>
         </ul>
 
         <div class="tab-content stagger-3">
@@ -288,46 +293,88 @@
                 <div class="row g-3">
                     <div class="col-12">
                         <div class="card bg-transparent border-success border-opacity-25">
-                            <div class="card-header text-success border-secondary border-opacity-25"><i class="bi bi-calendar-heart me-2"></i>กำหนดช่วงวันหยุดยาว / เทศกาล (Popup หน้า User)</div>
+                            <div class="card-header text-success border-secondary border-opacity-25 d-flex justify-content-between align-items-center flex-wrap gap-2">
+                                <span><i class="bi bi-calendar-heart me-2"></i>กำหนดช่วงวันหยุดยาว / เทศกาล (Popup หน้า User)</span>
+                                <span class="small text-secondary" id="campCountBadge">0 รายการ</span>
+                            </div>
                             <div class="card-body">
                                 <input type="hidden" id="campIdEdit">
                                 <div class="row g-2 align-items-end mb-3">
-                                    <div class="col-md-4"><label class="small text-muted">ชื่อเทศกาล</label><input type="text" id="campNameInput" class="form-control form-control-sm" placeholder="เช่น เทศกาลสงกรานต์ 2570"></div>
-                                    <div class="col-md-2"><label class="small text-muted">วันเริ่มหยุด</label><input type="date" id="campStartInput" class="form-control form-control-sm"></div>
-                                    <div class="col-md-2"><label class="small text-muted">วันสิ้นสุด</label><input type="date" id="campEndInput" class="form-control form-control-sm"></div>
-                                    <div class="col-md-2"><div class="form-check mb-1"><input class="form-check-input" type="checkbox" id="campActiveCheck" checked><label class="form-check-label small" for="campActiveCheck">เปิดแสดง Popup</label></div></div>
-                                    <div class="col-md-2 d-flex gap-1">
-                                        <button class="btn btn-sm btn-success text-dark fw-bold rounded-pill w-100" onclick="window.saveCampaignAdmin()">บันทึก</button>
-                                        <button class="btn btn-sm btn-outline-secondary rounded-pill" id="btnCancelCampEdit" style="display:none;" onclick="window.resetCampaignFormAdmin()">ยกเลิก</button>
+                                    <div class="col-lg-4 col-md-6">
+                                        <label class="small text-muted mb-1">ชื่อเทศกาล</label>
+                                        <input type="text" id="campNameInput" class="form-control form-control-sm" placeholder="เช่น เทศกาลสงกรานต์ 2570">
+                                    </div>
+                                    <div class="col-lg-2 col-6">
+                                        <label class="small text-muted mb-1">วันเริ่มหยุด</label>
+                                        <input type="date" id="campStartInput" class="form-control form-control-sm">
+                                    </div>
+                                    <div class="col-lg-2 col-6">
+                                        <label class="small text-muted mb-1">วันสิ้นสุด</label>
+                                        <input type="date" id="campEndInput" class="form-control form-control-sm">
+                                    </div>
+                                    <div class="col-lg-2 col-6 d-flex align-items-center pb-1">
+                                        <div class="form-check mb-0">
+                                            <input class="form-check-input" type="checkbox" id="campActiveCheck" checked>
+                                            <label class="form-check-label small" for="campActiveCheck">เปิดแสดง Popup</label>
+                                        </div>
+                                    </div>
+                                    <div class="col-lg-2 col-6 d-flex gap-1">
+                                        <button class="btn btn-sm btn-success text-dark fw-bold rounded-pill w-100" onclick="window.saveCampaignAdmin()"><i class="bi bi-check-lg me-1"></i>บันทึก</button>
+                                        <button class="btn btn-sm btn-outline-secondary rounded-pill px-2" id="btnCancelCampEdit" style="display:none;" onclick="window.resetCampaignFormAdmin()" title="ยกเลิก"><i class="bi bi-x-lg"></i></button>
                                     </div>
                                 </div>
-                                <div class="table-responsive" style="min-height:auto;">
-                                    <table class="table table-dark table-sm align-middle mb-0">
-                                        <thead><tr><th>ชื่อเทศกาล</th><th>ช่วงวันหยุด</th><th>สถานะ</th><th class="text-end">จัดการ</th></tr></thead>
+                                <div class="table-responsive" style="min-height:auto; max-height:240px;">
+                                    <table class="table table-dark table-hover table-sm align-middle mb-0">
+                                        <thead>
+                                            <tr>
+                                                <th>ชื่อเทศกาล</th>
+                                                <th>ช่วงวันหยุด</th>
+                                                <th class="text-center">สถานะ</th>
+                                                <th class="text-end">จัดการ</th>
+                                            </tr>
+                                        </thead>
                                         <tbody id="adminCampaignsBody"></tbody>
                                     </table>
                                 </div>
                             </div>
                         </div>
                     </div>
-                    <div class="col-md-6">
+
+                    <div class="col-lg-5 col-md-6">
                         <div class="card bg-transparent border-info border-opacity-25 h-100">
-                            <div class="card-header text-info border-secondary border-opacity-25"><i class="bi bi-calendar-week me-2"></i>ตั้งค่าวันเสาร์หยุดตั้งต้น</div>
-                            <div class="card-body">
-                                <label class="small text-muted mb-2">กำหนดวันเสาร์หยุดครั้งแรกของปี เพื่อให้ระบบคำนวณเสาร์เว้นเสาร์อัตโนมัติ</label>
-                                <div class="d-flex gap-2">
-                                    <input type="date" id="baseSaturdayInput" class="form-control form-control-sm w-auto">
-                                    <button class="btn btn-sm btn-info px-4 fw-bold rounded-pill text-dark" onclick="window.saveBaseSaturday()">บันทึก</button>
+                            <div class="card-header text-info border-secondary border-opacity-25">
+                                <i class="bi bi-calendar-week me-2"></i>ตั้งค่าวันเสาร์หยุดตั้งต้น
+                            </div>
+                            <div class="card-body d-flex flex-column justify-content-between gap-3">
+                                <div class="small text-secondary" style="line-height:1.55;">
+                                    กำหนดวันเสาร์หยุดครั้งแรกของปี เพื่อให้ระบบคำนวณวันทำงานเสาร์เว้นเสาร์ให้อัตโนมัติ
+                                </div>
+                                <div class="d-flex gap-2 align-items-center">
+                                    <input type="date" id="baseSaturdayInput" class="form-control form-control-sm flex-grow-1">
+                                    <button class="btn btn-sm btn-info px-4 fw-bold rounded-pill text-dark text-nowrap" onclick="window.saveBaseSaturday()">บันทึก</button>
                                 </div>
                             </div>
                         </div>
                     </div>
-                    <div class="col-md-6">
+
+                    <div class="col-lg-7 col-md-6">
                         <div class="card bg-transparent border-warning border-opacity-25 h-100">
-                            <div class="card-header text-warning border-secondary border-opacity-25"><i class="bi bi-calendar-x me-2"></i>วันหยุดบริษัทประจำปี</div>
-                            <div class="card-body d-flex flex-column justify-content-center">
-                                <label class="small text-muted mb-3">เพิ่ม แก้ไข หรือลบวันหยุดประจำปีของบริษัท</label>
-                                <button class="btn btn-outline-warning w-100 rounded-pill fw-bold" onclick="window.openHolidayModal()"><i class="bi bi-gear me-2"></i>เปิดหน้าจัดการวันหยุด</button>
+                            <div class="card-header text-warning border-secondary border-opacity-25 d-flex justify-content-between align-items-center">
+                                <span><i class="bi bi-calendar-x me-2"></i>วันหยุดบริษัทประจำปี</span>
+                                <span class="badge bg-warning bg-opacity-10 text-warning border border-warning border-opacity-25 rounded-pill px-2" id="holidayCountBadge">0 วัน</span>
+                            </div>
+                            <div class="card-body d-flex flex-column justify-content-between gap-3">
+                                <div class="small text-secondary" style="line-height:1.55;">
+                                    จัดการวันหยุดนักขัตฤกษ์และวันหยุดประจำปี พร้อมตัวกรองแยกตามปี ค.ศ. เพื่อดูและตัดรายการได้สะดวก
+                                </div>
+                                <div class="d-flex gap-2 align-items-center flex-wrap">
+                                    <select id="holidayTabYearFilter" class="form-select form-select-sm bg-dark text-warning border-warning rounded-pill w-auto px-3" onchange="window.renderHolidayTable()">
+                                        <option value="all">ทุกปี</option>
+                                    </select>
+                                    <button class="btn btn-sm btn-outline-warning rounded-pill px-4 fw-bold flex-grow-1" onclick="window.openHolidayModal()">
+                                        <i class="bi bi-gear me-1"></i>เปิดหน้าจัดการวันหยุด
+                                    </button>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -957,21 +1004,79 @@
     <div class="modal fade admin-popup-modal" id="holidayManagerModal" tabindex="-1" data-bs-backdrop="static">
         <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
             <div class="modal-content border-neon-warning">
-                <div class="modal-header"><h5 class="modal-title fw-bold text-warning">จัดการวันหยุดบริษัท</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+                <div class="modal-header d-flex justify-content-between align-items-center gap-2 flex-wrap">
+                    <h5 class="modal-title fw-bold text-warning mb-0"><i class="bi bi-calendar-x me-2"></i>จัดการวันหยุดบริษัทประจำปี</h5>
+                    <div class="d-flex align-items-center gap-2">
+                        <label class="small text-muted mb-0">เลือกปี:</label>
+                        <select id="holidayModalYearFilter" class="form-select form-select-sm bg-dark text-warning border-warning rounded-pill w-auto px-3" onchange="window.syncHolidayYearFilter('modal', this.value)">
+                            <option value="all">ทุกปี</option>
+                        </select>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    </div>
+                </div>
                 <div class="modal-body p-0">
-                    <div class="p-3 bg-black bg-opacity-25 border-bottom border-secondary d-flex gap-2 align-items-end flex-wrap">
-                        <input type="hidden" id="h_oldDate">
-                        <div class="flex-grow-1"><label class="small text-muted">ชื่อวันหยุด</label><input type="text" id="h_name" class="form-control form-control-sm" placeholder="เช่น วันปีใหม่"></div>
-                        <div><label class="small text-muted">วันที่</label><input type="date" id="h_date" class="form-control form-control-sm"></div>
-                        <div class="d-flex gap-1">
-                            <button class="btn btn-sm btn-outline-secondary rounded-pill" id="btnCancelEditHoliday" style="display:none;" onclick="window.resetHolidayForm()">ยกเลิก</button>
-                            <button class="btn btn-sm btn-warning fw-bold text-dark px-3 rounded-pill" id="btnSaveHoliday" onclick="window.saveHolidayLogic()">เพิ่มวันหยุด</button>
+                    <div class="p-3 bg-black bg-opacity-25 border-bottom border-secondary">
+                        <div class="row g-2 align-items-end">
+                            <input type="hidden" id="h_oldDate">
+                            <div class="col-md-6">
+                                <label class="small text-muted mb-1">ชื่อวันหยุด</label>
+                                <input type="text" id="h_name" class="form-control form-control-sm" placeholder="เช่น วันขึ้นปีใหม่ / วันสงกรานต์">
+                            </div>
+                            <div class="col-md-3 col-6">
+                                <label class="small text-muted mb-1">วันที่</label>
+                                <input type="date" id="h_date" class="form-control form-control-sm">
+                            </div>
+                            <div class="col-md-3 col-6 d-flex gap-1">
+                                <button class="btn btn-sm btn-warning fw-bold text-dark px-3 rounded-pill w-100" id="btnSaveHoliday" onclick="window.saveHolidayLogic()">เพิ่มวันหยุด</button>
+                                <button class="btn btn-sm btn-outline-secondary rounded-pill px-2" id="btnCancelEditHoliday" style="display:none;" onclick="window.resetHolidayForm()" title="ยกเลิก"><i class="bi bi-x-lg"></i></button>
+                            </div>
                         </div>
                     </div>
                     <table class="table table-dark table-hover mb-0 align-middle text-center">
-                        <thead><tr><th class="ps-4 text-start">วันที่</th><th>ชื่อวันหยุด</th><th class="text-end pe-4">จัดการ</th></tr></thead>
+                        <thead><tr><th class="ps-4 text-start" style="width:150px;">วันที่</th><th class="text-start">ชื่อวันหยุด</th><th class="text-end pe-4" style="width:120px;">จัดการ</th></tr></thead>
                         <tbody id="holidayTableBody"></tbody>
                     </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade admin-popup-modal" id="dailyReadinessModal" tabindex="-1">
+        <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content border-neon-success">
+                <div class="modal-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+                    <h5 class="modal-title fw-bold text-success mb-0"><i class="bi bi-truck-front-fill me-2"></i>เช็กพนักงานพร้อมทำงานแยกตามลาน & ประเภทรถ</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row g-2 mb-3 p-3 rounded border border-secondary border-opacity-25 bg-black bg-opacity-50 align-items-end">
+                        <div class="col-md-3">
+                            <label class="small text-muted mb-1 fw-bold">เลือกวันที่ต้องการเช็ก</label>
+                            <input type="date" id="readyCheckDate" class="form-control form-control-sm text-warning fw-bold" onchange="window.renderDailyReadiness()">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="small text-muted mb-1 fw-bold">กรองกลุ่มงาน</label>
+                            <select id="readyGroupFilter" class="form-select form-select-sm" onchange="window.renderDailyReadiness()">
+                                <option value="ALL">ทุกกลุ่มงาน</option>
+                                <option value="พขร.">เฉพาะ พขร.</option>
+                                <option value="เด็กรถ,โฟร์คลิฟ">เด็กรถ,โฟร์คลิฟ</option>
+                                <option value="ออฟฟิศ">ออฟฟิศ</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="small text-muted mb-1 fw-bold">กรองสังกัด</label>
+                            <select id="readyTypeFilter" class="form-select form-select-sm" onchange="window.renderDailyReadiness()">
+                                <option value="ALL">ทุกสังกัด</option>
+                                <option value="VKT">เฉพาะ VKT</option>
+                                <option value="รถร่วม">รถร่วม</option>
+                                <option value="VKT/รถร่วม">VKT/รถร่วม</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3 text-md-end">
+                            <span class="badge bg-success text-dark fs-6 px-3 py-2 rounded-pill" id="readyTotalBadge">พร้อมทำงาน 0 คน</span>
+                        </div>
+                    </div>
+                    <div id="dailyReadinessContent"></div>
                 </div>
             </div>
         </div>

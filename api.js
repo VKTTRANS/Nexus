@@ -1159,7 +1159,17 @@ window.fillData = function(d, isViewMode) {
         document.getElementById('view_startDate').innerText = window.formatDate(d.startDate);
         document.getElementById('view_tenure').innerHTML = 'อายุงาน: ' + window.calcTenure(d.startDate);
         document.getElementById('view_ssoType').innerText = d.ssoType || '-';
-        document.getElementById('view_ssoHosp').innerText = d.ssoHosp || '-';
+        document.getElementById('view_ssoHosp').innerText = d.ssoHosp ? `(${d.ssoHosp})` : '';
+        const vVac = document.getElementById('view_vacationQuota');
+        const vDed = document.getElementById('view_personalLeaveDeductQuota');
+        const vSwap = document.getElementById('view_canSwapHoliday');
+        const vSat = document.getElementById('view_isAltSat');
+        const btnSw = document.getElementById('btnViewSwitchEdit');
+        if (vVac) vVac.innerText = `${Number(d.vacationQuota || 0)} วัน`;
+        if (vDed) vDed.innerText = `${Number(d.personalLeaveDeductQuota || 0)} วัน`;
+        if (vSwap) { vSwap.innerText = d.canSwapHoliday ? 'ได้สิทธิ์' : 'ไม่ได้รับสิทธิ์'; vSwap.className = d.canSwapHoliday ? 'text-info' : 'text-secondary'; }
+        if (vSat) { vSat.innerText = d.isAltSat ? 'ใช่ (เสาร์เว้นเสาร์)' : 'ไม่ใช่'; vSat.className = d.isAltSat ? 'text-warning' : 'text-secondary'; }
+        if (btnSw) btnSw.style.display = (window.currentUser && window.currentUser.role !== 'Viewer') ? 'inline-block' : 'none';
         document.getElementById('view_empGroup').innerText = (d.empGroup || '-') + (d.employmentType ? ` (${d.employmentType})` : '');
         document.getElementById('view_truckInfo').innerText = (d.truckPlate || '-') + (d.truckType ? ` / ${d.truckType}` : '');
         document.getElementById('view_idCardNum').innerText = formattedId || d.idCardNum || '-';
@@ -1176,8 +1186,24 @@ window.fillData = function(d, isViewMode) {
             : '<span class="text-muted small">- ไม่ระบุตำแหน่ง -</span>';
         return;
     }
+
+    let rawName = String(d.name || '').trim();
+    let detectedPrefix = '';
+    const prefixes = ['นางสาว', 'น.ส.', 'นาย', 'นาง'];
+    for (const p of prefixes) {
+        if (rawName.startsWith(p + ' ')) {
+            detectedPrefix = p === 'น.ส.' ? 'นางสาว' : p;
+            rawName = rawName.slice(p.length).trim();
+            break;
+        } else if (rawName.startsWith(p) && rawName.length > p.length) {
+            detectedPrefix = p === 'น.ส.' ? 'นางสาว' : p;
+            rawName = rawName.slice(p.length).trim();
+            break;
+        }
+    }
+
     const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ''; };
-    setVal('empId', d.id); setVal('fullname', d.name); setVal('prefix', ''); setVal('nickname', d.nickname);
+    setVal('empId', d.id); setVal('fullname', rawName); setVal('prefix', detectedPrefix); setVal('nickname', d.nickname);
     setVal('phone', d.phone); setVal('address', d.address); setVal('username', d.username); setVal('password', d.password);
     setVal('role', d.role || 'User'); setVal('gender', d.gender); setVal('empStatus', d.status || 'Active');
     setVal('startDate', window.safeDate(d.startDate)); setVal('resignDate', window.safeDate(d.resignDate)); setVal('birthDate', window.safeDate(d.birthDate));
