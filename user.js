@@ -37,12 +37,10 @@ window.u_getCurrentYearWeek = function() {
 window.u_hasAcceptedCompanyRulesThisMonth = function(empId) {
     if (!empId) return false;
     const id = String(empId).trim().toUpperCase();
-    // VKT6434 แสดงทุกครั้งที่ Login ใหม่
     if (id === 'VKT6434') {
         const loginKey = `vkt_rules_login_${id}_${window.currentUser?.loginTime || 'session'}`;
         return sessionStorage.getItem(loginKey) === '1';
     }
-    // พนักงานทั่วไป แสดงสัปดาห์ละ 1 ครั้ง (รีเซ็ตทุกวันจันทร์)
     return localStorage.getItem(`vkt_company_rules_accepted_${id}_${window.u_getCurrentYearWeek()}`) === '1';
 };
 
@@ -50,7 +48,7 @@ window.u_toggleAcceptRulesBtn = function(cb) {
     const btn = document.getElementById('btnAcceptRules');
     if (!btn) return;
     btn.disabled = !cb.checked;
-    btn.className = cb.checked ? 'btn btn-warning text-dark rounded-pill px-5 fw-bold' : 'btn btn-secondary rounded-pill px-5 fw-bold';
+    btn.className = cb.checked ? 'btn btn-sm btn-warning text-dark rounded-pill px-4 py-2 fw-bold' : 'btn btn-sm btn-secondary rounded-pill px-4 py-2 fw-bold';
 };
 
 window.u_declineRules = function() {
@@ -401,7 +399,6 @@ window.u_calcRawDays = function(sDate, eDate, unit, type) {
     return d;
 };
 
-// คำนวณรายละเอียดวันทำงานจริงและวันหยุดคั่นระหว่างลา (เหมือน getAuditData ในระบบเก่า)
 window.u_getLeaveAuditData = function(sDate, eDate, unit, type) {
     const curr = window.u_parseLocalDate(sDate);
     const end = window.u_parseLocalDate(eDate);
@@ -446,7 +443,6 @@ window.u_getLeaveAuditData = function(sDate, eDate, unit, type) {
     return { workingDates, holidaysFound, leaveDays, calendarDays, isEarnMode };
 };
 
-// คำนวณโควต้าทั้งหมดและยอดที่ใช้ไปตามปีปฏิทินที่ระบุ (รองรับทั้งปีปัจจุบันและปีถัดไป)
 window.u_getQuotaStatusByYear = function(targetYear) {
     const d = window.currentUserData || {};
     const yrStr = String(targetYear || new Date().getFullYear());
@@ -543,7 +539,6 @@ window.u_manageFormLogic = function() {
     const sObj = window.u_parseLocalDate(s);
     const eObj = window.u_parseLocalDate(e);
 
-    // เตือนทันทีถ้าเลือกวันข้ามปี หรือ วันสิ้นสุดน้อยกว่าวันเริ่ม
     if (!sObj || !eObj || sObj > eObj || sObj.getFullYear() !== eObj.getFullYear()) {
         totalEl.innerText = '0';
         if (totalBox) totalBox.style.background = '#ef4444';
@@ -555,7 +550,6 @@ window.u_manageFormLogic = function() {
     const days = window.u_calcRawDays(s, e, u, type);
     totalEl.innerText = days;
 
-    // เปลี่ยนสีแถบจำนวนวันเป็นสีแดงเตือนทันที หากเกินโควต้าที่มีอยู่ของปีนั้น
     const quotaTypes = ['ลาพักร้อน', 'ลากิจ (ไม่หักเงิน)', 'ลากิจ (หักเงิน)', 'ลาป่วย (ไม่มีใบรับรองแพทย์)', 'ลาบวช', 'ลาคลอด', 'ลาช่วยภรรยาคลอดบุตร'];
     if (totalBox) {
         if (quotaTypes.includes(type)) {
@@ -622,7 +616,6 @@ window.u_submitLeaveForm = async function() {
         return Swal.fire('วันที่ไม่ถูกต้อง', 'วันที่สิ้นสุดต้องไม่น้อยกว่าวันที่เริ่มลา', 'warning');
     }
 
-    // 1. กฎห้ามลาข้ามปีในใบเดียว (เหมือน code.gs บรรทัด 559)
     if (sDateObj.getFullYear() !== eDateObj.getFullYear()) {
         return Swal.fire(
             'ไม่สามารถลาข้ามปีในใบเดียวได้',
@@ -634,7 +627,6 @@ window.u_submitLeaveForm = async function() {
     const isEarnMode = (data.leaveType === 'แจ้งมาทำงานวันหยุด');
     const calcDays = window.u_calcRawDays(data.startDate, data.endDate, data.leaveUnit, data.leaveType);
 
-    // 2. กฎเช็กจำนวนวันหลังหักวันหยุด (เหมือน code.gs บรรทัด 581)
     if (calcDays <= 0) {
         return Swal.fire(
             'วันที่เลือกไม่ตรงเงื่อนไข',
@@ -643,7 +635,6 @@ window.u_submitLeaveForm = async function() {
         );
     }
 
-    // 3. กฎป้องกันการยื่นใบลาซ้ำทับช่วงวันเดิมที่มีสถานะ Pending / Approved อยู่แล้ว
     const overlapReq = (window.myLeaveHistory || []).find(r => {
         if (!['Approved', 'Pending'].includes(r.status)) return false;
         const rStart = String(r.startdate || '').slice(0, 10);
@@ -651,7 +642,6 @@ window.u_submitLeaveForm = async function() {
         if (!rStart || !rEnd) return false;
         const isOverlap = (data.startDate <= rEnd && data.endDate >= rStart);
         if (!isOverlap) return false;
-        // อนุญาตเฉพาะกรณีลาครึ่งวันคนละช่วงในวันเดียวกัน (ครึ่งวันเช้า vs ครึ่งวันบ่าย)
         if (data.startDate === data.endDate && rStart === rEnd &&
             ((data.leaveUnit === 'ครึ่งวันเช้า' && r.leaveunit === 'ครึ่งวันบ่าย') ||
              (data.leaveUnit === 'ครึ่งวันบ่าย' && r.leaveunit === 'ครึ่งวันเช้า'))) {
@@ -668,7 +658,6 @@ window.u_submitLeaveForm = async function() {
         );
     }
 
-    // 4. กฎเช็กโควต้าคงเหลือตามปีของวันที่ขอลาจริง (เหมือน code.gs บรรทัด 588-624)
     const quotaCheckedTypes = [
         'ลาพักร้อน',
         'ลากิจ (ไม่หักเงิน)',
@@ -695,7 +684,6 @@ window.u_submitLeaveForm = async function() {
         }
     }
 
-    // 5. กฎสลับวันหยุด ต้องระบุวันทำแทนหากสิทธิ์สะสมไม่พอ
     if (data.leaveType === 'สลับวันหยุด') {
         let prefix = window.u_currentSwapUsedText ? `[ใช้สิทธิ์ของวันที่: ${window.u_currentSwapUsedText}] ` : '';
         if (window.u_needFutureSwapDate) {
@@ -941,69 +929,84 @@ window.u_renderLeaveBalance = function() {
 
 window.u_renderLeaveHistory = function() {
     const tbody = document.getElementById('u_leaveHistoryTbody');
-    if (!tbody) return;
+    const mobileList = document.getElementById('u_leaveHistoryMobileList');
+    const items = (window.myLeaveHistory || []).slice(0, 50);
 
-    // ซ่อนหัวตาราง (thead) เฉพาะบนจอมือถือ เพื่อให้แสดงเป็นการ์ดเต็มความกว้างสวยงาม
-    const tableEl = tbody.closest('table');
-    const theadEl = tableEl ? tableEl.querySelector('thead') : null;
-    if (theadEl) theadEl.classList.add('d-none', 'd-md-table-header-group');
-
-    if (!window.myLeaveHistory.length) {
-        tbody.innerHTML = '<tr><td colspan="5" class="text-center py-4 text-muted">ยังไม่มีประวัติการลา</td></tr>';
+    if (!items.length) {
+        if (tbody) tbody.innerHTML = '<tr><td colspan="5" class="text-center py-4 text-muted">ยังไม่มีประวัติการลา</td></tr>';
+        if (mobileList) mobileList.innerHTML = '<div class="text-center py-4 text-muted small rounded-3" style="background:rgba(255,255,255,0.03);">ยังไม่มีประวัติการลา</div>';
         return;
     }
 
-    tbody.innerHTML = window.myLeaveHistory.slice(0, 50).map(h => {
-        const sDate = window.formatDate(h.startdate);
-        const eDate = window.formatDate(h.enddate);
-        const dateRangeText = sDate === eDate ? sDate : `${sDate} - ${eDate}`;
-        const days = window.u_calcRawDays(h.startdate, h.enddate, h.leaveunit, h.leavetype);
-        const isPending = h.status === 'Pending';
+    // 1) ตารางสำหรับจอ PC / Tablet
+    if (tbody) {
+        tbody.innerHTML = items.map(h => {
+            const sDate = window.formatDate(h.startdate);
+            const eDate = window.formatDate(h.enddate);
+            const days = window.u_calcRawDays(h.startdate, h.enddate, h.leaveunit, h.leavetype);
+            return `
+            <tr>
+                <td class="text-white fw-bold">${h.leavetype} <small class="text-secondary fw-normal">(${days} วัน)</small></td>
+                <td class="text-muted">${sDate}</td>
+                <td class="text-muted">${eDate}</td>
+                <td><span class="status-pill status-${h.status}">${h.status}</span></td>
+                <td class="text-end text-nowrap">
+                    <button onclick="window.u_openLeaveDetail('${h.requestid}')" class="btn btn-sm btn-outline-info rounded-circle me-1" title="ดูรายละเอียด"><i class="bi bi-eye"></i></button>
+                    <button onclick="window.u_reDownloadLeavePass('${h.requestid}')" class="btn btn-sm btn-outline-success rounded-circle me-1" title="บันทึกรูปใบลา"><i class="bi bi-image"></i></button>
+                    ${h.status === 'Pending' ? `<button onclick="window.u_cancelLeaveReq('${h.requestid}')" class="btn btn-sm btn-outline-danger rounded-circle" title="ยกเลิกใบลา"><i class="bi bi-trash"></i></button>` : ''}
+                </td>
+            </tr>`;
+        }).join('');
+    }
 
-        return `
-        <!-- แถวปกติสำหรับจอ PC / Tablet -->
-        <tr class="d-none d-md-table-row">
-            <td class="text-white fw-bold">${h.leavetype} <small class="text-secondary fw-normal">(${days} วัน)</small></td>
-            <td class="text-muted">${sDate}</td>
-            <td class="text-muted">${eDate}</td>
-            <td><span class="status-pill status-${h.status}">${h.status}</span></td>
-            <td class="text-end text-nowrap">
-                <button onclick="window.u_openLeaveDetail('${h.requestid}')" class="btn btn-sm btn-outline-info rounded-circle me-1" title="ดูรายละเอียด"><i class="bi bi-eye"></i></button>
-                <button onclick="window.u_reDownloadLeavePass('${h.requestid}')" class="btn btn-sm btn-outline-success rounded-circle me-1" title="บันทึกรูปใบลา"><i class="bi bi-image"></i></button>
-                ${isPending ? `<button onclick="window.u_cancelLeaveReq('${h.requestid}')" class="btn btn-sm btn-outline-danger rounded-circle" title="ยกเลิกใบลา"><i class="bi bi-trash"></i></button>` : ''}
-            </td>
-        </tr>
+    // 2) กล่อง 2 แถว (บน-ล่าง) สำหรับมือถือ 100% ไม่ใช้ <table> ไม่ต้องเลื่อนซ้าย-ขวา
+    if (mobileList) {
+        mobileList.innerHTML = items.map(h => {
+            const sDate = window.formatDate(h.startdate);
+            const eDate = window.formatDate(h.enddate);
+            const dateRange = sDate === eDate ? sDate : `${sDate} - ${eDate}`;
+            const days = window.u_calcRawDays(h.startdate, h.enddate, h.leaveunit, h.leavetype);
+            const unitTxt = h.leaveunit || 'เต็มวัน';
+            const locTxt = h.location ? ` • ${h.location}` : '';
+            const reasonClean = String(h.reason || '-').replace(/\s+/g, ' ').trim();
+            const isPending = h.status === 'Pending';
 
-        <!-- การ์ดพอดีจอสำหรับมือถือ (ไม่ต้องเลื่อนขวา) -->
-        <tr class="d-md-none" style="border-bottom: none;">
-            <td colspan="5" class="p-0 pb-2 border-0 bg-transparent">
-                <div class="p-3 rounded-3" style="background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1);">
-                    <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
-                        <div>
-                            <div class="text-white fw-bold" style="font-size: 0.95rem;">${h.leavetype}</div>
-                            <div class="text-secondary" style="font-size: 0.8rem;">
-                                <i class="bi bi-calendar3 me-1 text-warning"></i>${dateRangeText}
-                                <span class="text-info ms-1">(${days} วัน)</span>
-                            </div>
-                        </div>
-                        <span class="status-pill status-${h.status} flex-shrink-0">${h.status}</span>
+            return `
+            <div class="rounded-3 overflow-hidden" style="background: rgba(255,255,255,0.035); border: 1px solid rgba(255,255,255,0.1);">
+                <!-- แถวที่ 1: รายละเอียดหลักของการลา (ประเภท + วันลา + สถานะ) -->
+                <div class="p-2 px-3 d-flex justify-content-between align-items-center gap-2" style="background: rgba(255,255,255,0.03); border-bottom: 1px dashed rgba(255,255,255,0.1);">
+                    <div class="text-truncate">
+                        <span class="text-white fw-bold" style="font-size: 0.85rem;">${h.leavetype}</span>
+                        <span class="text-info fw-semibold ms-1" style="font-size: 0.78rem;">(${days} วัน)</span>
                     </div>
-                    <div class="d-flex gap-2 pt-2 mt-1 border-top border-secondary border-opacity-25">
-                        <button type="button" onclick="window.u_openLeaveDetail('${h.requestid}')" class="btn btn-sm btn-outline-info rounded-pill flex-fill py-1">
-                            <i class="bi bi-eye me-1"></i>ดูข้อมูล
+                    <span class="status-pill status-${h.status} flex-shrink-0" style="font-size: 0.68rem; padding: 2px 8px;">${h.status}</span>
+                </div>
+
+                <!-- แถวที่ 2: รายละเอียดอื่นๆ (วันที่, หน่วย/ลาน, เหตุผล) + ปุ่มจัดการเต็มความกว้าง -->
+                <div class="p-2 px-3">
+                    <div class="text-light mb-1" style="font-size: 0.78rem;">
+                        <i class="bi bi-calendar3 text-warning me-1"></i>${dateRange}
+                        <span class="text-secondary">(${unitTxt}${locTxt})</span>
+                    </div>
+                    <div class="text-secondary text-truncate mb-2" style="font-size: 0.75rem;">
+                        <i class="bi bi-chat-left-text me-1"></i>${reasonClean}
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button type="button" onclick="window.u_openLeaveDetail('${h.requestid}')" class="btn btn-sm btn-outline-info rounded-pill flex-fill py-1" style="font-size: 0.75rem;">
+                            <i class="bi bi-eye me-1"></i>ข้อมูล
                         </button>
-                        <button type="button" onclick="window.u_reDownloadLeavePass('${h.requestid}')" class="btn btn-sm btn-outline-success rounded-pill flex-fill py-1">
+                        <button type="button" onclick="window.u_reDownloadLeavePass('${h.requestid}')" class="btn btn-sm btn-outline-success rounded-pill flex-fill py-1" style="font-size: 0.75rem;">
                             <i class="bi bi-image me-1"></i>รูปใบลา
                         </button>
                         ${isPending ? `
-                        <button type="button" onclick="window.u_cancelLeaveReq('${h.requestid}')" class="btn btn-sm btn-outline-danger rounded-pill flex-fill py-1">
+                        <button type="button" onclick="window.u_cancelLeaveReq('${h.requestid}')" class="btn btn-sm btn-outline-danger rounded-pill flex-fill py-1" style="font-size: 0.75rem;">
                             <i class="bi bi-trash me-1"></i>ยกเลิก
                         </button>` : ''}
                     </div>
                 </div>
-            </td>
-        </tr>`;
-    }).join('');
+            </div>`;
+        }).join('');
+    }
 };
 
 window.u_openLeaveDetail = function(id) {
@@ -1034,8 +1037,8 @@ window.u_showLeaveRules = function() {
     return Swal.fire({
         icon: 'info',
         iconColor: '#10b981',
-        title: '<span class="fw-bold text-white">เงื่อนไขและระเบียบการลา</span>',
-        html: `<div class="text-start small text-light" style="line-height: 1.75; font-size: 0.92rem;">
+        title: '<span class="fw-bold text-white fs-5">เงื่อนไขและระเบียบการลา</span>',
+        html: `<div class="text-start small text-light" style="line-height: 1.7; font-size: 0.86rem;">
             <p class="mb-2"><b class="text-warning">การลาป่วย :</b> จะต้องแจ้งให้ผู้บังคับบัญชาทราบก่อนเวลา 10.00 น. ของวันที่ลานั้น และ จะต้องเขียนใบลาวันแรกที่กลับเข้ามาทำงาน การลาป่วยตั้งแต่ 3 วันทำงานขึ้นไป ไม่ว่าจะมีวันหยุดคั่นหรือไม่ก็ตามต้องมีใบรับรองของแพทย์</p>
             <p class="mb-3"><b class="text-warning">การลากิจ :</b> จะต้องแจ้งให้ผู้บังคับบัญชาทราบล่วงหน้าก่อนอย่างน้อย 2 วันทำการและต้องได้รับการอนุมัติก่อนจึงจะหยุดงานได้</p>
             <div class="mb-3 ps-2">
@@ -1051,7 +1054,7 @@ window.u_showLeaveRules = function() {
         confirmButtonColor: '#10b981',
         background: '#1e293b',
         color: '#fff',
-        width: '560px',
+        width: '540px',
         allowOutsideClick: false
     });
 };
@@ -1117,7 +1120,7 @@ window.u_openHolidayCampaignPopup = async function(camp) {
         </label>`).join('');
 
     const res = await Swal.fire({
-        title: `แผนวันหยุด: ${camp.campaign_name}`,
+        title: `<span class="fs-5">แผนวันหยุด: ${camp.campaign_name}</span>`,
         html: `<div class="text-start">
             <div class="small text-info mb-2">ช่วงวันหยุด: ${camp.start_date} ถึง ${camp.end_date}</div>
             <label class="small text-muted mb-1">สถานที่ปฏิบัติงาน (ลาน) *</label>
@@ -1157,26 +1160,26 @@ window.u_renderUserProfile = function(d) {
     }
     const ssoText = (d.ssoHosp && d.ssoHosp !== '-') ? d.ssoHosp : (d.ssoType || '-');
     document.getElementById('userProfileCard').innerHTML = `
-        <div class="driver-card text-center overflow-hidden mb-4">
+        <div class="driver-card text-center overflow-hidden mb-3">
             <div class="driver-card-header">
-                <div class="mt-4 mb-3"><img src="${photoUrl}" class="rounded-circle object-fit-cover shadow-lg" style="width:120px;height:120px;border:4px solid var(--logistic-primary);background:#222;"></div>
+                <div class="mt-3 mb-2"><img src="${photoUrl}" class="rounded-circle object-fit-cover shadow-lg" style="width:105px;height:105px;border:3px solid var(--logistic-primary);background:#222;"></div>
                 <h5 class="fw-bold mb-1 text-white">${d.name}</h5>
                 <div class="text-warning small fw-bold mb-2">${d.nickname ? `(${d.nickname})` : ''}</div>
-                <span class="badge bg-dark border border-secondary text-light px-3 py-2 rounded-pill">${d.position || '-'}</span>
+                <span class="badge bg-dark border border-secondary text-light px-3 py-1 rounded-pill" style="font-size: 0.75rem;">${d.position || '-'}</span>
             </div>
             <div class="p-3 text-start">
-                <div class="info-box d-flex justify-content-between"><span class="small text-muted">รหัสพนักงาน</span><span class="font-monospace fw-bold">${d.id}</span></div>
-                <div class="info-box d-flex justify-content-between"><span class="small text-muted">เบอร์โทร</span><span class="fw-bold">${d.phone || '-'}</span></div>
-                <div class="info-box d-flex justify-content-between"><span class="small text-muted">ทะเบียนรถ</span><span class="text-warning fw-bold">${d.truckPlate || '-'}</span></div>
-                <div class="info-box d-flex justify-content-between"><span class="small text-muted">ประกันสังคม</span><span class="text-info fw-bold text-truncate" style="max-width:150px;">${ssoText}</span></div>
-                <div class="info-box d-flex justify-content-between"><span class="small text-muted">อายุงาน</span><span class="text-warning fw-bold small">${window.calcTenure(d.startDate)}</span></div>
-                <button class="btn btn-outline-warning w-100 rounded-pill mb-3 mt-2 fw-bold" onclick="window.u_openEditModal('${d.id}')"><i class="bi bi-pencil-square me-2"></i>อัปเดตข้อมูลส่วนตัว</button>
+                <div class="info-box d-flex justify-content-between"><span class="text-muted">รหัสพนักงาน</span><span class="font-monospace fw-bold">${d.id}</span></div>
+                <div class="info-box d-flex justify-content-between"><span class="text-muted">เบอร์โทร</span><span class="fw-bold">${d.phone || '-'}</span></div>
+                <div class="info-box d-flex justify-content-between"><span class="text-muted">ทะเบียนรถ</span><span class="text-warning fw-bold">${d.truckPlate || '-'}</span></div>
+                <div class="info-box d-flex justify-content-between"><span class="text-muted">ประกันสังคม</span><span class="text-info fw-bold text-truncate" style="max-width:150px;">${ssoText}</span></div>
+                <div class="info-box d-flex justify-content-between"><span class="text-muted">อายุงาน</span><span class="text-warning fw-bold">${window.calcTenure(d.startDate)}</span></div>
+                <button class="btn btn-sm btn-outline-warning w-100 rounded-pill mb-3 mt-2 py-2 fw-bold" style="font-size: 0.8rem;" onclick="window.u_openEditModal('${d.id}')"><i class="bi bi-pencil-square me-1"></i>อัปเดตข้อมูลส่วนตัว</button>
                 <div class="row g-2">
                     <div class="col-6"><button onclick="window.u_selectMobileTab('tab-btn-leave','<i class=\\'bi bi-calendar2-week-fill me-2 text-warning\\'></i> ลางาน')" class="btn quick-action-btn w-100 py-2"><i class="bi bi-calendar2-week d-block fs-5 text-warning"></i><small>ลางาน</small></button></div>
                     <div class="col-6"><button onclick="window.openAccidentModal()" class="btn quick-action-btn w-100 py-2"><i class="bi bi-cone-striped d-block fs-5 text-danger"></i><small>อุบัติเหตุ</small></button></div>
                     <div class="col-6"><button onclick="window.u_openRepairModal()" class="btn quick-action-btn w-100 py-2"><i class="bi bi-wrench-adjustable d-block fs-5 text-primary"></i><small>แจ้งซ่อม</small></button></div>
                     <div class="col-6"><button onclick="window.u_openYardModal()" class="btn quick-action-btn w-100 py-2"><i class="bi bi-geo-alt d-block fs-5 text-info"></i><small>ลานตู้</small></button></div>
-                    <div class="col-12 mt-2"><button onclick="window.u_openCertModal()" class="btn quick-action-btn w-100 py-2" style="border-color: rgba(0,230,118,0.4);"><i class="bi bi-file-earmark-check-fill text-success me-2"></i><small class="fw-bold text-light">ขอหนังสือรับรองการทำงาน</small></button></div>
+                    <div class="col-12 mt-2"><button onclick="window.u_openCertModal()" class="btn quick-action-btn w-100 py-2" style="border-color: rgba(0,230,118,0.4);"><i class="bi bi-file-earmark-check-fill text-success me-1"></i><small class="fw-bold text-light">ขอหนังสือรับรองการทำงาน</small></button></div>
                 </div>
             </div>
         </div>`;
@@ -1186,14 +1189,14 @@ window.u_renderPayslipsList = function() {
     const tab = document.getElementById('u_userPayslipListTab');
     if (!window.globalUserPayslips.length) { tab.innerHTML = '<div class="text-center text-muted py-5 small">ยังไม่มีประวัติสลิปเงินเดือน</div>'; return; }
     tab.innerHTML = window.globalUserPayslips.map((p, idx) => `
-        <div class="history-item d-flex justify-content-between align-items-center border-start border-4 border-warning">
+        <div class="history-item d-flex justify-content-between align-items-center border-start border-4 border-warning p-2 px-3 mb-2">
             <div>
-                <div class="text-warning fw-bold">งวดวันที่: ${window.formatDate(p.payDate)}</div>
+                <div class="text-warning fw-bold small">งวดวันที่: ${window.formatDate(p.payDate)}</div>
                 <div class="small text-light">รับสุทธิ: <b class="text-white">${window.numberWithCommas(p.netSalary)}</b> บาท</div>
             </div>
             ${p.pdfUrl && p.pdfUrl.startsWith('http')
-                ? `<a href="${p.pdfUrl}" target="_blank" class="btn btn-sm btn-warning rounded-pill px-4 fw-bold text-dark">เปิดสลิป</a>`
-                : `<button onclick="window.printPayslipOnFly('${p.empId}','${p.payMonth}',window.globalUserPayslips[${idx}])" class="btn btn-sm btn-warning rounded-pill px-4 fw-bold text-dark"><i class="bi bi-printer me-1"></i>พิมพ์สลิป</button>`}
+                ? `<a href="${p.pdfUrl}" target="_blank" class="btn btn-sm btn-warning rounded-pill px-3 fw-bold text-dark" style="font-size:0.78rem;">เปิดสลิป</a>`
+                : `<button onclick="window.printPayslipOnFly('${p.empId}','${p.payMonth}',window.globalUserPayslips[${idx}])" class="btn btn-sm btn-warning rounded-pill px-3 fw-bold text-dark" style="font-size:0.78rem;"><i class="bi bi-printer me-1"></i>พิมพ์สลิป</button>`}
         </div>`).join('');
 };
 
@@ -1208,10 +1211,10 @@ window.u_renderDocs = function(d) {
     document.getElementById('u_userDocList').innerHTML = docTypes.map((t, i) => {
         const url = d.docs?.[t.key]?.url;
         if (url) cnt++;
-        return `<div class="col-md-6"><div class="upload-zone">
+        return `<div class="col-md-6"><div class="upload-zone p-2 px-3">
             <div class="d-flex justify-content-between align-items-center mb-2">
                 <span class="small fw-bold text-light">${t.name}</span>
-                ${url ? `<button onclick="window.openPreview('${url}')" class="btn btn-sm btn-outline-success rounded-pill py-0 px-2">ดูไฟล์</button>` : '<span class="small text-muted">ยังไม่มีไฟล์</span>'}
+                ${url ? `<button onclick="window.openPreview('${url}')" class="btn btn-sm btn-outline-success rounded-pill py-0 px-2" style="font-size:0.75rem;">ดูไฟล์</button>` : '<span class="small text-muted" style="font-size:0.75rem;">ยังไม่มีไฟล์</span>'}
             </div>
             <input type="file" class="form-control form-control-sm" id="u_doc_${i}" onchange="window.u_handleSingleUpload('${t.key}','u_doc_${i}')">
         </div></div>`;
@@ -1246,9 +1249,9 @@ window.u_renderWarningsList = function() {
     const lim = document.getElementById('u_warnLimit')?.value || '10';
     const list = lim === 'all' ? window.globalUserWarnings : window.globalUserWarnings.slice(0, Number(lim));
     document.getElementById('u_userWarningListTab').innerHTML = list.length ? list.map(w => `
-        <div class="history-item border-start border-4 border-danger d-flex justify-content-between align-items-center">
-            <div><div class="text-danger fw-bold">${w.docNo} (${window.formatDate(w.issueDate)})</div><div class="small text-light">${w.offense1}</div></div>
-            ${w.pdfUrl && w.pdfUrl.startsWith('http') ? `<button onclick="window.openPreview('${w.pdfUrl}')" class="btn btn-sm btn-outline-danger rounded-pill px-3">ดูเอกสาร</button>` : ''}
+        <div class="history-item border-start border-4 border-danger d-flex justify-content-between align-items-center p-2 px-3 mb-2">
+            <div><div class="text-danger fw-bold small">${w.docNo} (${window.formatDate(w.issueDate)})</div><div class="small text-light">${w.offense1}</div></div>
+            ${w.pdfUrl && w.pdfUrl.startsWith('http') ? `<button onclick="window.openPreview('${w.pdfUrl}')" class="btn btn-sm btn-outline-danger rounded-pill px-3" style="font-size:0.75rem;">ดูเอกสาร</button>` : ''}
         </div>`).join('') : '<div class="text-center text-muted py-5 small">ไม่มีประวัติใบเตือน</div>';
 };
 
@@ -1256,8 +1259,8 @@ window.u_renderAccidentsList = function() {
     const lim = document.getElementById('u_accLimit')?.value || '10';
     const list = lim === 'all' ? window.globalUserAccidents : window.globalUserAccidents.slice(0, Number(lim));
     document.getElementById('u_userAccidentListTab').innerHTML = list.length ? list.map(a => `
-        <div class="history-item border-start border-4 border-info">
-            <div class="d-flex justify-content-between mb-1"><span class="text-info font-monospace fw-bold">${a.docNo}</span><span class="badge bg-dark">${a.status}</span></div>
+        <div class="history-item border-start border-4 border-info p-2 px-3 mb-2">
+            <div class="d-flex justify-content-between mb-1"><span class="text-info font-monospace fw-bold small">${a.docNo}</span><span class="badge bg-dark">${a.status}</span></div>
             <div class="small text-light">${a.accDate} ${a.accTime} | ${a.location} | ${a.cause}</div>
         </div>`).join('') : '<div class="text-center text-muted py-5 small">ไม่มีประวัติอุบัติเหตุ</div>';
 };
@@ -1311,23 +1314,23 @@ window.u_renderEvalsList = function() {
     };
 
     const summaryHtml = `
-        <div class="row g-2 mb-4">
+        <div class="row g-2 mb-3">
             <div class="col-4">
-                <div class="p-3 rounded-3 text-center h-100" style="background: linear-gradient(145deg, rgba(16,185,129,0.16), rgba(16,185,129,0.04)); border: 1px solid rgba(16,185,129,0.3);">
-                    <div class="small text-secondary mb-1">คะแนนเฉลี่ยสะสม</div>
-                    <div class="fw-bold fs-3 text-success">${overallAvg}<small class="fs-6 text-muted">/10</small></div>
+                <div class="p-2 py-3 rounded-3 text-center h-100" style="background: linear-gradient(145deg, rgba(16,185,129,0.16), rgba(16,185,129,0.04)); border: 1px solid rgba(16,185,129,0.3);">
+                    <div class="text-secondary mb-1" style="font-size: 0.72rem;">เฉลี่ยสะสม</div>
+                    <div class="fw-bold fs-5 text-success">${overallAvg}<small class="text-muted" style="font-size:0.72rem;">/10</small></div>
                 </div>
             </div>
             <div class="col-4">
-                <div class="p-3 rounded-3 text-center h-100" style="background: linear-gradient(145deg, rgba(245,158,11,0.16), rgba(245,158,11,0.04)); border: 1px solid rgba(245,158,11,0.3);">
-                    <div class="small text-secondary mb-1">เดือนล่าสุด</div>
-                    <div class="fw-bold fs-3 text-warning">${latestAvg}<small class="fs-6 text-muted">/10</small></div>
+                <div class="p-2 py-3 rounded-3 text-center h-100" style="background: linear-gradient(145deg, rgba(245,158,11,0.16), rgba(245,158,11,0.04)); border: 1px solid rgba(245,158,11,0.3);">
+                    <div class="text-secondary mb-1" style="font-size: 0.72rem;">เดือนล่าสุด</div>
+                    <div class="fw-bold fs-5 text-warning">${latestAvg}<small class="text-muted" style="font-size:0.72rem;">/10</small></div>
                 </div>
             </div>
             <div class="col-4">
-                <div class="p-3 rounded-3 text-center h-100" style="background: linear-gradient(145deg, rgba(56,189,248,0.16), rgba(56,189,248,0.04)); border: 1px solid rgba(56,189,248,0.3);">
-                    <div class="small text-secondary mb-1">รอบที่ประเมิน</div>
-                    <div class="fw-bold fs-3 text-info">${sortedMonths.length} <small class="fs-6 text-muted">เดือน</small></div>
+                <div class="p-2 py-3 rounded-3 text-center h-100" style="background: linear-gradient(145deg, rgba(56,189,248,0.16), rgba(56,189,248,0.04)); border: 1px solid rgba(56,189,248,0.3);">
+                    <div class="text-secondary mb-1" style="font-size: 0.72rem;">รอบประเมิน</div>
+                    <div class="fw-bold fs-5 text-info">${sortedMonths.length} <small class="text-muted" style="font-size:0.72rem;">เดือน</small></div>
                 </div>
             </div>
         </div>
@@ -1358,44 +1361,44 @@ window.u_renderEvalsList = function() {
                 <div class="p-2 px-3 rounded-3 mb-2" style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.07);">
                     <div class="d-flex justify-content-between align-items-center gap-2">
                         <div class="d-flex align-items-center gap-2">
-                            <span class="rounded-circle d-inline-flex align-items-center justify-content-center text-secondary" style="width:26px;height:26px;background:rgba(255,255,255,0.06);font-size:0.8rem;">
+                            <span class="rounded-circle d-inline-flex align-items-center justify-content-center text-secondary" style="width:24px;height:24px;background:rgba(255,255,255,0.06);font-size:0.75rem;">
                                 <i class="bi bi-person-fill-lock"></i>
                             </span>
-                            <span class="small text-light fw-semibold">ผู้ประเมินท่านที่ ${idx + 1}</span>
+                            <span class="text-light fw-semibold" style="font-size: 0.8rem;">ผู้ประเมินท่านที่ ${idx + 1}</span>
                         </div>
                         ${isNA
-                            ? `<span class="badge bg-secondary bg-opacity-25 text-secondary border border-secondary border-opacity-25 rounded-pill px-2 py-1">ไม่ได้ประสานงาน</span>`
-                            : `<div class="d-flex align-items-center gap-2" style="min-width: 140px; justify-content: flex-end;">
-                                <div class="progress flex-grow-1" style="height: 6px; background: rgba(255,255,255,0.08); max-width: 80px;">
+                            ? `<span class="badge bg-secondary bg-opacity-25 text-secondary border border-secondary border-opacity-25 rounded-pill px-2 py-1" style="font-size: 0.7rem;">ไม่ได้ประสานงาน</span>`
+                            : `<div class="d-flex align-items-center gap-2" style="min-width: 120px; justify-content: flex-end;">
+                                <div class="progress flex-grow-1" style="height: 6px; background: rgba(255,255,255,0.08); max-width: 70px;">
                                     <div class="progress-bar rounded-pill" style="width: ${itemPct}%; background: ${barColor};"></div>
                                 </div>
-                                <span class="fw-bold small text-white font-monospace" style="min-width:44px; text-align:right;">${sc}/10</span>
+                                <span class="fw-bold small text-white font-monospace" style="min-width:40px; text-align:right;">${sc}/10</span>
                                </div>`
                         }
                     </div>
-                    ${cleanComment ? `<div class="mt-2 ps-4 small text-info"><i class="bi bi-chat-quote-fill me-1 opacity-75"></i>"${cleanComment}"</div>` : ''}
+                    ${cleanComment ? `<div class="mt-1 ps-4 text-info" style="font-size: 0.76rem;"><i class="bi bi-chat-quote-fill me-1 opacity-75"></i>"${cleanComment}"</div>` : ''}
                 </div>`;
         }).join('');
 
         return `
-            <div class="p-3 p-md-4 mb-3 rounded-4" style="background: rgba(15,23,42,0.55); border: 1px solid ${meta.border}; box-shadow: 0 6px 20px rgba(0,0,0,0.25);">
-                <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
+            <div class="p-3 mb-3 rounded-4" style="background: rgba(15,23,42,0.55); border: 1px solid ${meta.border}; box-shadow: 0 6px 20px rgba(0,0,0,0.25);">
+                <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">
                     <div>
                         <div class="d-flex align-items-center gap-2">
-                            <span class="fw-bold text-white fs-6"><i class="bi bi-calendar3 text-warning me-2"></i>${window.u_formatMonthThai(m)}</span>
-                            <span class="badge rounded-pill px-2 py-1" style="background:${meta.bg}; color:${meta.color}; border:1px solid ${meta.border};">${meta.label}</span>
+                            <span class="fw-bold text-white" style="font-size: 0.92rem;"><i class="bi bi-calendar3 text-warning me-1"></i>${window.u_formatMonthThai(m)}</span>
+                            <span class="badge rounded-pill px-2 py-1" style="font-size: 0.7rem; background:${meta.bg}; color:${meta.color}; border:1px solid ${meta.border};">${meta.label}</span>
                         </div>
-                        <div class="small text-secondary mt-1">
-                            ประเมินให้คะแนน ${g.cnt} ท่าน ${g.naCnt ? `• ไม่ได้ประสานงาน ${g.naCnt} ท่าน` : ''}
+                        <div class="text-secondary mt-1" style="font-size: 0.75rem;">
+                            ให้คะแนน ${g.cnt} ท่าน ${g.naCnt ? `• ไม่ได้ประสานงาน ${g.naCnt} ท่าน` : ''}
                         </div>
                     </div>
                     <div class="text-end">
-                        <div class="fw-bold fs-4 lh-1" style="color:${meta.color};">${avgText} <small class="fs-6 text-secondary">/ 10</small></div>
-                        <small class="text-muted" style="font-size: 0.72rem;">คะแนนเฉลี่ยประจำเดือน</small>
+                        <div class="fw-bold fs-5 lh-1" style="color:${meta.color};">${avgText} <small class="text-secondary" style="font-size: 0.78rem;">/ 10</small></div>
+                        <small class="text-muted" style="font-size: 0.68rem;">คะแนนเฉลี่ย</small>
                     </div>
                 </div>
 
-                <div class="progress mb-3 rounded-pill" style="height: 8px; background: rgba(255,255,255,0.07);">
+                <div class="progress mb-3 rounded-pill" style="height: 7px; background: rgba(255,255,255,0.07);">
                     <div class="progress-bar rounded-pill" role="progressbar" style="width: ${pct}%; background: ${meta.color};"></div>
                 </div>
 
@@ -1409,15 +1412,15 @@ window.u_renderEvalsList = function() {
 
 window.u_loadContacts = async function() {
     const tab = document.getElementById('u_contactListTab');
-    tab.innerHTML = '<div class="text-center py-4 text-muted">กำลังโหลด...</div>';
+    tab.innerHTML = '<div class="text-center py-4 text-muted small">กำลังโหลด...</div>';
     const res = await window.callAPI({ action: 'getContactData' });
-    tab.innerHTML = res.length ? '<div class="row g-3">' + res.map(c => `
+    tab.innerHTML = res.length ? '<div class="row g-2">' + res.map(c => `
         <div class="col-md-6"><div class="p-3 rounded-3 bg-black bg-opacity-50 border border-secondary border-opacity-25">
-            <span class="badge bg-warning text-dark mb-2">${c.group}</span>
-            <div class="fw-bold text-white">${c.name} ${c.nickname ? `(${c.nickname})` : ''}</div>
-            <div class="small text-secondary mb-2">${c.position}</div>
-            <a href="tel:${c.phone}" class="btn btn-sm btn-outline-success w-100 rounded-pill"><i class="bi bi-telephone-fill me-1"></i>${c.phone}</a>
-        </div></div>`).join('') + '</div>' : '<div class="text-center py-4 text-muted">ไม่มีข้อมูลผู้ติดต่อ</div>';
+            <span class="badge bg-warning text-dark mb-1" style="font-size:0.7rem;">${c.group}</span>
+            <div class="fw-bold text-white small">${c.name} ${c.nickname ? `(${c.nickname})` : ''}</div>
+            <div class="text-secondary mb-2" style="font-size:0.76rem;">${c.position}</div>
+            <a href="tel:${c.phone}" class="btn btn-sm btn-outline-success w-100 rounded-pill py-1" style="font-size:0.8rem;"><i class="bi bi-telephone-fill me-1"></i>${c.phone}</a>
+        </div></div>`).join('') + '</div>' : '<div class="text-center py-4 text-muted small">ไม่มีข้อมูลผู้ติดต่อ</div>';
 };
 
 window.u_openEditModal = function() {
@@ -1472,13 +1475,13 @@ window.u_checkCurrentMonthEvalStatus = async function() {
     listEl.innerHTML = pending.length ? pending.map((drv, i) => `
         <div class="eval-driver-card p-3 mb-2" data-position="${drv.position}">
             <div class="d-flex justify-content-between align-items-center mb-2">
-                <div><b>${i + 1}. ${drv.name}</b> <small class="text-warning">${drv.nickname !== '-' ? `(${drv.nickname})` : ''}</small><div class="small text-muted">${drv.position}</div></div>
-                <div class="form-check form-switch"><input class="form-check-input eval-na-check" type="checkbox" onchange="window.u_toggleEvalNA(this,'${drv.id}')"><label class="small ms-1">ไม่ได้ประสานงาน</label></div>
+                <div><b class="small">${i + 1}. ${drv.name}</b> <small class="text-warning">${drv.nickname !== '-' ? `(${drv.nickname})` : ''}</small><div class="text-muted" style="font-size:0.75rem;">${drv.position}</div></div>
+                <div class="form-check form-switch"><input class="form-check-input eval-na-check" type="checkbox" onchange="window.u_toggleEvalNA(this,'${drv.id}')"><label class="small ms-1" style="font-size:0.75rem;">ไม่ได้ประสานงาน</label></div>
             </div>
-            <div class="d-flex justify-content-between small mb-1"><span>คะแนน (0-10)</span><span class="badge bg-secondary" id="score_val_${drv.id}">เลื่อนให้คะแนน</span></div>
+            <div class="d-flex justify-content-between small mb-1"><span style="font-size:0.78rem;">คะแนน (0-10)</span><span class="badge bg-secondary" id="score_val_${drv.id}">เลื่อนให้คะแนน</span></div>
             <input type="range" class="eval-range eval-score-input" min="0" max="10" value="0" data-id="${drv.id}" data-name="${drv.name}" data-touched="false" oninput="this.setAttribute('data-touched','true');this.classList.add('touched');document.getElementById('score_val_${drv.id}').innerText=this.value+' คะแนน';document.getElementById('score_val_${drv.id}').className='badge bg-success';">
             <input type="text" class="form-control form-control-sm eval-comment-input mt-2" placeholder="คอมเมนต์ (ไม่บังคับ)">
-        </div>`).join('') : '<div class="text-center text-success py-4 fw-bold">ประเมินครบทุกคนแล้วในเดือนนี้</div>';
+        </div>`).join('') : '<div class="text-center text-success py-4 fw-bold small">ประเมินครบทุกคนแล้วในเดือนนี้</div>';
 };
 
 window.u_filterEvalDrivers = function() {
@@ -1516,7 +1519,7 @@ window.u_saveEvaluations = async function() {
 
 window.u_openYardModal = async function() {
     new bootstrap.Modal(document.getElementById('u_yardModal')).show();
-    document.getElementById('u_yardList').innerHTML = '<div class="text-center py-4 text-muted">กำลังโหลด...</div>';
+    document.getElementById('u_yardList').innerHTML = '<div class="text-center py-4 text-muted small">กำลังโหลด...</div>';
     window.globalYardData = await window.callAPI({ action: 'getYardData' });
     const zones = [...new Set(window.globalYardData.map(y => y.zone).filter(Boolean))].sort();
     document.getElementById('u_yardZoneSelect').innerHTML = '<option value="all">แสดงทุกโซน</option>' + zones.map(z => `<option value="${z}">${z}</option>`).join('');
@@ -1528,10 +1531,10 @@ window.u_filterYards = function() {
     const list = window.globalYardData.filter(y => (z === 'all' || y.zone === z) && (y.name + y.location).toLowerCase().includes(q));
     document.getElementById('u_yardList').innerHTML = list.map(y => `
         <div class="col-md-6"><div class="card bg-black border-secondary p-3 h-100">
-            <h6 class="text-info fw-bold">${y.name}</h6>
-            <div class="small text-secondary mb-2">${y.location} | ${y.contact || '-'}</div>
-            <a href="${y.map}" target="_blank" class="btn btn-outline-info btn-sm rounded-pill mt-auto">เปิดแผนที่</a>
-        </div></div>`).join('') || '<div class="text-center text-muted py-4">ไม่พบข้อมูล</div>';
+            <h6 class="text-info fw-bold small mb-1">${y.name}</h6>
+            <div class="text-secondary mb-2" style="font-size:0.78rem;">${y.location} | ${y.contact || '-'}</div>
+            <a href="${y.map}" target="_blank" class="btn btn-outline-info btn-sm rounded-pill mt-auto py-1" style="font-size:0.78rem;">เปิดแผนที่</a>
+        </div></div>`).join('') || '<div class="text-center text-muted py-4 small">ไม่พบข้อมูล</div>';
 };
 
 window.u_openRepairModal = async function() {
