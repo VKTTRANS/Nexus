@@ -942,22 +942,68 @@ window.u_renderLeaveBalance = function() {
 window.u_renderLeaveHistory = function() {
     const tbody = document.getElementById('u_leaveHistoryTbody');
     if (!tbody) return;
+
+    // ซ่อนหัวตาราง (thead) เฉพาะบนจอมือถือ เพื่อให้แสดงเป็นการ์ดเต็มความกว้างสวยงาม
+    const tableEl = tbody.closest('table');
+    const theadEl = tableEl ? tableEl.querySelector('thead') : null;
+    if (theadEl) theadEl.classList.add('d-none', 'd-md-table-header-group');
+
     if (!window.myLeaveHistory.length) {
         tbody.innerHTML = '<tr><td colspan="5" class="text-center py-4 text-muted">ยังไม่มีประวัติการลา</td></tr>';
         return;
     }
-    tbody.innerHTML = window.myLeaveHistory.slice(0, 50).map(h => `
-        <tr>
-            <td class="text-white fw-bold">${h.leavetype}</td>
-            <td class="text-muted">${window.formatDate(h.startdate)}</td>
-            <td class="text-muted">${window.formatDate(h.enddate)}</td>
+
+    tbody.innerHTML = window.myLeaveHistory.slice(0, 50).map(h => {
+        const sDate = window.formatDate(h.startdate);
+        const eDate = window.formatDate(h.enddate);
+        const dateRangeText = sDate === eDate ? sDate : `${sDate} - ${eDate}`;
+        const days = window.u_calcRawDays(h.startdate, h.enddate, h.leaveunit, h.leavetype);
+        const isPending = h.status === 'Pending';
+
+        return `
+        <!-- แถวปกติสำหรับจอ PC / Tablet -->
+        <tr class="d-none d-md-table-row">
+            <td class="text-white fw-bold">${h.leavetype} <small class="text-secondary fw-normal">(${days} วัน)</small></td>
+            <td class="text-muted">${sDate}</td>
+            <td class="text-muted">${eDate}</td>
             <td><span class="status-pill status-${h.status}">${h.status}</span></td>
             <td class="text-end text-nowrap">
                 <button onclick="window.u_openLeaveDetail('${h.requestid}')" class="btn btn-sm btn-outline-info rounded-circle me-1" title="ดูรายละเอียด"><i class="bi bi-eye"></i></button>
                 <button onclick="window.u_reDownloadLeavePass('${h.requestid}')" class="btn btn-sm btn-outline-success rounded-circle me-1" title="บันทึกรูปใบลา"><i class="bi bi-image"></i></button>
-                ${h.status === 'Pending' ? `<button onclick="window.u_cancelLeaveReq('${h.requestid}')" class="btn btn-sm btn-outline-danger rounded-circle" title="ยกเลิกใบลา"><i class="bi bi-trash"></i></button>` : ''}
+                ${isPending ? `<button onclick="window.u_cancelLeaveReq('${h.requestid}')" class="btn btn-sm btn-outline-danger rounded-circle" title="ยกเลิกใบลา"><i class="bi bi-trash"></i></button>` : ''}
             </td>
-        </tr>`).join('');
+        </tr>
+
+        <!-- การ์ดพอดีจอสำหรับมือถือ (ไม่ต้องเลื่อนขวา) -->
+        <tr class="d-md-none" style="border-bottom: none;">
+            <td colspan="5" class="p-0 pb-2 border-0 bg-transparent">
+                <div class="p-3 rounded-3" style="background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1);">
+                    <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                        <div>
+                            <div class="text-white fw-bold" style="font-size: 0.95rem;">${h.leavetype}</div>
+                            <div class="text-secondary" style="font-size: 0.8rem;">
+                                <i class="bi bi-calendar3 me-1 text-warning"></i>${dateRangeText}
+                                <span class="text-info ms-1">(${days} วัน)</span>
+                            </div>
+                        </div>
+                        <span class="status-pill status-${h.status} flex-shrink-0">${h.status}</span>
+                    </div>
+                    <div class="d-flex gap-2 pt-2 mt-1 border-top border-secondary border-opacity-25">
+                        <button type="button" onclick="window.u_openLeaveDetail('${h.requestid}')" class="btn btn-sm btn-outline-info rounded-pill flex-fill py-1">
+                            <i class="bi bi-eye me-1"></i>ดูข้อมูล
+                        </button>
+                        <button type="button" onclick="window.u_reDownloadLeavePass('${h.requestid}')" class="btn btn-sm btn-outline-success rounded-pill flex-fill py-1">
+                            <i class="bi bi-image me-1"></i>รูปใบลา
+                        </button>
+                        ${isPending ? `
+                        <button type="button" onclick="window.u_cancelLeaveReq('${h.requestid}')" class="btn btn-sm btn-outline-danger rounded-pill flex-fill py-1">
+                            <i class="bi bi-trash me-1"></i>ยกเลิก
+                        </button>` : ''}
+                    </div>
+                </div>
+            </td>
+        </tr>`;
+    }).join('');
 };
 
 window.u_openLeaveDetail = function(id) {
