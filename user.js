@@ -183,7 +183,6 @@ window.loadUserData = async function() {
         }
         if (evalRes.status === 'fulfilled') {
             window.globalUserEvals = evalRes.value || [];
-            // นับจำนวนรอบเดือนที่มีผลประเมินแทนจำนวนรายการดิบ เพื่อให้อ่านเข้าใจง่าย (หรือแสดงจำนวนรายการทั้งหมดหากต้องการ)
             const monthCount = new Set(window.globalUserEvals.map(x => x.monthYear).filter(Boolean)).size;
             const badgeCount = monthCount || window.globalUserEvals.length;
             document.getElementById('u_evalCountBadge').innerText = badgeCount;
@@ -356,27 +355,151 @@ window.u_initLeaveSystem = function(d) {
     }
 };
 
+window.u_parseLocalDate = function(dateStr) {
+    if (!dateStr) return null;
+    const m = String(dateStr).match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (m) return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 0, 0, 0, 0);
+    const d = new Date(dateStr);
+    if (isNaN(d.getTime())) return null;
+    d.setHours(0, 0, 0, 0);
+    return d;
+};
+
+window.u_toISODateLocal = function(dateObj) {
+    const y = dateObj.getFullYear();
+    const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+    const d = String(dateObj.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+};
+
 window.u_isAltSatOff = function(targetDateObj) {
     if (targetDateObj.getDay() !== 6 || !window.u_baseSaturdayOff) return false;
-    const base = new Date(window.u_baseSaturdayOff); base.setHours(0, 0, 0, 0);
-    const t = new Date(targetDateObj); t.setHours(0, 0, 0, 0);
-    return Math.abs(Math.floor(Math.round((t - base) / 86400000) / 7)) % 2 === 0;
+    const base = window.u_parseLocalDate(window.u_baseSaturdayOff);
+    if (!base) return false;
+    const t = new Date(targetDateObj.getFullYear(), targetDateObj.getMonth(), targetDateObj.getDate());
+    const diffDays = Math.round((t.getTime() - base.getTime()) / 86400000);
+    const diffWeeks = Math.floor(diffDays / 7);
+    return (Math.abs(diffWeeks) % 2 === 0);
 };
 
 window.u_calcRawDays = function(sDate, eDate, unit, type) {
-    if (!sDate || !eDate) return 0;
+    const curr = window.u_parseLocalDate(sDate);
+    const end = window.u_parseLocalDate(eDate);
+    if (!curr || !end || curr > end) return 0;
+
     let d = 0;
-    const curr = new Date(sDate), end = new Date(eDate);
     const isEarn = type === 'แจ้งมาทำงานวันหยุด';
-    const isAltSat = window.currentUserData && window.currentUserData.isAltSat;
+    const isAltSat = !!(window.currentUserData && window.currentUserData.isAltSat);
+
     while (curr <= end) {
-        const iso = curr.toISOString().split('T')[0];
+        const iso = window.u_toISODateLocal(curr);
         const isHol = curr.getDay() === 0 || (isAltSat && window.u_isAltSatOff(curr)) || window.u_annualHolidays.includes(iso);
         if (isEarn ? isHol : !isHol) d++;
         curr.setDate(curr.getDate() + 1);
     }
-    if (d === 1 && unit && unit.startsWith('ครึ่งวัน')) d = 0.5;
+    if (d === 1 && unit && String(unit).startsWith('ครึ่งวัน')) d = 0.5;
     return d;
+};
+
+// คำนวณรายละเอียดวันทำงานจริงและวันหยุดคั่นระหว่างลา (เหมือน getAuditData ในระบบเก่า)
+window.u_getLeaveAuditData = function(sDate, eDate, unit, type) {
+    const curr = window.u_parseLocalDate(sDate);
+    const end = window.u_parseLocalDate(eDate);
+    if (!curr || !end || curr > end) {
+        return { workingDates: [], holidaysFound: [], leaveDays: 0, calendarDays: 0, isEarnMode: type === 'แจ้งมาทำงานวันหยุด' };
+    }
+
+    const workingDates = [];
+    const holidaysFound = [];
+    let calendarDays = 0;
+    const isEarnMode = (type === 'แจ้งมาทำงานวันหยุด');
+    const isAltSat = !!(window.currentUserData && window.currentUserData.isAltSat);
+
+    while (curr <= end) {
+        calendarDays++;
+        const iso = window.u_toISODateLocal(curr);
+        const thShort = curr.toLocaleDateString('th-TH', { day: 'numeric', month: 'short' });
+        const holObj = (window.u_holidayDataMap || []).find(h => h.date === iso);
+        const isSun = curr.getDay() === 0;
+        const isSat = isAltSat && window.u_isAltSatOff(curr);
+
+        if (isEarnMode) {
+            if (isSun || isSat || holObj) {
+                const hName = isSun ? 'วันอาทิตย์' : (isSat ? 'วันเสาร์หยุด' : holObj.name);
+                workingDates.push(`${thShort} (${hName})`);
+            }
+        } else {
+            if (isSun) holidaysFound.push(`${thShort} (วันอาทิตย์)`);
+            else if (isSat) holidaysFound.push(`${thShort} (วันเสาร์หยุด)`);
+            else if (holObj) holidaysFound.push(`${thShort} (${holObj.name})`);
+            else workingDates.push(thShort);
+        }
+        curr.setDate(curr.getDate() + 1);
+    }
+
+    let leaveDays = workingDates.length;
+    if (leaveDays === 1 && unit && String(unit).startsWith('ครึ่งวัน')) {
+        leaveDays = 0.5;
+        calendarDays -= 0.5;
+    }
+
+    return { workingDates, holidaysFound, leaveDays, calendarDays, isEarnMode };
+};
+
+// คำนวณโควต้าทั้งหมดและยอดที่ใช้ไปตามปีปฏิทินที่ระบุ (รองรับทั้งปีปัจจุบันและปีถัดไป)
+window.u_getQuotaStatusByYear = function(targetYear) {
+    const d = window.currentUserData || {};
+    const yrStr = String(targetYear || new Date().getFullYear());
+
+    const used = {
+        'ลาพักร้อน': 0,
+        'ลากิจ (ไม่หักเงิน)': 0,
+        'ลากิจ (หักเงิน)': 0,
+        'ลาป่วย (ไม่มีใบรับรองแพทย์)': 0,
+        'ลาป่วย (มีใบรับรองแพทย์)': 0,
+        'ลาบวช': 0,
+        'ลาช่วยภรรยาคลอดบุตร': 0,
+        'ลาคลอด': 0
+    };
+
+    let earnedSwap = 0, usedSwap = 0;
+
+    (window.myLeaveHistory || []).forEach(req => {
+        if (!['Approved', 'Pending'].includes(req.status)) return;
+        const days = window.u_calcRawDays(req.startdate, req.enddate, req.leaveunit, req.leavetype);
+        let lType = String(req.leavetype || '').trim();
+        if (lType === 'ลากิจ') lType = 'ลากิจ (ไม่หักเงิน)';
+
+        if (String(req.startdate || '').startsWith(yrStr) && Object.prototype.hasOwnProperty.call(used, lType)) {
+            used[lType] += days;
+        }
+        if (lType === 'แจ้งมาทำงานวันหยุด' && req.status === 'Approved') earnedSwap += days;
+        if (lType === 'สลับวันหยุด') usedSwap += days;
+    });
+
+    const maxQuota = {
+        'ลาพักร้อน': Number(d.vacationQuota ?? 0),
+        'ลากิจ (ไม่หักเงิน)': Number(d.personalLeaveNoDeductQuota ?? 3),
+        'ลากิจ (หักเงิน)': Number(d.personalLeaveDeductQuota ?? 0),
+        'ลาป่วย (ไม่มีใบรับรองแพทย์)': Number(d.sickLeaveNoCertQuota ?? 7),
+        'ลาบวช': Number(d.ordinationQuota ?? 15),
+        'ลาช่วยภรรยาคลอดบุตร': Number(d.paternityQuota ?? 15),
+        'ลาคลอด': Number(d.maternityQuota ?? 120)
+    };
+
+    const remaining = {
+        'ลาพักร้อน': Math.max(0, maxQuota['ลาพักร้อน'] - used['ลาพักร้อน']),
+        'ลากิจ (ไม่หักเงิน)': Math.max(0, maxQuota['ลากิจ (ไม่หักเงิน)'] - used['ลากิจ (ไม่หักเงิน)']),
+        'ลากิจ (หักเงิน)': Math.max(0, maxQuota['ลากิจ (หักเงิน)'] - used['ลากิจ (หักเงิน)']),
+        'ลาป่วย (ไม่มีใบรับรองแพทย์)': Math.max(0, maxQuota['ลาป่วย (ไม่มีใบรับรองแพทย์)'] - used['ลาป่วย (ไม่มีใบรับรองแพทย์)']),
+        'ลาป่วย (มีใบรับรองแพทย์)': 'ตามจริง',
+        'ลาบวช': Math.max(0, maxQuota['ลาบวช'] - used['ลาบวช']),
+        'ลาช่วยภรรยาคลอดบุตร': Math.max(0, maxQuota['ลาช่วยภรรยาคลอดบุตร'] - used['ลาช่วยภรรยาคลอดบุตร']),
+        'ลาคลอด': Math.max(0, maxQuota['ลาคลอด'] - used['ลาคลอด']),
+        'สลับวันหยุด': earnedSwap - usedSwap
+    };
+
+    return { maxQuota, used, remaining, earnedSwap, usedSwap };
 };
 
 window.u_getAvailableSwapDates = function() {
@@ -407,10 +530,42 @@ window.u_manageFormLogic = function() {
     if (u.startsWith('ครึ่งวัน') && s) { eEl.value = s; eEl.disabled = true; } else eEl.disabled = false;
     const e = eEl.value, type = document.getElementById('u_leaveType').value;
     const totalEl = document.getElementById('u_totalLeaveDays'), swapBox = document.getElementById('u_swapInfoContainer');
+    const totalBox = totalEl?.parentElement;
 
-    if (!s || !e) { totalEl.innerText = '0'; swapBox.style.display = 'none'; window.u_needFutureSwapDate = false; return; }
+    if (!s || !e) {
+        totalEl.innerText = '0';
+        if (totalBox) totalBox.style.background = '#00E676';
+        swapBox.style.display = 'none';
+        window.u_needFutureSwapDate = false;
+        return;
+    }
+
+    const sObj = window.u_parseLocalDate(s);
+    const eObj = window.u_parseLocalDate(e);
+
+    // เตือนทันทีถ้าเลือกวันข้ามปี หรือ วันสิ้นสุดน้อยกว่าวันเริ่ม
+    if (!sObj || !eObj || sObj > eObj || sObj.getFullYear() !== eObj.getFullYear()) {
+        totalEl.innerText = '0';
+        if (totalBox) totalBox.style.background = '#ef4444';
+        swapBox.style.display = 'none';
+        window.u_needFutureSwapDate = false;
+        return;
+    }
+
     const days = window.u_calcRawDays(s, e, u, type);
     totalEl.innerText = days;
+
+    // เปลี่ยนสีแถบจำนวนวันเป็นสีแดงเตือนทันที หากเกินโควต้าที่มีอยู่ของปีนั้น
+    const quotaTypes = ['ลาพักร้อน', 'ลากิจ (ไม่หักเงิน)', 'ลากิจ (หักเงิน)', 'ลาป่วย (ไม่มีใบรับรองแพทย์)', 'ลาบวช', 'ลาคลอด', 'ลาช่วยภรรยาคลอดบุตร'];
+    if (totalBox) {
+        if (quotaTypes.includes(type)) {
+            const qStat = window.u_getQuotaStatusByYear(sObj.getFullYear());
+            const rem = Number(qStat.remaining[type] ?? 0);
+            totalBox.style.background = (days > rem || days <= 0) ? '#ef4444' : '#00E676';
+        } else {
+            totalBox.style.background = days <= 0 ? '#ef4444' : '#00E676';
+        }
+    }
 
     if (type === 'สลับวันหยุด' && days > 0) {
         swapBox.style.display = 'block';
@@ -449,15 +604,103 @@ window.u_submitLeaveForm = async function() {
         reason: document.getElementById('u_leaveReason').value.trim(),
         location: document.getElementById('u_leaveLocation').value
     };
-    if (!data.location) return Swal.fire('ข้อมูลไม่ครบ', 'กรุณาเลือกสถานที่ปฏิบัติงาน', 'warning');
-    if (!data.startDate || !data.reason || document.getElementById('u_totalLeaveDays').innerText === '0') {
-        return Swal.fire('ข้อมูลไม่ถูกต้อง', 'กรุณาตรวจสอบวันที่และเหตุผลการลาให้ครบถ้วน', 'warning');
+
+    if (!data.location) {
+        return Swal.fire('ข้อมูลไม่ครบ', 'กรุณาเลือกสถานที่ปฏิบัติงาน (ลาน)', 'warning');
     }
+    if (!data.startDate || !data.endDate) {
+        return Swal.fire('ข้อมูลไม่ครบ', 'กรุณาเลือกวันที่เริ่มและวันที่สิ้นสุดการลา', 'warning');
+    }
+    if (!data.reason) {
+        return Swal.fire('ข้อมูลไม่ครบ', 'กรุณาระบุเหตุผล/รายละเอียดการลา', 'warning');
+    }
+
+    const sDateObj = window.u_parseLocalDate(data.startDate);
+    const eDateObj = window.u_parseLocalDate(data.endDate);
+
+    if (!sDateObj || !eDateObj || sDateObj > eDateObj) {
+        return Swal.fire('วันที่ไม่ถูกต้อง', 'วันที่สิ้นสุดต้องไม่น้อยกว่าวันที่เริ่มลา', 'warning');
+    }
+
+    // 1. กฎห้ามลาข้ามปีในใบเดียว (เหมือน code.gs บรรทัด 559)
+    if (sDateObj.getFullYear() !== eDateObj.getFullYear()) {
+        return Swal.fire(
+            'ไม่สามารถลาข้ามปีในใบเดียวได้',
+            '⚠️ กรุณาแยกยื่นใบลาเป็น 2 ใบตามปีปฏิทิน (สิ้นสุด 31 ธ.ค. 1 ใบ และเริ่ม ม.ค. ปีถัดไปอีก 1 ใบ) เพื่อให้ระบบตัดโควต้ารายปีได้อย่างถูกต้องครับ',
+            'warning'
+        );
+    }
+
+    const isEarnMode = (data.leaveType === 'แจ้งมาทำงานวันหยุด');
+    const calcDays = window.u_calcRawDays(data.startDate, data.endDate, data.leaveUnit, data.leaveType);
+
+    // 2. กฎเช็กจำนวนวันหลังหักวันหยุด (เหมือน code.gs บรรทัด 581)
+    if (calcDays <= 0) {
+        return Swal.fire(
+            'วันที่เลือกไม่ตรงเงื่อนไข',
+            isEarnMode ? '⚠️ วันที่เลือกไม่ใช่วันหยุดของคุณ' : '⚠️ วันที่เลือกตรงกับวันหยุดอยู่แล้ว (0 วันทำงาน)',
+            'warning'
+        );
+    }
+
+    // 3. กฎป้องกันการยื่นใบลาซ้ำทับช่วงวันเดิมที่มีสถานะ Pending / Approved อยู่แล้ว
+    const overlapReq = (window.myLeaveHistory || []).find(r => {
+        if (!['Approved', 'Pending'].includes(r.status)) return false;
+        const rStart = String(r.startdate || '').slice(0, 10);
+        const rEnd = String(r.enddate || '').slice(0, 10);
+        if (!rStart || !rEnd) return false;
+        const isOverlap = (data.startDate <= rEnd && data.endDate >= rStart);
+        if (!isOverlap) return false;
+        // อนุญาตเฉพาะกรณีลาครึ่งวันคนละช่วงในวันเดียวกัน (ครึ่งวันเช้า vs ครึ่งวันบ่าย)
+        if (data.startDate === data.endDate && rStart === rEnd &&
+            ((data.leaveUnit === 'ครึ่งวันเช้า' && r.leaveunit === 'ครึ่งวันบ่าย') ||
+             (data.leaveUnit === 'ครึ่งวันบ่าย' && r.leaveunit === 'ครึ่งวันเช้า'))) {
+            return false;
+        }
+        return true;
+    });
+
+    if (overlapReq) {
+        return Swal.fire(
+            'พบใบลาซ้ำซ้อนในช่วงวันนี้',
+            `คุณมีรายการ "${overlapReq.leavetype}" (${window.formatDate(overlapReq.startdate)} - ${window.formatDate(overlapReq.enddate)}) สถานะ ${overlapReq.status} อยู่แล้ว`,
+            'warning'
+        );
+    }
+
+    // 4. กฎเช็กโควต้าคงเหลือตามปีของวันที่ขอลาจริง (เหมือน code.gs บรรทัด 588-624)
+    const quotaCheckedTypes = [
+        'ลาพักร้อน',
+        'ลากิจ (ไม่หักเงิน)',
+        'ลากิจ (หักเงิน)',
+        'ลาป่วย (ไม่มีใบรับรองแพทย์)',
+        'ลาบวช',
+        'ลาคลอด',
+        'ลาช่วยภรรยาคลอดบุตร'
+    ];
+
+    if (quotaCheckedTypes.includes(data.leaveType)) {
+        const reqYear = sDateObj.getFullYear();
+        const qStat = window.u_getQuotaStatusByYear(reqYear);
+        const quotaMax = Number(qStat.maxQuota[data.leaveType] ?? 0);
+        const currentUsed = Number(qStat.used[data.leaveType] ?? 0);
+        const remaining = Math.max(0, quotaMax - currentUsed);
+
+        if ((currentUsed + calcDays) > quotaMax) {
+            return Swal.fire(
+                'โควต้าวันลาไม่เพียงพอ',
+                `ประเภท "${data.leaveType}" (ปี ${reqYear})\nคงเหลือ ${remaining} วัน แต่คุณเลือก ${calcDays} วัน`,
+                'error'
+            );
+        }
+    }
+
+    // 5. กฎสลับวันหยุด ต้องระบุวันทำแทนหากสิทธิ์สะสมไม่พอ
     if (data.leaveType === 'สลับวันหยุด') {
         let prefix = window.u_currentSwapUsedText ? `[ใช้สิทธิ์ของวันที่: ${window.u_currentSwapUsedText}] ` : '';
         if (window.u_needFutureSwapDate) {
             const fd = document.getElementById('u_futureSwapInput').value;
-            if (!fd) return Swal.fire('ข้อมูลไม่ครบ', 'กรุณาระบุวันที่จะมาทำแทน', 'warning');
+            if (!fd) return Swal.fire('ข้อมูลไม่ครบ', 'กรุณาระบุวันที่จะมาทำแทน (เนื่องจากสิทธิ์สะสมไม่พอ)', 'warning');
             prefix += `[จะทำแทนวันที่: ${window.formatDate(fd)}] `;
         }
         data.reason = (prefix + '\n' + data.reason).trim();
@@ -467,90 +710,222 @@ window.u_submitLeaveForm = async function() {
     const res = await window.callAPI({ action: 'submitLeaveRequest', data });
     Swal.close();
     if (res.success) {
-        const days = window.u_calcRawDays(data.startDate, data.endDate, data.leaveUnit, data.leaveType);
-        window.u_showLeavePass({ ...data, days });
+        const audit = window.u_getLeaveAuditData(data.startDate, data.endDate, data.leaveUnit, data.leaveType);
+        window.u_showLeavePass({
+            ...data,
+            days: calcDays,
+            requestId: res.requestid,
+            status: 'Pending',
+            audit
+        });
         document.getElementById('u_leaveStartDate').value = '';
         document.getElementById('u_leaveEndDate').value = '';
         document.getElementById('u_leaveEndDate').disabled = false;
         document.getElementById('u_leaveReason').value = '';
         document.getElementById('u_totalLeaveDays').innerText = '0';
+        const totalBox = document.getElementById('u_totalLeaveDays')?.parentElement;
+        if (totalBox) totalBox.style.background = '#00E676';
         window.loadUserData();
-    } else Swal.fire('ผิดพลาด', res.message, 'error');
+    } else {
+        Swal.fire('ผิดพลาด', res.message, 'error');
+    }
+};
+
+window.u_generateLeavePassCanvas = async function(info, ts) {
+    const name = window.currentUserData.name + (window.currentUserData.nickname ? ` (${window.currentUserData.nickname})` : '');
+    const audit = info.audit || window.u_getLeaveAuditData(info.startDate, info.endDate, info.leaveUnit || 'เต็มวัน', info.leaveType);
+    const labelDays = audit.isEarnMode ? 'วันที่เข้าทำงาน (สะสมสิทธิ์):' : 'วันที่หักโควต้า:';
+    const mainAction = audit.isEarnMode ? 'วันทำงานจริง:' : 'จำนวนวันลา:';
+
+    const statusBadge = info.status
+        ? `<div style="margin-bottom:6px;"><b>สถานะ:</b> <span style="color:${info.status === 'Approved' ? '#10b981' : (info.status === 'Pending' ? '#f59e0b' : '#ef4444')}; font-weight:bold;">${info.status}</span></div>`
+        : '';
+    const reqIdRow = info.requestId
+        ? `<div style="margin-bottom:6px;"><b>เลขที่ใบลา:</b> <span style="font-family:monospace;">${info.requestId}</span></div>`
+        : '';
+    const workingRow = audit.workingDates?.length
+        ? `<div style="font-size:12px;color:#64748b;margin-bottom:8px;"><b>${labelDays}</b> ${audit.workingDates.join(', ')}</div>`
+        : '';
+    const holidayRow = audit.holidaysFound?.length
+        ? `<div style="background:#fff1f2;border:1px solid #fecdd3;padding:8px 10px;border-radius:8px;margin-bottom:8px;color:#e11d48;font-size:12px;">
+            <div><b>วันหยุดคั่นระหว่างลา (รวม ${audit.calendarDays} วัน):</b></div>
+            <div>${audit.holidaysFound.join(', ')}</div>
+           </div>`
+        : '';
+
+    document.getElementById('capture-content').innerHTML = `
+        ${reqIdRow}
+        <div style="margin-bottom:6px;"><b>ผู้ทำรายการ:</b> ${name}</div>
+        <div style="margin-bottom:6px;"><b>ประเภท:</b> ${info.leaveType} (${info.leaveUnit || 'เต็มวัน'})</div>
+        <div style="margin-bottom:6px;"><b>สถานที่:</b> ${info.location || '-'}</div>
+        <div style="margin-bottom:6px;"><b>ระยะเวลา:</b> ${window.formatDate(info.startDate)} ถึง ${window.formatDate(info.endDate)}</div>
+        ${statusBadge}
+        <div style="color:#10b981;font-size:20px;font-weight:bold;margin:10px 0 6px;">${mainAction} ${info.days} วัน</div>
+        ${workingRow}
+        ${holidayRow}
+        <div style="background:#f1f5f9;padding:10px;border-radius:8px;border:1px solid #cbd5e1;white-space:pre-wrap;font-size:13px;color:#1e293b;"><b>เหตุผล:</b>\n${info.reason || '-'}</div>`;
+    document.getElementById('capture-timestamp').innerText = `ออกเมื่อ: ${ts}`;
+
+    const frame = document.getElementById('hidden-capture-frame');
+    return await html2canvas(frame, {
+        scale: 3,
+        useCORS: true,
+        backgroundColor: '#ffffff'
+    });
+};
+
+window.u_exportLeavePassImage = async function(info, mode = 'download') {
+    const ts = new Date().toLocaleString('th-TH');
+    Swal.fire({ title: 'กำลังสร้างรูปใบลา...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+
+    try {
+        const canvas = await window.u_generateLeavePassCanvas(info, ts);
+        const dataUrl = canvas.toDataURL('image/png');
+        const empId = window.currentUserData?.id || 'VKT';
+        const fileName = `VKT_Leave_${empId}_${info.startDate || 'pass'}.png`;
+
+        const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+        const file = blob ? new File([blob], fileName, { type: 'image/png' }) : null;
+
+        if (mode === 'share' && file && navigator.canShare && navigator.canShare({ files: [file] })) {
+            Swal.close();
+            await navigator.share({
+                files: [file],
+                title: 'VKT LEAVE PASS',
+                text: `ใบลา ${window.currentUserData.name} (${info.leaveType})`
+            });
+            return;
+        }
+
+        const blobUrl = blob ? URL.createObjectURL(blob) : dataUrl;
+        const link = document.createElement('a');
+        link.href = blobUrl;
+        link.download = fileName;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        if (blob) setTimeout(() => URL.revokeObjectURL(blobUrl), 10000);
+
+        Swal.fire({
+            icon: 'success',
+            title: 'บันทึกรูปสำเร็จ!',
+            html: `<div class="small text-light mb-2">ดาวน์โหลดไฟล์ <b>${fileName}</b> ลงเครื่องแล้ว<br><span class="text-warning">(หากเปิดผ่านแอป LINE แล้วไฟล์ไม่ขึ้น ให้แตะค้างที่รูปด้านล่างเพื่อบันทึก)</span></div>`,
+            imageUrl: dataUrl,
+            imageWidth: 300,
+            confirmButtonText: 'ตกลง',
+            confirmButtonColor: '#10b981',
+            background: '#1e293b',
+            color: '#fff'
+        });
+    } catch (err) {
+        if (err && err.name === 'AbortError') {
+            Swal.close();
+            return;
+        }
+        Swal.fire('ผิดพลาด', 'ไม่สามารถสร้างรูปภาพได้: ' + err.message, 'error');
+    }
 };
 
 window.u_showLeavePass = function(info) {
     const ts = new Date().toLocaleString('th-TH');
     const name = window.currentUserData.name + (window.currentUserData.nickname ? ` (${window.currentUserData.nickname})` : '');
+    const canMobileShare = !!(navigator.canShare && window.File);
+    const audit = info.audit || window.u_getLeaveAuditData(info.startDate, info.endDate, info.leaveUnit || 'เต็มวัน', info.leaveType);
+    const labelDays = audit.isEarnMode ? 'วันที่เข้าทำงาน (สะสมสิทธิ์):' : 'วันที่หักโควต้า:';
+    const mainAction = audit.isEarnMode ? 'วันทำงานจริง:' : 'จำนวน:';
+
+    const workingHtml = audit.workingDates?.length
+        ? `<div style="font-size:12px;color:#64748b;margin-bottom:8px;"><b>${labelDays}</b> ${audit.workingDates.join(', ')}</div>`
+        : '';
+    const holidayHtml = audit.holidaysFound?.length
+        ? `<div style="background:#fff1f2;border:1px solid #fecdd3;padding:8px 10px;border-radius:8px;margin-bottom:8px;color:#e11d48;font-size:12px;">
+            <div style="display:flex;justify-content:space-between;font-weight:bold;"><span>วันหยุดคั่นระหว่างลา:</span><span>รวม ${audit.calendarDays} วัน</span></div>
+            <div style="margin-top:3px;">${audit.holidaysFound.join(', ')}</div>
+           </div>`
+        : '';
+
     const html = `
-        <div style="background:#fff;color:#333;padding:24px;border:4px solid #10b981;border-radius:18px;text-align:left;font-family:'Prompt';">
+        <div style="background:#fff;color:#333;padding:22px;border:4px solid #10b981;border-radius:18px;text-align:left;font-family:'Prompt',sans-serif;box-shadow:0 10px 30px rgba(0,0,0,0.4);">
             <h4 style="text-align:center;color:#10b981;font-weight:800;margin:0;">VKT LEAVE PASS</h4>
-            <hr style="border-top:2px dashed #10b981;">
-            <div><b>ผู้ทำรายการ:</b> ${name}</div>
-            <div><b>ประเภท:</b> ${info.leaveType} (${info.leaveUnit})</div>
-            <div><b>สถานที่:</b> ${info.location}</div>
-            <div><b>ระยะเวลา:</b> ${info.startDate} ถึง ${info.endDate}</div>
-            <div style="font-size:1.2rem;color:#10b981;font-weight:bold;margin:8px 0;">จำนวน: ${info.days} วัน</div>
-            <div style="background:#f8fafc;padding:8px;border-radius:8px;white-space:pre-wrap;font-size:13px;">${info.reason}</div>
+            <div style="text-align:center;font-size:11px;color:#64748b;">หจก. วีเคที แอนด์ ทรานสปอร์ต</div>
+            <hr style="border-top:2px dashed #10b981;margin:12px 0;">
+            ${info.requestId ? `<div class="mb-1"><b>เลขที่ใบลา:</b> <span style="font-family:monospace;">${info.requestId}</span></div>` : ''}
+            <div class="mb-1"><b>ผู้ทำรายการ:</b> ${name}</div>
+            <div class="mb-1"><b>ประเภท:</b> ${info.leaveType} (${info.leaveUnit || 'เต็มวัน'})</div>
+            <div class="mb-1"><b>สถานที่:</b> ${info.location || '-'}</div>
+            <div class="mb-1"><b>ระยะเวลา:</b> ${window.formatDate(info.startDate)} ถึง ${window.formatDate(info.endDate)}</div>
+            <div style="font-size:1.25rem;color:#10b981;font-weight:bold;margin:10px 0 6px;">${mainAction} ${info.days} วัน</div>
+            ${workingHtml}
+            ${holidayHtml}
+            <div style="background:#f8fafc;padding:10px;border-radius:8px;border:1px solid #e2e8f0;white-space:pre-wrap;font-size:13px;">${info.reason || '-'}</div>
             <div style="text-align:right;font-size:11px;color:#888;margin-top:10px;">${ts}</div>
         </div>`;
+
     Swal.fire({
-        html, showCancelButton: true, confirmButtonText: 'บันทึกรูป', cancelButtonText: 'ปิด',
-        confirmButtonColor: '#10b981', background: 'transparent', customClass: { popup: 'swal-no-padding' }, padding: 0
+        html,
+        showCancelButton: true,
+        showDenyButton: canMobileShare,
+        confirmButtonText: '<i class="bi bi-download me-1"></i> บันทึกรูปลงเครื่อง',
+        denyButtonText: '<i class="bi bi-share-fill me-1"></i> แชร์ส่ง LINE / เซฟรูป',
+        cancelButtonText: 'ปิด',
+        confirmButtonColor: '#10b981',
+        denyButtonColor: '#0ea5e9',
+        cancelButtonColor: '#475569',
+        background: 'transparent',
+        customClass: { popup: 'swal-no-padding' },
+        padding: 0
     }).then(r => {
-        if (!r.isConfirmed) return;
-        document.getElementById('capture-content').innerHTML = `
-            <div><b>ผู้ทำรายการ:</b> ${name}</div><div><b>ประเภท:</b> ${info.leaveType} (${info.leaveUnit})</div>
-            <div><b>สถานที่:</b> ${info.location}</div><div><b>ระยะเวลา:</b> ${info.startDate} ถึง ${info.endDate}</div>
-            <div style="color:#10b981;font-size:18px;font-weight:bold;margin:8px 0;">จำนวน: ${info.days} วัน</div>
-            <div style="background:#f8fafc;padding:8px;border-radius:8px;white-space:pre-wrap;">${info.reason}</div>`;
-        document.getElementById('capture-timestamp').innerText = ts;
-        html2canvas(document.getElementById('hidden-capture-frame'), { scale: 2, backgroundColor: '#ffffff' }).then(canvas => {
-            Swal.fire({ title: 'บันทึกรูปภาพ', text: 'แตะค้างที่รูปภาพเพื่อบันทึก', imageUrl: canvas.toDataURL('image/png'), confirmButtonText: 'ปิด' });
-        });
+        if (r.isConfirmed) {
+            window.u_exportLeavePassImage({ ...info, audit }, 'download');
+        } else if (r.isDenied) {
+            window.u_exportLeavePassImage({ ...info, audit }, 'share');
+        }
+    });
+};
+
+window.u_reDownloadLeavePass = function(requestId) {
+    const item = window.myLeaveHistory.find(x => x.requestid === requestId);
+    if (!item) return;
+    const days = window.u_calcRawDays(item.startdate, item.enddate, item.leaveunit, item.leavetype);
+    const audit = window.u_getLeaveAuditData(item.startdate, item.enddate, item.leaveunit || 'เต็มวัน', item.leavetype);
+    window.u_showLeavePass({
+        requestId: item.requestid,
+        leaveType: item.leavetype,
+        leaveUnit: item.leaveunit || 'เต็มวัน',
+        location: item.location || '-',
+        startDate: item.startdate,
+        endDate: item.enddate,
+        reason: item.reason || '-',
+        status: item.status,
+        days,
+        audit
     });
 };
 
 window.u_renderLeaveBalance = function() {
     const cont = document.getElementById('u_balanceContainer');
     if (!cont) return;
-    const d = window.currentUserData, curYear = String(new Date().getFullYear());
-    let usedVac = 0, usedPerNoDeduct = 0, usedPerDeduct = 0, usedSickNoCert = 0;
-    let usedOrd = 0, usedPat = 0, usedMat = 0, earnedSwap = 0, usedSwap = 0;
-
-    window.myLeaveHistory.forEach(req => {
-        if (!['Approved', 'Pending'].includes(req.status)) return;
-        const days = window.u_calcRawDays(req.startdate, req.enddate, req.leaveunit, req.leavetype);
-        const inYear = String(req.startdate || '').startsWith(curYear);
-        if (inYear) {
-            if (req.leavetype === 'ลาพักร้อน') usedVac += days;
-            else if (req.leavetype === 'ลากิจ (ไม่หักเงิน)') usedPerNoDeduct += days;
-            else if (req.leavetype === 'ลากิจ (หักเงิน)') usedPerDeduct += days;
-            else if (req.leavetype === 'ลาป่วย (ไม่มีใบรับรองแพทย์)') usedSickNoCert += days;
-            else if (req.leavetype === 'ลาบวช') usedOrd += days;
-            else if (req.leavetype === 'ลาช่วยภรรยาคลอดบุตร') usedPat += days;
-            else if (req.leavetype === 'ลาคลอด') usedMat += days;
-        }
-        if (req.leavetype === 'แจ้งมาทำงานวันหยุด' && req.status === 'Approved') earnedSwap += days;
-        if (req.leavetype === 'สลับวันหยุด') usedSwap += days;
-    });
+    const d = window.currentUserData || {};
+    const qStat = window.u_getQuotaStatusByYear(new Date().getFullYear());
+    const rem = qStat.remaining;
 
     const bal = {
-        'ลาพักร้อน': Math.max(0, Number(d.vacationQuota ?? 0) - usedVac),
-        'ลากิจ (ไม่หักเงิน)': Math.max(0, Number(d.personalLeaveNoDeductQuota ?? 3) - usedPerNoDeduct),
-        'ลากิจ (หักเงิน)': Math.max(0, Number(d.personalLeaveDeductQuota ?? 0) - usedPerDeduct),
-        'ลาป่วย (ไม่มีใบรับรองแพทย์)': Math.max(0, Number(d.sickLeaveNoCertQuota ?? 7) - usedSickNoCert),
+        'ลาพักร้อน': rem['ลาพักร้อน'],
+        'ลากิจ (ไม่หักเงิน)': rem['ลากิจ (ไม่หักเงิน)'],
+        'ลากิจ (หักเงิน)': rem['ลากิจ (หักเงิน)'],
+        'ลาป่วย (ไม่มีใบรับรองแพทย์)': rem['ลาป่วย (ไม่มีใบรับรองแพทย์)'],
         'ลาป่วย (มีใบรับรองแพทย์)': 'ตามจริง'
     };
 
     if (d.gender === 'ชาย') {
-        bal['ลาบวช'] = Math.max(0, Number(d.ordinationQuota ?? 15) - usedOrd);
-        bal['ลาช่วยภรรยาคลอดบุตร'] = Math.max(0, Number(d.paternityQuota ?? 15) - usedPat);
+        bal['ลาบวช'] = rem['ลาบวช'];
+        bal['ลาช่วยภรรยาคลอดบุตร'] = rem['ลาช่วยภรรยาคลอดบุตร'];
     } else if (d.gender === 'หญิง') {
-        bal['ลาคลอด'] = Math.max(0, Number(d.maternityQuota ?? 120) - usedMat);
+        bal['ลาคลอด'] = rem['ลาคลอด'];
     }
 
     if (d.canSwapHoliday) {
-        bal['สลับวันหยุด'] = earnedSwap - usedSwap;
+        bal['สลับวันหยุด'] = rem['สลับวันหยุด'];
     }
 
     cont.innerHTML = Object.entries(bal).map(([k, v]) => {
@@ -578,8 +953,9 @@ window.u_renderLeaveHistory = function() {
             <td class="text-muted">${window.formatDate(h.enddate)}</td>
             <td><span class="status-pill status-${h.status}">${h.status}</span></td>
             <td class="text-end text-nowrap">
-                <button onclick="window.u_openLeaveDetail('${h.requestid}')" class="btn btn-sm btn-outline-info rounded-circle me-1"><i class="bi bi-eye"></i></button>
-                ${h.status === 'Pending' ? `<button onclick="window.u_cancelLeaveReq('${h.requestid}')" class="btn btn-sm btn-outline-danger rounded-circle"><i class="bi bi-trash"></i></button>` : ''}
+                <button onclick="window.u_openLeaveDetail('${h.requestid}')" class="btn btn-sm btn-outline-info rounded-circle me-1" title="ดูรายละเอียด"><i class="bi bi-eye"></i></button>
+                <button onclick="window.u_reDownloadLeavePass('${h.requestid}')" class="btn btn-sm btn-outline-success rounded-circle me-1" title="บันทึกรูปใบลา"><i class="bi bi-image"></i></button>
+                ${h.status === 'Pending' ? `<button onclick="window.u_cancelLeaveReq('${h.requestid}')" class="btn btn-sm btn-outline-danger rounded-circle" title="ยกเลิกใบลา"><i class="bi bi-trash"></i></button>` : ''}
             </td>
         </tr>`).join('');
 };
@@ -587,11 +963,14 @@ window.u_renderLeaveHistory = function() {
 window.u_openLeaveDetail = function(id) {
     const item = window.myLeaveHistory.find(x => x.requestid === id);
     if (!item) return;
+    const audit = window.u_getLeaveAuditData(item.startdate, item.enddate, item.leaveunit || 'เต็มวัน', item.leavetype);
     document.getElementById('uhd-id').innerText = item.requestid;
-    document.getElementById('uhd-type').innerText = item.leavetype;
+    document.getElementById('uhd-type').innerText = `${item.leavetype} (${item.leaveunit || 'เต็มวัน'})`;
     document.getElementById('uhd-location').innerText = item.location || '-';
     document.getElementById('uhd-date').innerText = `${window.formatDate(item.startdate)} ถึง ${window.formatDate(item.enddate)}`;
-    document.getElementById('uhd-days').innerText = window.u_calcRawDays(item.startdate, item.enddate, item.leaveunit, item.leavetype) + ' วัน';
+    document.getElementById('uhd-days').innerText = audit.holidaysFound.length
+        ? `${audit.leaveDays} วัน (รวมวันหยุดคั่น ${audit.calendarDays} วัน: ${audit.holidaysFound.join(', ')})`
+        : `${audit.leaveDays} วัน`;
     document.getElementById('uhd-status').innerText = item.status;
     document.getElementById('uhd-reason').innerText = item.reason || '-';
     new bootstrap.Modal(document.getElementById('user-history-detail-modal')).show();
@@ -644,7 +1023,7 @@ window.u_checkAndRenderHolidayCampaign = function(camps, resps, autoPopup = true
     const myResp = resps.find(r => r.campaign_id === active.campaign_id);
     const sWin = new Date(new Date(active.start_date).getTime() - 10 * 86400000).toISOString().slice(0, 10);
     const eWin = new Date(new Date(active.end_date).getTime() + 10 * 86400000).toISOString().slice(0, 10);
-    const hasLeave = window.myLeaveHistory.some(l => ['Approved', 'Pending'].includes(l.status) && l.enddate >= sWin && l.startdate <= eWin);
+    const hasLeave = window.myLeaveHistory.some(l => ['Approved', 'Pending'].includes(l.status) && l.leavetype !== 'แจ้งมาทำงานวันหยุด' && l.enddate >= sWin && l.startdate <= eWin);
     const missingLeave = myResp && ['LEAVE_BEFORE', 'LEAVE_AFTER', 'LEAVE_BOTH'].includes(myResp.choice) && !hasLeave;
 
     window.u_activeCampaign = { ...active, myResp, missingLeave };
@@ -660,7 +1039,7 @@ window.u_checkAndRenderHolidayCampaign = function(camps, resps, autoPopup = true
         goBtn.style.display = 'inline-block';
         goBtn.onclick = () => {
             window.u_selectMobileTab('tab-btn-leave', '<i class="bi bi-calendar2-week-fill me-2 text-warning"></i> ลางาน');
-            setTimeout(() => document.getElementById('u_leaveStartDate')?.focus(), 150);
+            setTimeout(() => document.getElementById('u_leaveStartDate')?.focus(), 250);
         };
     } else {
         banner.style.background = 'rgba(16, 185, 129, 0.12)';
@@ -712,7 +1091,15 @@ window.u_openHolidayCampaignPopup = async function(camp) {
     });
     if (!res.isConfirmed) return;
     const apiRes = await window.callAPI({ action: 'submitHolidayPlanChoice', data: { campaignId: camp.campaign_id, empId: window.currentUserData.id, ...res.value } });
-    if (apiRes.success) { Swal.fire('สำเร็จ', apiRes.message, 'success'); window.loadUserData(); }
+    if (apiRes.success) {
+        if (['LEAVE_BEFORE', 'LEAVE_AFTER', 'LEAVE_BOTH'].includes(res.value.choice)) {
+            await Swal.fire('บันทึกแผนเรียบร้อย', 'กรุณายื่นใบลาจริงที่ฟอร์มด้านล่าง (หากลาคาบเกี่ยวข้ามปีปฏิทิน กรุณาแยกยื่นเป็น 2 ใบตามปีครับ)', 'info');
+            window.u_selectMobileTab('tab-btn-leave', '<i class="bi bi-calendar2-week-fill me-2 text-warning"></i> ลางาน');
+        } else {
+            Swal.fire('สำเร็จ', apiRes.message, 'success');
+        }
+        window.loadUserData();
+    }
 };
 
 window.u_renderUserProfile = function(d) {
@@ -907,7 +1294,6 @@ window.u_renderEvalsList = function() {
         const pct = g.cnt ? Math.min(100, Math.max(0, avgNum * 10)) : 0;
         const meta = getGradeMeta(avgNum);
 
-        // เรียงรายการที่มีคะแนนขึ้นก่อน ตามด้วยไม่ได้ประสานงาน โดยไม่แสดงชื่อผู้ประเมิน
         const sortedItems = [...g.items].sort((a, b) => {
             const aNA = a.status === 'ไม่ได้ประสานงาน' ? 1 : 0;
             const bNA = b.status === 'ไม่ได้ประสานงาน' ? 1 : 0;
@@ -1152,9 +1538,11 @@ window.u_selectMobileTab = function(targetId, title) {
     const tEl = document.getElementById('mobileTabTitle');
     if (tEl && title) tEl.innerHTML = title;
 
+    let targetPane = null;
     const btn = document.getElementById(targetId);
     if (btn) {
         const targetSel = btn.getAttribute('data-bs-target');
+        if (targetSel) targetPane = document.querySelector(targetSel);
         document.querySelectorAll('#userTabsContent > .tab-pane').forEach(pane => {
             if ('#' + pane.id !== targetSel) pane.classList.remove('show', 'active');
         });
@@ -1162,7 +1550,25 @@ window.u_selectMobileTab = function(targetId, title) {
             if (b !== btn) b.classList.remove('active');
         });
         (bootstrap.Tab.getInstance(btn) || new bootstrap.Tab(btn)).show();
+    } else if (targetId === 'tab-btn-leave') {
+        targetPane = document.getElementById('tab-content-leave');
+        if (targetPane) {
+            document.querySelectorAll('#userTabsContent > .tab-pane').forEach(p => p.classList.remove('show', 'active'));
+            document.querySelectorAll('#userTabs .nav-link').forEach(b => b.classList.remove('active'));
+            targetPane.classList.add('show', 'active');
+        }
     }
 
     if (targetId === 'tab-btn-contacts') window.u_loadContacts();
+
+    setTimeout(() => {
+        const mobileDropdown = document.getElementById('mobileTabBtn');
+        const isMobileView = mobileDropdown && mobileDropdown.offsetParent !== null;
+        const scrollAnchor = isMobileView ? mobileDropdown : (targetPane || document.getElementById('userTabsContent'));
+
+        if (scrollAnchor && (isMobileView || targetId === 'tab-btn-leave')) {
+            const y = scrollAnchor.getBoundingClientRect().top + window.scrollY - 16;
+            window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+        }
+    }, 120);
 };

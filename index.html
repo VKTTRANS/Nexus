@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <base target="_top">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+    <meta name="theme-color" content="#000000">
+    <meta name="apple-mobile-web-app-title" content="VKT Nexus">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>VKT Nexus — ระบบจัดการพนักงานและการลา</title>
+    <link rel="icon" type="image/png" href="https://drive.google.com/uc?export=view&id=1_jSdNmS0pr8HoFuAINPBGqjrNq8xcwCG">
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/themes/dark.css">
+    <link rel="stylesheet" href="app.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/th.js"></script>
+</head>
+<body>
+
+    <div id="globalLoader">
+        <div class="spinner-border text-success" style="width: 3rem; height: 3rem;"></div>
+        <h5 class="text-light mt-3 fw-bold">กำลังโหลดระบบ VKT Nexus...</h5>
+    </div>
+
+    <div id="view-login" class="view-section active">
+        <div class="d-flex justify-content-center align-items-center vh-100 position-relative overflow-hidden">
+            <div class="bg-grid"></div>
+            <div class="glass-shape shape-square shape-1"></div>
+            <div class="glass-shape shape-circle shape-2"></div>
+            <div class="glass-shape shape-square shape-3"></div>
+            <div class="glass-shape shape-circle shape-4"></div>
+            <div class="glass-shape shape-square shape-5"></div>
+            <div class="glass-shape shape-circle shape-6"></div>
+            <div class="blob blob-1"></div>
+            <div class="blob blob-2"></div>
+            <div class="blob blob-3"></div>
+            <div class="card p-4 p-md-5 border-0 shadow-lg text-center position-relative login-card-animated" style="width: 390px; max-width: 92vw; background: rgba(20, 20, 20, 0.85); backdrop-filter: blur(25px); border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 24px; z-index: 10;">
+                <div class="mb-4">
+                    <div class="d-inline-flex align-items-center justify-content-center mb-3 rounded-circle position-relative icon-glow-animated" style="width: 82px; height: 82px; background: rgba(0, 0, 0, 0.6); border: 1px solid rgba(0,230,118,0.3);">
+                        <i class="bi bi-shield-lock-fill text-success" style="font-size: 2.4rem;"></i>
+                    </div>
+                    <h3 class="fw-bold text-white mb-1" style="letter-spacing: 1.5px;">VKT NEXUS</h3>
+                    <p class="text-secondary small mb-0">ระบบจัดการฐานข้อมูลพนักงานและลางาน</p>
+                </div>
+                <form onsubmit="window.performLogin(event)">
+                    <div class="form-floating mb-3">
+                        <input type="text" class="form-control login-input" id="loginUser" placeholder="Username" required>
+                        <label for="loginUser"><i class="bi bi-person me-2"></i>ชื่อผู้ใช้งาน</label>
+                    </div>
+                    <div class="form-floating mb-4">
+                        <input type="password" class="form-control login-input" id="loginPass" placeholder="Password" required>
+                        <label for="loginPass"><i class="bi bi-key me-2"></i>รหัสผ่าน</label>
+                    </div>
+                    <button type="submit" class="btn btn-login-animated w-100 py-3 rounded-pill fw-bold shadow-sm text-dark" style="font-size: 1.05rem;">
+                        เข้าสู่ระบบ <i class="bi bi-arrow-right-short ms-1 fs-5 align-middle"></i>
+                    </button>
+                    <div class="mt-3">
+                        <a href="#" onclick="window.openRecoverModal(event)" class="text-success small text-decoration-none fw-bold">
+                            <i class="bi bi-search me-1"></i> ลืมรหัสผ่าน / ตรวจสอบบัญชีเข้าใช้งาน?
+                        </a>
+                    </div>
+                </form>
+                <div class="mt-4 text-muted small opacity-50 font-monospace">© 2026 VKT Transport System</div>
+            </div>
+        </div>
+
+        <div class="modal fade" id="recoverModal" tabindex="-1">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content" style="background: rgba(20,20,20,0.98); border: 1px solid rgba(0, 230, 118, 0.4);">
+                    <div class="modal-header border-bottom border-success border-opacity-25 pb-3">
+                        <h5 class="modal-title fw-bold text-success"><i class="bi bi-person-vcard me-2"></i>ตรวจสอบรหัสเข้าใช้งาน</h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body p-4 text-start">
+                        <form id="recoverForm" onsubmit="window.submitRecoverAccount(event)">
+                            <div class="mb-3">
+                                <label class="small text-muted mb-2 fw-bold">1. เลขบัตรประจำตัวประชาชน (13 หลัก)</label>
+                                <input type="text" class="form-control bg-dark text-light border-success shadow-none font-monospace" id="recoverIdCard" placeholder="x-xxxx-xxxxx-xx-x" maxlength="17" required>
+                            </div>
+                            <div class="mb-3">
+                                <label class="small text-muted mb-2 fw-bold">2. เบอร์โทรศัพท์ที่ลงทะเบียนไว้</label>
+                                <input type="text" class="form-control bg-dark text-light border-success shadow-none font-monospace" id="recoverPhone" placeholder="08xxxxxxxx" maxlength="12" required>
+                            </div>
+                            <div id="recoverResult" class="d-none mt-4 p-3 rounded" style="background: rgba(0, 230, 118, 0.1); border: 1px dashed rgba(0, 230, 118, 0.5);">
+                                <h6 class="text-success fw-bold mb-3"><i class="bi bi-check-circle-fill me-2"></i>ยืนยันตัวตนสำเร็จ:</h6>
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <span class="text-muted small">Username:</span>
+                                    <span class="text-white font-monospace fw-bold fs-6" id="resUsername"></span>
+                                </div>
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <span class="text-muted small">Password:</span>
+                                    <span class="text-white font-monospace fw-bold fs-6" id="resPassword"></span>
+                                </div>
+                                <button type="button" class="btn btn-success btn-sm w-100 rounded-pill mt-3 fw-bold" onclick="window.useRecoveredAccount()">นำไปเข้าสู่ระบบทันที</button>
+                            </div>
+                            <div class="mt-4 text-end" id="recoverActionBtns">
+                                <button type="button" class="btn btn-secondary rounded-pill px-4 me-2" data-bs-dismiss="modal">ยกเลิก</button>
+                                <button type="submit" class="btn btn-success rounded-pill px-4 fw-bold" id="btnCheckRecover">ตรวจสอบข้อมูล</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="empModal" tabindex="-1" data-bs-backdrop="static">
+        <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header py-3 border-secondary border-opacity-25">
+                    <h5 class="modal-title fw-bold fs-5 text-success" id="modalTitle">
+                        <i class="bi bi-person-vcard me-2"></i>จัดการข้อมูลพนักงาน
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <form id="empForm" onsubmit="window.submitEmpForm(event)">
+                        <input type="hidden" id="formMode">
+                        <ul class="nav nav-pills nav-fill gap-2 mb-4" id="myTab" role="tablist">
+                            <li class="nav-item">
+                                <button type="button" class="nav-link active rounded-pill small" data-bs-toggle="tab" data-bs-target="#tabInfo">1. ข้อมูลทั่วไป</button>
+                            </li>
+                            <li class="nav-item">
+                                <button type="button" class="nav-link rounded-pill small" data-bs-toggle="tab" data-bs-target="#tabDocs">2. เอกสารแนบ</button>
+                            </li>
+                        </ul>
+                        <div class="tab-content">
+                            <div class="tab-pane fade show active" id="tabInfo">
+                                <div id="viewModeSection" style="display:none;">
+                                    <div class="row g-3">
+                                        <div class="col-12">
+                                            <div class="card border-0 position-relative overflow-hidden bg-black bg-opacity-25">
+                                                <div style="position:absolute; top:0; left:0; width:5px; height:100%; background:var(--accent-color);"></div>
+                                                <div class="card-body d-flex justify-content-between align-items-center flex-wrap gap-3 ps-4">
+                                                    <div>
+                                                        <h3 class="fw-bold text-white mb-0" id="view_fullname">...</h3>
+                                                        <div class="text-muted small mt-2 d-flex align-items-center gap-2">
+                                                            <span id="view_nickname_badge" class="badge bg-dark border border-secondary text-light fw-normal">-</span>
+                                                            <span class="text-secondary">|</span>
+                                                            <span id="view_empId" class="font-monospace fw-bold text-success fs-5">-</span>
+                                                        </div>
+                                                    </div>
+                                                    <div><span id="view_status_badge" class="badge rounded-pill fs-6 px-3 py-2">-</span></div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="col-lg-4">
+                                            <div class="card h-100 border-secondary border-opacity-25 bg-transparent">
+                                                <div class="card-header text-success border-secondary border-opacity-25"><i class="bi bi-person-lines-fill me-2"></i>ข้อมูลส่วนตัว</div>
+                                                <div class="card-body small">
+                                                    <div class="d-flex justify-content-between py-1 border-bottom border-secondary border-opacity-25"><span class="text-muted">วันเกิด:</span><span class="fw-bold text-light" id="view_birthDate">-</span></div>
+                                                    <div class="d-flex justify-content-between py-1 border-bottom border-secondary border-opacity-25"><span class="text-muted">อายุ:</span><span class="fw-bold text-light" id="view_age">-</span></div>
+                                                    <div class="d-flex justify-content-between py-1 border-bottom border-secondary border-opacity-25"><span class="text-muted">เพศ:</span><span class="fw-bold text-light" id="view_gender">-</span></div>
+                                                    <div class="d-flex justify-content-between py-1 border-bottom border-secondary border-opacity-25"><span class="text-muted">เบอร์โทร:</span><span class="fw-bold text-light" id="view_phone">-</span></div>
+                                                    <div class="mt-3">
+                                                        <div class="mb-1"><small class="text-muted">Username:</small> <span class="badge bg-dark border border-secondary font-monospace" id="view_username">-</span></div>
+                                                        <div class="mb-1"><small class="text-muted">Password:</small> <span class="badge bg-dark border border-secondary font-monospace" id="view_password">-</span></div>
+                                                        <div><small class="text-muted">Role:</small> <span class="fw-bold text-success" id="view_role">-</span></div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="col-lg-4">
+                                            <div class="card h-100 border-secondary border-opacity-25 bg-transparent">
+                                                <div class="card-header text-info border-secondary border-opacity-25"><i class="bi bi-briefcase-fill me-2"></i>การทำงาน & รถประจำตำแหน่ง</div>
+                                                <div class="card-body small">
+                                                    <div class="mb-2"><small class="text-muted d-block">วันเริ่มงาน:</small><span class="fw-bold text-light fs-6" id="view_startDate">-</span><div class="text-success" id="view_tenure">-</div></div>
+                                                    <div class="mb-2"><small class="text-muted d-block">กลุ่มงาน / ประเภท:</small><span class="fw-bold text-warning" id="view_empGroup">-</span></div>
+                                                    <div class="mb-2"><small class="text-muted d-block">ทะเบียนรถ / ประเภทรถ:</small><span class="fw-bold text-light" id="view_truckInfo">-</span></div>
+                                                    <div class="mb-2"><small class="text-muted d-block">สิทธิ์ประกันสังคม:</small><span class="fw-bold text-info" id="view_ssoType">-</span></div>
+                                                    <div class="mb-2"><small class="text-muted d-block">โรงพยาบาล:</small><span class="text-light" id="view_ssoHosp">-</span></div>
+                                                    <div class="p-2 bg-danger bg-opacity-10 rounded border border-danger mt-2" id="view_resign_section" style="display:none;">
+                                                        <small class="text-danger fw-bold d-block">ข้อมูลการลาออก:</small>
+                                                        <div>วันที่: <span id="view_resignDate">-</span></div>
+                                                        <div>เหตุผล: <span id="view_resignReason">-</span></div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="col-lg-4">
+                                            <div class="card mb-3 border-secondary border-opacity-25 bg-transparent">
+                                                <div class="card-header text-warning border-secondary border-opacity-25"><i class="bi bi-card-heading me-2"></i>ข้อมูลเอกสาร</div>
+                                                <div class="card-body small">
+                                                    <div class="mb-2"><span class="text-muted d-block">บัตรประชาชน:</span><span class="fw-bold text-light" id="view_idCardNum">-</span><div class="text-danger" id="view_idExp"></div></div>
+                                                    <hr class="my-2 border-secondary opacity-25">
+                                                    <div><span class="text-muted d-block">ใบขับขี่:</span><span class="fw-bold text-light" id="view_licType">-</span><div class="font-monospace" id="view_licNum"></div><div class="text-danger" id="view_licExp"></div></div>
+                                                </div>
+                                            </div>
+                                            <div class="card border-secondary border-opacity-25 bg-transparent">
+                                                <div class="card-header text-white border-secondary border-opacity-25"><i class="bi bi-diagram-3-fill me-2"></i>ตำแหน่งงาน</div>
+                                                <div class="card-body"><div id="view_positions_badges" class="d-flex flex-wrap gap-2"></div></div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div id="editModeSection" style="display:none;">
+                                    <div class="card border-secondary border-opacity-25 bg-transparent">
+                                        <div class="card-body">
+                                            <div class="row g-3">
+                                                <div class="col-md-3">
+                                                    <label class="form-label small text-muted mb-0">รหัสพนักงาน *</label>
+                                                    <div class="input-group input-group-sm">
+                                                        <input type="text" class="form-control fw-bold" id="empId" required>
+                                                        <button type="button" class="btn btn-outline-secondary" id="btnGenId" onclick="window.genId()"><i class="bi bi-arrow-clockwise"></i></button>
+                                                    </div>
+                                                </div>
+                                                <div class="col-md-3">
+                                                    <label class="form-label small text-muted mb-0">Role</label>
+                                                    <select class="form-select form-select-sm" id="role">
+                                                        <option value="User">User</option>
+                                                        <option value="Admin">Admin</option>
+                                                        <option value="Viewer">Viewer</option>
+                                                    </select>
+                                                </div>
+                                                <div class="col-md-3">
+                                                    <label class="form-label small text-muted mb-0">Username *</label>
+                                                    <input type="text" class="form-control form-control-sm" id="username" required>
+                                                </div>
+                                                <div class="col-md-3">
+                                                    <label class="form-label small text-muted mb-0">Password *</label>
+                                                    <input type="text" class="form-control form-control-sm" id="password" required>
+                                                </div>
+
+                                                <div class="col-md-3">
+                                                    <label class="form-label small text-danger fw-bold mb-0">สถานะ</label>
+                                                    <select class="form-select form-select-sm border-danger" id="empStatus" onchange="window.toggleResignDate()">
+                                                        <option value="Active">Active (ปกติ)</option>
+                                                        <option value="Suspended">Suspended (พักงาน)</option>
+                                                        <option value="Resigned">Resigned (ลาออก)</option>
+                                                    </select>
+                                                </div>
+                                                <div class="col-md-3">
+                                                    <label class="form-label small text-danger fw-bold mb-0">วันที่ลาออก</label>
+                                                    <input type="date" class="form-control form-control-sm border-danger" id="resignDate" disabled>
+                                                </div>
+                                                <div class="col-md-6" id="divResignReason" style="display:none;">
+                                                    <label class="form-label small text-danger fw-bold mb-0">เหตุผลที่ลาออก</label>
+                                                    <input type="text" class="form-control form-control-sm border-danger" id="resignReason" placeholder="ระบุสาเหตุ...">
+                                                </div>
+
+                                                <div class="col-md-2">
+                                                    <label class="form-label small text-muted mb-0">คำนำหน้า</label>
+                                                    <select class="form-select form-select-sm" id="prefix">
+                                                        <option value="">-ระบุ-</option>
+                                                        <option value="นาย">นาย</option>
+                                                        <option value="นาง">นาง</option>
+                                                        <option value="นางสาว">นางสาว</option>
+                                                    </select>
+                                                </div>
+                                                <div class="col-md-4">
+                                                    <label class="form-label small text-muted mb-0">ชื่อ-นามสกุล *</label>
+                                                    <input type="text" class="form-control form-control-sm fw-bold" id="fullname" required>
+                                                </div>
+                                                <div class="col-md-3">
+                                                    <label class="form-label small text-success fw-bold mb-0">ชื่อเล่น</label>
+                                                    <input type="text" class="form-control form-control-sm" id="nickname">
+                                                </div>
+                                                <div class="col-md-3">
+                                                    <label class="form-label small text-muted mb-0">เพศ</label>
+                                                    <select class="form-select form-select-sm" id="gender">
+                                                        <option value="">- ระบุ -</option>
+                                                        <option value="ชาย">ชาย</option>
+                                                        <option value="หญิง">หญิง</option>
+                                                    </select>
+                                                </div>
+
+                                                <div class="col-md-3">
+                                                    <label class="form-label small text-muted mb-0">วันเดือนปีเกิด</label>
+                                                    <input type="date" class="form-control form-control-sm" id="birthDate">
+                                                </div>
+                                                <div class="col-md-3">
+                                                    <label class="form-label small text-muted mb-0">วันเริ่มงาน *</label>
+                                                    <input type="date" class="form-control form-control-sm" id="startDate" required>
+                                                </div>
+                                                <div class="col-md-3">
+                                                    <label class="form-label small text-success fw-bold mb-0">เบอร์โทรศัพท์</label>
+                                                    <input type="text" class="form-control form-control-sm" id="phone">
+                                                </div>
+                                                <div class="col-md-3">
+                                                    <label class="form-label small text-muted mb-0">ใบรับรองแพทย์</label>
+                                                    <input type="text" class="form-control form-control-sm" id="medicalCert" placeholder="เช่น มี / วันที่ตรวจ">
+                                                </div>
+
+                                                <div class="col-md-3">
+                                                    <label class="form-label small text-warning fw-bold mb-0">กลุ่มงาน</label>
+                                                    <select class="form-select form-select-sm" id="empGroup">
+                                                        <option value="">- เลือกกลุ่ม -</option>
+                                                        <option value="พขร.">พขร.</option>
+                                                        <option value="เด็กรถ,โฟร์คลิฟ">เด็กรถ,โฟร์คลิฟ</option>
+                                                        <option value="ออฟฟิศ">ออฟฟิศ</option>
+                                                    </select>
+                                                </div>
+                                                <div class="col-md-3">
+                                                    <label class="form-label small text-warning fw-bold mb-0">ประเภทสังกัด</label>
+                                                    <select class="form-select form-select-sm" id="employmentType">
+                                                        <option value="">- เลือกสังกัด -</option>
+                                                        <option value="VKT">VKT</option>
+                                                        <option value="รถร่วม">รถร่วม</option>
+                                                        <option value="VKT/รถร่วม">VKT/รถร่วม</option>
+                                                    </select>
+                                                </div>
+                                                <div class="col-md-3">
+                                                    <label class="form-label small text-warning fw-bold mb-0">ทะเบียนรถ</label>
+                                                    <input type="text" class="form-control form-control-sm" id="truckPlate" placeholder="เช่น 70-9125">
+                                                </div>
+                                                <div class="col-md-3">
+                                                    <label class="form-label small text-warning fw-bold mb-0">ประเภทรถ</label>
+                                                    <input type="text" class="form-control form-control-sm" id="truckType" placeholder="เช่น พขร. 10 ล้อ">
+                                                </div>
+
+                                                <div class="col-md-4">
+                                                    <label class="form-label small text-info fw-bold mb-0">สิทธิ์ประกันสังคม</label>
+                                                    <select class="form-select form-select-sm text-info" id="ssoType">
+                                                        <option value="">- เลือก -</option>
+                                                        <option value="มาตรา 33">มาตรา 33</option>
+                                                        <option value="มาตรา 39">มาตรา 39</option>
+                                                        <option value="มาตรา 40">มาตรา 40</option>
+                                                        <option value="ไม่เข้าประกันสังคม">ไม่เข้าประกันสังคม</option>
+                                                    </select>
+                                                </div>
+                                                <div class="col-md-4">
+                                                    <label class="form-label small text-info fw-bold mb-0">โรงพยาบาลประกันสังคม</label>
+                                                    <select class="form-select form-select-sm" id="ssoHosp"><option value="">- เลือกโรงพยาบาล -</option></select>
+                                                </div>
+                                                <div class="col-md-4">
+                                                    <label class="form-label small text-muted mb-0">ที่อยู่ปัจจุบัน</label>
+                                                    <input type="text" class="form-control form-control-sm" id="address">
+                                                </div>
+
+                                                <div class="col-12 mt-2">
+                                                    <div class="border border-secondary border-opacity-25 rounded p-3 bg-black bg-opacity-25">
+                                                        <label class="form-label text-warning mb-2 fw-bold d-block small"><i class="bi bi-calendar-range me-2"></i>โควต้าวันลางาน</label>
+                                                        <div class="row g-2">
+                                                            <div class="col-md-3">
+                                                                <label class="small text-muted mb-0">ลาพักร้อน (วัน)</label>
+                                                                <input type="number" class="form-control form-control-sm" id="vacationQuota" min="0">
+                                                            </div>
+                                                            <div class="col-md-3">
+                                                                <label class="small text-muted mb-0">ลากิจหักเงิน (วัน)</label>
+                                                                <input type="number" class="form-control form-control-sm" id="personalLeaveDeductQuota" min="0">
+                                                            </div>
+                                                            <div class="col-md-3">
+                                                                <div class="form-check mt-4">
+                                                                    <input class="form-check-input border-warning" type="checkbox" id="canSwapHoliday">
+                                                                    <label class="form-check-label small" for="canSwapHoliday">ให้สิทธิ์สลับวันหยุด</label>
+                                                                </div>
+                                                            </div>
+                                                            <div class="col-md-3">
+                                                                <div class="form-check mt-4">
+                                                                    <input class="form-check-input border-warning" type="checkbox" id="isAltSat">
+                                                                    <label class="form-check-label small" for="isAltSat">ทำงานเสาร์เว้นเสาร์</label>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+
+                                                <div class="col-md-6">
+                                                    <div class="border border-secondary border-opacity-25 rounded p-3 bg-black bg-opacity-25">
+                                                        <label class="form-label text-white mb-2 fw-bold d-block small"><i class="bi bi-person-vcard me-2 text-info"></i>บัตรประชาชน</label>
+                                                        <div class="row g-2">
+                                                            <div class="col-7"><input type="text" class="form-control form-control-sm" id="idCardNum" placeholder="เลขบัตร 13 หลัก"></div>
+                                                            <div class="col-5"><input type="date" class="form-control form-control-sm" id="idExp" title="วันหมดอายุบัตร"></div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <div class="col-md-6">
+                                                    <div class="border border-secondary border-opacity-25 rounded p-3 bg-black bg-opacity-25">
+                                                        <label class="form-label text-white mb-2 fw-bold d-block small"><i class="bi bi-car-front me-2 text-info"></i>ใบขับขี่</label>
+                                                        <div class="row g-2">
+                                                            <div class="col-4"><select class="form-select form-select-sm" id="licType"><option value="">- ประเภท -</option></select></div>
+                                                            <div class="col-4"><input type="text" class="form-control form-control-sm" id="licNum" placeholder="เลขที่"></div>
+                                                            <div class="col-4"><input type="date" class="form-control form-control-sm" id="licExp" title="วันหมดอายุ"></div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+
+                                                <div class="col-12">
+                                                    <label class="form-label text-white mb-2 fw-bold d-block small"><i class="bi bi-diagram-3-fill me-2 text-info"></i>ตำแหน่ง (เลือกได้หลายข้อ)</label>
+                                                    <div id="positionCheckboxList" class="checkbox-list small"><small class="text-muted">กำลังโหลด...</small></div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="tab-pane fade" id="tabDocs">
+                                <div class="card border-secondary border-opacity-25 bg-transparent">
+                                    <div class="card-body">
+                                        <div class="alert alert-dark border border-secondary small text-info p-2 mb-3 bg-black bg-opacity-50">
+                                            <i class="bi bi-info-circle-fill me-2"></i>ระบบจะย่อขนาดรูปภาพอัตโนมัติก่อนอัปโหลดขึ้น Supabase Storage
+                                        </div>
+                                        <div class="row g-3">
+                                            <div class="col-md-3"><label class="small fw-bold mb-0">รูปถ่ายหน้าตรง</label><input type="file" class="form-control form-control-sm" id="filePhoto" accept="image/*"></div>
+                                            <div class="col-md-3"><label class="small fw-bold mb-0">สำเนาบัตรประชาชน</label><input type="file" class="form-control form-control-sm" id="fileIdCard"></div>
+                                            <div class="col-md-3"><label class="small fw-bold mb-0 text-info">หนังสือเดินทาง</label><input type="file" class="form-control form-control-sm" id="filePassport"></div>
+                                            <div class="col-md-3"><label class="small fw-bold mb-0">สำเนาทะเบียนบ้าน</label><input type="file" class="form-control form-control-sm" id="fileHouse"></div>
+                                            <div class="col-md-3"><label class="small fw-bold mb-0">ใบอนุญาตขับขี่</label><input type="file" class="form-control form-control-sm" id="fileDrive"></div>
+                                            <div class="col-md-3"><label class="small fw-bold mb-0 text-info">ประวัติอาชญากรรม</label><input type="file" class="form-control form-control-sm" id="fileCriminal"></div>
+                                            <div class="col-md-3"><label class="small fw-bold mb-0 text-info">ใบตรวจสุขภาพ</label><input type="file" class="form-control form-control-sm" id="fileHealth"></div>
+                                            <div class="col-md-3"><label class="small mb-0 text-muted">วุฒิการศึกษา</label><input type="file" class="form-control form-control-sm" id="fileEdu"></div>
+                                            <div class="col-md-3"><label class="small mb-0 text-muted">เอกสารอื่นๆ 1</label><input type="file" class="form-control form-control-sm" id="fileOther1"></div>
+                                            <div class="col-md-3"><label class="small mb-0 text-muted">เอกสารอื่นๆ 2</label><input type="file" class="form-control form-control-sm" id="fileOther2"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="modal-footer border-secondary border-opacity-25 pb-0 pe-0 mt-3 pt-3">
+                            <button type="button" class="btn btn-secondary btn-sm px-4 rounded-pill" data-bs-dismiss="modal">ปิด</button>
+                            <button type="submit" class="btn btn-success btn-sm px-4 shadow-sm rounded-pill" id="btnSaveModal">บันทึกข้อมูล</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="accidentModal" tabindex="-1" data-bs-backdrop="static">
+        <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+            <div class="modal-content logistics-modal" style="border-color: #ffc107;">
+                <div class="modal-header logistics-modal-header py-3 border-bottom border-warning">
+                    <h5 class="modal-title fw-bold text-warning fs-5"><i class="bi bi-cone-striped me-2"></i>รายงานอุบัติเหตุ</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4 bg-black bg-opacity-50 text-start">
+                    <form id="accidentForm" onsubmit="window.submitAccident(event)">
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-6">
+                                <label class="small text-muted mb-1 fw-bold">วันที่เกิดเหตุ *</label>
+                                <input type="date" class="form-control bg-dark text-light border-secondary" id="accDate" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="small text-muted mb-1 fw-bold">เวลาเกิดเหตุ *</label>
+                                <select class="form-select bg-dark text-light border-secondary" id="accTime" required>
+                                    <option value="">- เลือกเวลาโดยประมาณ -</option>
+                                </select>
+                            </div>
+                            <div class="col-12">
+                                <label class="small text-muted mb-1 fw-bold">สถานที่เกิดเหตุ *</label>
+                                <input type="text" class="form-control bg-dark text-light border-secondary" id="accLocation" placeholder="ระบุสถานที่" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="small text-muted mb-1 fw-bold">ประเภทรถ *</label>
+                                <select class="form-select bg-dark text-light border-secondary" id="accVehicleType" required>
+                                    <option value="">- เลือก -</option>
+                                    <option value="รถ 4 ล้อ">รถ 4 ล้อ</option>
+                                    <option value="รถ 6 ล้อ">รถ 6 ล้อ</option>
+                                    <option value="รถ 6 ล้อพ่วง">รถ 6 ล้อพ่วง</option>
+                                    <option value="รถ 10 ล้อ">รถ 10 ล้อ</option>
+                                    <option value="รถ 10 ล้อพ่วง">รถ 10 ล้อพ่วง</option>
+                                    <option value="รถ 12 ล้อพ่วง">รถ 12 ล้อพ่วง</option>
+                                    <option value="รถ เทรลเลอร์">รถ เทรลเลอร์</option>
+                                    <option value="รถบัส">รถบัส</option>
+                                    <option value="รถโฟร์คลิฟ">รถโฟร์คลิฟ</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="small text-muted mb-1 fw-bold">ทะเบียนรถ (หัว) *</label>
+                                <input type="text" class="form-control bg-dark text-light border-secondary" id="accTruckPlate" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="small text-muted mb-1 fw-bold">ทะเบียนหาง</label>
+                                <input type="text" class="form-control bg-dark text-light border-secondary" id="accTrailerPlate">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="small text-muted mb-1 fw-bold">สาเหตุ *</label>
+                                <select class="form-select bg-dark text-light border-secondary mb-2" id="accCause" onchange="window.toggleAccOther('accCause', 'divCauseOther')" required>
+                                    <option value="">- เลือก -</option>
+                                    <option value="เมาสุรา">เมาสุรา</option>
+                                    <option value="ขับเร็วเกินกว่ากำหนด">ขับเร็วเกินกว่ากำหนด</option>
+                                    <option value="ตัดหน้ากระชั้นชิด">ตัดหน้ากระชั้นชิด</option>
+                                    <option value="ทัศนวิสัยไม่ดี">ทัศนวิสัยไม่ดี</option>
+                                    <option value="หลับใน">หลับใน</option>
+                                    <option value="ฝ่าฝืนสัญญาณไฟจราจร">ฝ่าฝืนสัญญาณไฟจราจร</option>
+                                    <option value="แซงรถในที่คับขัน">แซงรถในที่คับขัน</option>
+                                    <option value="โทรศัพท์ขณะขับขี่">โทรศัพท์ขณะขับขี่</option>
+                                    <option value="น้ำหนักเกิน">น้ำหนักเกิน</option>
+                                    <option value="มีสิ่งกีดขวางที่ไม่คาดคิดบนถนน">มีสิ่งกีดขวางที่ไม่คาดคิดบนถนน</option>
+                                    <option value="ยางรั่ว/ยางแตก/ยางเบียด">ยางรั่ว/ยางแตก/ยางเบียด</option>
+                                    <option value="อื่นๆ ระบุ">อื่นๆ ระบุ</option>
+                                </select>
+                                <div id="divCauseOther" style="display:none;">
+                                    <input type="text" class="form-control bg-dark text-light border-warning" id="accCauseOther" placeholder="ระบุสาเหตุอื่นๆ...">
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="small text-muted mb-1 fw-bold">เหตุเกิดจาก *</label>
+                                <select class="form-select bg-dark text-light border-secondary mb-2" id="accCausedBy" onchange="window.toggleAccOther('accCausedBy', 'divCausedByOther')" required>
+                                    <option value="">- เลือก -</option>
+                                    <option value="เกิดจากบุคคล">เกิดจากบุคคล</option>
+                                    <option value="เกิดจากรถ">เกิดจากรถ</option>
+                                    <option value="เกิดจากทางและเครื่องหมายจราจร">เกิดจากทางและเครื่องหมายจราจร</option>
+                                    <option value="เกิดจากธรรมชาติ">เกิดจากธรรมชาติ</option>
+                                    <option value="อื่นๆ ระบุ">อื่นๆ ระบุ</option>
+                                </select>
+                                <div id="divCausedByOther" style="display:none;">
+                                    <input type="text" class="form-control bg-dark text-light border-warning" id="accCausedByOther" placeholder="ระบุเหตุเกิดจาก...">
+                                </div>
+                            </div>
+                            <div class="col-12">
+                                <label class="small text-muted mb-1 fw-bold">ความเสียหาย *</label>
+                                <input type="text" class="form-control bg-dark text-light border-secondary" id="accDamage" required>
+                            </div>
+                            <div class="col-12">
+                                <label class="small text-muted mb-1 fw-bold">รายละเอียดเหตุการณ์ *</label>
+                                <textarea class="form-control bg-dark text-light border-secondary" id="accDetail" rows="3" required></textarea>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="small text-muted mb-1 fw-bold">รูปถ่ายหน้างาน 1</label>
+                                <input type="file" class="form-control bg-dark text-light border-secondary" id="accPhoto1" accept="image/*" capture="environment">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="small text-muted mb-1 fw-bold">รูปถ่ายหน้างาน 2</label>
+                                <input type="file" class="form-control bg-dark text-light border-secondary" id="accPhoto2" accept="image/*" capture="environment">
+                            </div>
+                        </div>
+                        <div class="mt-4 text-end border-top border-secondary border-opacity-25 pt-3">
+                            <button type="button" class="btn btn-secondary rounded-pill px-4 me-2" data-bs-dismiss="modal">ยกเลิก</button>
+                            <button type="submit" class="btn btn-danger rounded-pill px-5 fw-bold" id="btnSubmitAccident">ส่งรายงานอุบัติเหตุ</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="certRequestModal" tabindex="-1" data-bs-backdrop="static" style="z-index: 1060;">
+        <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+            <div class="modal-content logistics-modal" style="border-color: #00E676;">
+                <div class="modal-header logistics-modal-header py-3 border-bottom border-success">
+                    <h5 class="modal-title fw-bold text-success fs-5"><i class="bi bi-file-earmark-check-fill me-2"></i>ขอหนังสือรับรองการทำงาน</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4 bg-black bg-opacity-50 text-start">
+                    <form id="certRequestForm" onsubmit="window.u_submitCertRequest(event)">
+                        <div class="p-3 mb-4 rounded" style="background: rgba(0, 230, 118, 0.04); border: 1px solid rgba(0, 230, 118, 0.2);">
+                            <div class="fw-bold text-success mb-3 pb-2 border-bottom border-secondary border-opacity-25 small">สร้างคำขอใหม่ (เอกสารมีอายุ 30 วัน นับจากวันอนุมัติ)</div>
+                            <div class="row g-3">
+                                <div class="col-md-6"><label class="small text-muted mb-1">ชื่อ-นามสกุล</label><input type="text" class="form-control form-control-sm" id="u_cert_fullname" readonly></div>
+                                <div class="col-md-6"><label class="small text-muted mb-1">ตำแหน่งปัจจุบัน</label><input type="text" class="form-control form-control-sm" id="u_cert_position" readonly></div>
+                                <div class="col-12">
+                                    <label class="small text-muted mb-1">วัตถุประสงค์ในการนำไปใช้ *</label>
+                                    <select class="form-select form-select-sm mb-2" id="u_cert_purpose_select" onchange="window.u_toggleCertPurposeOther()" required>
+                                        <option value="">-- เลือกวัตถุประสงค์ --</option>
+                                        <option value="ทำธุรกรรมทางการเงิน / สินเชื่อธนาคาร">ทำธุรกรรมทางการเงิน / สินเชื่อธนาคาร</option>
+                                        <option value="เช่าซื้อรถยนต์ / รถจักรยานยนต์">เช่าซื้อรถยนต์ / รถจักรยานยนต์</option>
+                                        <option value="สมัครบัตรเครดิต / บัตรกดเงินสด">สมัครบัตรเครดิต / บัตรกดเงินสด</option>
+                                        <option value="ค้ำประกันบุคคล / เช่าที่พักอาศัย">ค้ำประกันบุคคล / เช่าที่พักอาศัย</option>
+                                        <option value="ยื่นติดต่อราชการ / ประกันสังคม">ยื่นติดต่อราชการ / ประกันสังคม</option>
+                                        <option value="อื่นๆ">อื่นๆ (ระบุเอง)</option>
+                                    </select>
+                                    <input type="text" class="form-control form-control-sm border-warning d-none" id="u_cert_purpose_other" placeholder="โปรดระบุวัตถุประสงค์...">
+                                </div>
+                            </div>
+                            <div class="text-end mt-3">
+                                <button type="submit" class="btn btn-success btn-sm rounded-pill px-4 fw-bold text-dark" id="btnUserSubmitCert">ส่งคำขออนุมัติ</button>
+                            </div>
+                        </div>
+                    </form>
+                    <div class="d-flex justify-content-between align-items-center mb-2 pb-2 border-bottom border-secondary border-opacity-50">
+                        <h6 class="fw-bold text-white mb-0 small">ประวัติการขอหนังสือรับรองของคุณ</h6>
+                        <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill py-0 px-2 text-light" onclick="window.u_loadMyCertRequests()">รีเฟรช</button>
+                    </div>
+                    <div id="u_certHistoryList"></div>
+                </div>
+                <div class="modal-footer border-top border-secondary border-opacity-25">
+                    <button type="button" class="btn btn-sm btn-secondary rounded-pill px-4" data-bs-dismiss="modal">ปิด</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade admin-popup-modal" id="adminCertApproveModal" tabindex="-1" data-bs-backdrop="static" style="z-index: 1065;">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-neon-success">
+                <div class="modal-header border-bottom border-secondary">
+                    <h5 class="modal-title fw-bold text-success"><i class="bi bi-patch-check-fill me-2"></i>อนุมัติและสร้างหนังสือรับรอง</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4 text-start">
+                    <form id="adminCertApproveForm" onsubmit="window.adminConfirmApproveCert(event)">
+                        <input type="hidden" id="adm_cert_reqId"><input type="hidden" id="adm_cert_empId">
+                        <div class="mb-2"><label class="small text-muted">รหัสเอกสารอ้างอิง</label><input type="text" class="form-control form-control-sm font-monospace text-warning" id="adm_cert_reqId_show" readonly></div>
+                        <div class="mb-2"><label class="small text-muted">ชื่อ-นามสกุล พนักงาน *</label><input type="text" class="form-control form-control-sm fw-bold" id="adm_cert_fullname" required></div>
+                        <div class="mb-2"><label class="small text-muted">ตำแหน่ง *</label><input type="text" class="form-control form-control-sm text-info" id="adm_cert_position" required></div>
+                        <div class="row g-2 mb-2">
+                            <div class="col-6"><label class="small text-muted">วันที่เริ่มงาน *</label><input type="text" class="form-control form-control-sm" id="adm_cert_startDate" required></div>
+                            <div class="col-6"><label class="small text-muted">วันที่ออกเอกสาร *</label><input type="date" class="form-control form-control-sm border-success" id="adm_cert_issueDate" onchange="window.updateCertExpPreview()" required></div>
+                        </div>
+                        <div class="p-2 rounded mb-2 small" style="background: rgba(255, 193, 7, 0.08); border: 1px dashed rgba(255, 193, 7, 0.4);">
+                            <span class="text-warning fw-bold">วันหมดอายุ (+30 วัน):</span> <span class="text-white fw-bold" id="adm_cert_expPreview">-</span>
+                        </div>
+                        <div class="mb-3"><label class="small text-muted">วัตถุประสงค์</label><input type="text" class="form-control form-control-sm" id="adm_cert_purpose" readonly></div>
+                        <div class="text-end pt-2 border-top border-secondary">
+                            <button type="button" class="btn btn-secondary btn-sm rounded-pill px-4 me-2" data-bs-dismiss="modal">ยกเลิก</button>
+                            <button type="submit" class="btn btn-success btn-sm rounded-pill px-4 fw-bold text-dark" id="btnAdminApproveCert">อนุมัติและบันทึก</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="imagePreviewModal" tabindex="-1" style="z-index: 10000;">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content bg-transparent border-0 shadow-none">
+                <div class="modal-header border-0 pb-0 justify-content-end">
+                    <button type="button" class="btn-close btn-close-white shadow-none" data-bs-dismiss="modal" style="background-color: rgba(0,0,0,0.5); border-radius: 50%; padding: 10px;"></button>
+                </div>
+                <div class="modal-body text-center position-relative">
+                    <div id="previewLoading" class="spinner-border text-success position-absolute top-50 start-50 translate-middle" style="display:none; width: 3rem; height: 3rem;"></div>
+                    <img id="previewImage" src="" class="img-fluid rounded shadow-lg border border-secondary border-opacity-25" style="max-height: 75vh; object-fit: contain; background-color: #111;" onload="document.getElementById('previewLoading').style.display='none'">
+                </div>
+                <div class="modal-footer border-0 justify-content-center pt-0">
+                    <a id="previewFullLink" href="#" target="_blank" class="btn btn-outline-light btn-sm rounded-pill px-4" style="background: rgba(0,0,0,0.5);">
+                        <i class="bi bi-box-arrow-up-right me-2"></i>เปิดไฟล์ต้นฉบับ
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="api.js"></script>
+    <script src="admin.js"></script>
+    <script src="user.js"></script>
+</body>
+</html>
