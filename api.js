@@ -672,6 +672,226 @@ window.callAPI = async function(payload) {
         return { success: true, message: 'บันทึกแผนเทศกาลเรียบร้อยแล้ว' };
     }
 
+    if (action === 'checkApplicantIdCard') {
+        const cleanId = String(payload.idCard || '').replace(/\D/g, '');
+        const { data, error } = await supabaseClient.from('job_applications').select('id_card,status');
+        if (error) throw new Error(error.message);
+        const dup = (data || []).find(r => String(r.id_card || '').replace(/\D/g, '') === cleanId);
+        if (dup) return { status: 'fail', message: 'ท่านได้สมัครงานไปแล้ว (จำกัด 1 บัตรประชาชน ต่อ 1 การสมัคร)' };
+        return { status: 'pass' };
+    }
+
+    if (action === 'getRecruitmentQuizzes') {
+        let q = supabaseClient.from('recruitment_quizzes').select('*').eq('is_active', true).order('id', { ascending: true });
+        const { data, error } = await q;
+        if (error) return [];
+        const pos = String(payload.position || '').trim();
+        if (!payload.isAdmin) {
+            return (data || [])
+                .filter(r => !r.position || r.position.toLowerCase() === 'all' || r.position.trim() === pos)
+                .map(r => ({ id: r.id, question: r.question, options: [r.opt1, r.opt2, r.opt3, r.opt4], correct: r.correct_ans, position: r.position }));
+        }
+        return data || [];
+    }
+
+    if (action === 'uploadApplicantDoc') {
+        const url = await window.uploadToSupabase('employee_docs', payload.file, `APP_${payload.idCard}_${payload.docKey}`);
+        return { success: true, url };
+    }
+
+    if (action === 'submitJobApplication') {
+        const f = payload.form || {};
+        const cleanId = String(f.idCard || '').replace(/\D/g, '');
+        const { data: exist } = await supabaseClient.from('job_applications').select('id_card');
+        if ((exist || []).some(r => String(r.id_card || '').replace(/\D/g, '') === cleanId)) {
+            return { success: false, message: 'เลขบัตรประชาชนนี้เคยยื่นใบสมัครในระบบแล้ว' };
+        }
+        const now = new Date();
+        const ymd = now.toISOString().slice(0, 10).replace(/-/g, '');
+        const appNo = `APP-${ymd}-${Math.floor(1000 + Math.random() * 9000)}`;
+        const addrParts = [
+            f.addressNo ? f.addressNo : '',
+            f.subdistrict ? `ต.${f.subdistrict}` : '',
+            f.district ? `อ.${f.district}` : '',
+            f.province ? `จ.${f.province}` : '',
+            f.zipcode ? f.zipcode : ''
+        ].filter(Boolean).join(' ');
+
+        const extra = {
+            height: f.height || '', weight: f.weight || '', nationality: f.nationality || 'ไทย',
+            military: f.military || '', religion: f.religion || '',
+            addressNo: f.addressNo || '', subdistrict: f.subdistrict || '', district: f.district || '',
+            province: f.province || '', zipcode: f.zipcode || '',
+            maritalStatus: f.maritalStatus || '', spouseName: f.spouseName || '',
+            fatherName: f.fatherName || '', fatherAge: f.fatherAge || '',
+            motherName: f.motherName || '', motherAge: f.motherAge || '',
+            sonCount: f.sonCount || '0', daughterCount: f.daughterCount || '0',
+            emergencyName: f.emergencyName || '', emergencyPhone: f.emergencyPhone || '',
+            emergencyAddr: f.emergencyAddr || '', relationship: f.relationship || '',
+            refName: f.refName || '', refPosition: f.refPosition || '',
+            refPhone: f.refPhone || '', refAddress: f.refAddress || '',
+            workHistory: f.workHistory || '', oldCompany: f.oldCompany || '',
+            oldAddress: f.oldAddress || '', oldPosition: f.oldPosition || '', leaveReason: f.leaveReason || '',
+            guarantor: f.guarantor || '', canMove: f.canMove || '', defect: f.defect || '',
+            hospitalized: f.hospitalized || '', bankruptcy: f.bankruptcy || '',
+            fired: f.fired || '', drugs: f.drugs || '', health: f.health || '',
+            quizDetails: payload.quizDetails || []
+        };
+
+        const row = {
+            app_no: appNo,
+            created_at: now.toISOString(),
+            status: 'Pending',
+            emp_id: '',
+            hr_note: '',
+            position: f.position || '',
+            prefix: f.prefix || '',
+            fullname: f.name || '',
+            nickname: f.nickname || '',
+            gender: f.gender || '',
+            birthdate: f.birthdate || '',
+            age: String(f.age || ''),
+            id_card: cleanId,
+            id_exp: f.idExp || '',
+            phone: String(f.phone || '').trim(),
+            line_id: f.lineId || '',
+            email: f.email || '',
+            salary_expect: f.salary || '',
+            start_work: f.startWork || '',
+            address_full: addrParts,
+            driver_type: f.driverType || '',
+            driver_no: f.driverNo || '',
+            driver_exp: f.driverExp || '',
+            edu_level: f.eduLevel || '',
+            school_name: f.schoolName || '',
+            quiz_score: f.quizScore || '',
+            nfc_tag: f.nfcTagId || '',
+            consent: f.consent || 'ยอมรับเงื่อนไข',
+            extra_data: extra,
+            files_data: payload.urls || {}
+        };
+
+        const { error } = await supabaseClient.from('job_applications').insert([row]);
+        if (error) return { success: false, message: error.message };
+        return { success: true, appNo };
+    }
+
+    if (action === 'checkJobApplicationStatus') {
+        const cleanId = String(payload.idCard || '').replace(/\D/g, '');
+        const { data, error } = await supabaseClient.from('job_applications').select('*').order('id', { ascending: false });
+        if (error) throw new Error(error.message);
+        const found = (data || []).find(r => String(r.id_card || '').replace(/\D/g, '') === cleanId);
+        if (!found) return { found: false };
+        return {
+            found: true,
+            appNo: found.app_no,
+            name: `${found.prefix || ''}${found.fullname || ''}`.trim(),
+            pos: found.position || '-',
+            date: window.formatDate(found.created_at),
+            startWork: window.formatDate(found.start_work),
+            status: found.status || 'Pending',
+            empId: found.emp_id || '-',
+            note: found.hr_note || ''
+        };
+    }
+
+    if (action === 'getAllJobApplications') {
+        const { data, error } = await supabaseClient.from('job_applications').select('*').order('id', { ascending: false });
+        if (error) return [];
+        return data || [];
+    }
+
+    if (action === 'approveJobApplicantToEmployee') {
+        const p = payload.payload;
+        const { data: apps, error: appErr } = await supabaseClient.from('job_applications').select('*').eq('app_no', p.appNo);
+        if (appErr || !apps || !apps.length) return { success: false, message: 'ไม่พบใบสมัครนี้ในระบบ' };
+        const app = apps[0];
+
+        const empId = String(p.empId || '').trim().toUpperCase();
+        if (!empId) return { success: false, message: 'กรุณาระบุรหัสพนักงาน' };
+
+        const fullName = (app.prefix && !String(app.fullname || '').startsWith(app.prefix))
+            ? `${app.prefix} ${app.fullname}`.trim() : String(app.fullname || '').trim();
+        const rawPhone = String(app.phone || '').replace(/\D/g, '') || empId;
+
+        const empRecord = {
+            empid: empId,
+            username: empId,
+            password: p.password || rawPhone,
+            role: 'User',
+            fullname: fullName,
+            nickname: app.nickname || '',
+            position: p.position || app.position || '',
+            phone: app.phone || '',
+            status: 'Active',
+            startdate: p.startDate || app.start_work || new Date().toISOString().slice(0, 10),
+            birthdate: app.birthdate || '',
+            gender: app.gender || '',
+            address: app.address_full || '',
+            id_card_num: window.formatThaiIdMask(app.id_card),
+            id_exp: app.id_exp || '',
+            license_type: app.driver_type || '',
+            license_num: app.driver_no || '',
+            license_exp: app.driver_exp || '',
+            emp_group: p.empGroup || (String(app.position || '').includes('ขับรถ') ? 'พขร.' : (String(app.position || '').includes('เด็กรถ') || String(app.position || '').includes('โฟร์คลิฟ') ? 'เด็กรถ,โฟร์คลิฟ' : 'ออฟฟิศ')),
+            employment_type: p.employmentType || (String(app.position || '').includes('รถร่วม') ? 'รถร่วม' : 'VKT'),
+            sso_type: p.ssoType || 'มาตรา 33',
+            vacationquota: Number(p.vacationQuota ?? 0),
+            personalleavedeductquota: Number(p.personalLeaveDeductQuota ?? 30),
+            canswapholiday: false,
+            isaltsat: false
+        };
+
+        const { error: insErr } = await supabaseClient.from('employees').upsert([empRecord], { onConflict: 'empid' });
+        if (insErr) return { success: false, message: 'สร้างข้อมูลพนักงานไม่สำเร็จ: ' + insErr.message };
+
+        const filesObj = app.files_data || {};
+        const docMapKeys = ['PHOTO', 'ID_CARD', 'LICENSE', 'HOUSE_REG', 'EDU_CERT', 'CRIMINAL_RECORD', 'HEALTH_CHECK', 'OTHER_1', 'OTHER_2'];
+        const nowIso = new Date().toISOString();
+        const docRows = [];
+        docMapKeys.forEach(k => {
+            const u = filesObj[k];
+            if (u && u !== '-' && String(u).startsWith('http')) {
+                docRows.push({
+                    docid: crypto.randomUUID ? crypto.randomUUID() : `DOC-${Date.now()}-${Math.random()}`,
+                    empid: empId,
+                    doctype: k,
+                    fileurl: u,
+                    timestamp: nowIso,
+                    expirydate: '-'
+                });
+            }
+        });
+        if (docRows.length) {
+            await supabaseClient.from('documents').insert(docRows);
+        }
+
+        const { error: updErr } = await supabaseClient.from('job_applications').update({
+            status: 'Approved',
+            emp_id: empId,
+            start_work: empRecord.startdate,
+            hr_note: p.hrNote || `อนุมัติเข้าทำงานรหัส ${empId}`
+        }).eq('app_no', p.appNo);
+        if (updErr) return { success: false, message: updErr.message };
+
+        return { success: true, empId, password: empRecord.password, message: `อนุมัติและสร้างรหัสพนักงาน ${empId} เรียบร้อยแล้ว!` };
+    }
+
+    if (action === 'rejectJobApplication') {
+        const { error } = await supabaseClient.from('job_applications').update({
+            status: 'Rejected',
+            hr_note: payload.reason || 'ไม่ผ่านการพิจารณา'
+        }).eq('app_no', payload.appNo);
+        if (error) return { success: false, message: error.message };
+        return { success: true, message: 'บันทึกสถานะไม่ผ่านการพิจารณาเรียบร้อยแล้ว' };
+    }
+
+    if (action === 'deleteJobApplication') {
+        const { error } = await supabaseClient.from('job_applications').delete().eq('app_no', payload.appNo);
+        if (error) return { success: false, message: error.message };
+        return { success: true, message: 'ลบใบสมัครเรียบร้อยแล้ว' };
+    }
+
     const response = await fetch(window.BACKEND_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -1065,7 +1285,7 @@ window.submitAccident = async function(e) {
 };
 
 window.onload = async function() {
-    for (const file of ['admin.html', 'user.html']) {
+    for (const file of ['admin.html', 'user.html', 'recruit.html']) {
         try {
             const res = await fetch(file);
             if (!res.ok) continue;
@@ -1078,6 +1298,12 @@ window.onload = async function() {
     document.getElementById('globalLoader').style.display = 'none';
     const params = new URLSearchParams(window.location.search);
     if (params.get('user')) document.getElementById('loginUser').value = params.get('user');
+    if (params.get('apply') === '1' || params.get('tag')) {
+        if (typeof window.openRecruitmentView === 'function') {
+            window.openRecruitmentView(params.get('tag') || '');
+            return;
+        }
+    }
 
     try {
         const saved = localStorage.getItem('hr_user_session');

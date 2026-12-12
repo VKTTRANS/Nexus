@@ -1,0 +1,359 @@
+<div id="view-recruit" class="view-section">
+    <div class="container py-3 py-md-4" style="max-width: 980px;">
+        <div class="d-flex justify-content-between align-items-center mb-3 p-3 rounded-4 border border-secondary border-opacity-25" style="background: rgba(18, 18, 18, 0.9);">
+            <div class="d-flex align-items-center gap-2 cursor-pointer" onclick="window.rec_resetForm()">
+                <div class="bg-success text-dark rounded-circle d-flex align-items-center justify-content-center" style="width:36px;height:36px;">
+                    <i class="bi bi-truck-front-fill fs-5"></i>
+                </div>
+                <div>
+                    <div class="fw-bold text-white lh-1">VKT TRANSPORT</div>
+                    <small class="text-success" style="font-size: 0.75rem;">ระบบรับสมัครงานและปฐมนิเทศออนไลน์</small>
+                </div>
+            </div>
+            <div class="d-flex gap-2">
+                <button type="button" class="btn btn-sm btn-outline-info rounded-pill px-3" onclick="window.openRecruitStatusModal()">
+                    <i class="bi bi-search me-1"></i>ตรวจผลสมัคร
+                </button>
+                <button type="button" class="btn btn-sm btn-outline-warning rounded-pill px-3 fw-bold" onclick="window.rec_backToLogin()">
+                    <i class="bi bi-box-arrow-in-left me-1"></i>กลับหน้า Login
+                </button>
+            </div>
+        </div>
+
+        <div class="card border-secondary border-opacity-25 overflow-hidden">
+            <div id="rec_stepper" class="d-flex justify-content-around py-3 border-bottom border-secondary border-opacity-25" style="background: rgba(0,0,0,0.4);">
+                <div class="d-flex align-items-center gap-2 text-success fw-bold small" id="rec_si1">
+                    <span class="badge rounded-pill bg-success text-dark px-2 py-1">1</span> <span>กรอกใบสมัคร</span>
+                </div>
+                <div class="d-flex align-items-center gap-2 text-muted fw-bold small" id="rec_si2">
+                    <span class="badge rounded-pill bg-secondary px-2 py-1">2</span> <span>ปฐมนิเทศ</span>
+                </div>
+                <div class="d-flex align-items-center gap-2 text-muted fw-bold small" id="rec_si3">
+                    <span class="badge rounded-pill bg-secondary px-2 py-1">3</span> <span>แบบทดสอบ</span>
+                </div>
+            </div>
+
+            <div class="card-body p-3 p-md-4">
+                <form id="recAppForm">
+                    <input type="hidden" name="nfcTagId" id="rec_hiddenTagId" value="">
+                    <input type="hidden" name="quizScore" id="rec_scoreValue" value="">
+
+                    <div id="rec_step1">
+                        <div class="p-2 px-3 rounded-3 mb-3 fw-bold text-success small" style="background:rgba(0,230,118,0.1); border-left:4px solid #00E676;">
+                            <i class="bi bi-person-vcard-fill me-2"></i>1. ข้อมูลตำแหน่งและบัตรประชาชน
+                        </div>
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-6">
+                                <label class="small text-muted mb-1">ตำแหน่งที่ต้องการสมัคร <span class="text-danger">*</span></label>
+                                <select name="position" id="rec_posDrop" class="form-select form-select-sm" required>
+                                    <option value="">-- เลือกตำแหน่ง --</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3 col-6">
+                                <label class="small text-muted mb-1">เลขบัตรประชาชน (13 หลัก) <span class="text-danger">*</span></label>
+                                <input type="tel" name="idCard" id="rec_appId" class="form-control form-control-sm font-monospace" maxlength="13" placeholder="กรอกเฉพาะตัวเลข 13 หลัก" required>
+                            </div>
+                            <div class="col-md-3 col-6">
+                                <label class="small text-muted mb-1">วันหมดอายุบัตร <span class="text-danger">*</span></label>
+                                <input type="date" name="idExp" class="form-control form-control-sm" required>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="upload-zone text-start p-2 px-3">
+                                    <label class="small text-success fw-bold mb-1">รูปบัตรประชาชน (ด้านหน้า) *</label>
+                                    <input type="file" data-doc="ID_CARD" class="form-control form-control-sm rec-file-input" accept="image/*" required>
+                                    <small class="rec-file-msg text-secondary d-block mt-1" style="font-size:0.74rem;"></small>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="upload-zone text-start p-2 px-3">
+                                    <label class="small text-light mb-1">รูปบัตรประชาชน (ด้านหลัง)</label>
+                                    <input type="file" data-doc="ID_BACK" class="form-control form-control-sm rec-file-input" accept="image/*">
+                                    <small class="rec-file-msg text-secondary d-block mt-1" style="font-size:0.74rem;"></small>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="small text-muted mb-1">เงินเดือนที่ต้องการ <span class="text-danger">*</span></label>
+                                <select name="salary" class="form-select form-select-sm" required>
+                                    <option value="">-- เลือกช่วงรายได้ --</option>
+                                    <option>9,000 - 15,000</option>
+                                    <option>15,001 - 25,000</option>
+                                    <option>25,001 - 35,000</option>
+                                    <option>35,001 - 50,000</option>
+                                    <option>มากกว่า 50,000</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="small text-muted mb-1">วันที่พร้อมเริ่มงาน</label>
+                                <input type="date" name="startWork" class="form-control form-control-sm">
+                            </div>
+                        </div>
+
+                        <div class="p-2 px-3 rounded-3 mb-3 fw-bold text-success small" style="background:rgba(0,230,118,0.1); border-left:4px solid #00E676;">
+                            <i class="bi bi-person-fill me-2"></i>2. ประวัติส่วนตัว
+                        </div>
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-2 col-4">
+                                <label class="small text-muted mb-1">คำนำหน้า</label>
+                                <select name="prefix" class="form-select form-select-sm"><option value="">-</option><option>นาย</option><option>นาง</option><option>นางสาว</option></select>
+                            </div>
+                            <div class="col-md-5 col-8">
+                                <label class="small text-muted mb-1">ชื่อ-นามสกุล <span class="text-danger">*</span></label>
+                                <input type="text" name="name" class="form-control form-control-sm" required>
+                            </div>
+                            <div class="col-md-5 col-6">
+                                <label class="small text-muted mb-1">ชื่อเล่น</label>
+                                <input type="text" name="nickname" class="form-control form-control-sm">
+                            </div>
+                            <div class="col-md-4 col-6">
+                                <label class="small text-muted mb-1">วันเกิด</label>
+                                <input type="date" name="birthdate" id="rec_bDate" class="form-control form-control-sm" onchange="window.rec_calcAge()">
+                            </div>
+                            <div class="col-md-2 col-4">
+                                <label class="small text-muted mb-1">อายุ (ปี)</label>
+                                <input type="number" name="age" id="rec_ageVal" class="form-control form-control-sm" readonly>
+                            </div>
+                            <div class="col-md-3 col-4">
+                                <label class="small text-muted mb-1">เพศ</label>
+                                <select name="gender" class="form-select form-select-sm"><option value="">--</option><option>ชาย</option><option>หญิง</option></select>
+                            </div>
+                            <div class="col-md-3 col-4">
+                                <label class="small text-muted mb-1">ศาสนา</label>
+                                <select name="religion" class="form-select form-select-sm"><option value="">--</option><option>พุทธ</option><option>อิสลาม</option><option>คริสต์</option></select>
+                            </div>
+                            <div class="col-md-3 col-6"><label class="small text-muted mb-1">สัญชาติ</label><input type="text" name="nationality" class="form-control form-control-sm" value="ไทย"></div>
+                            <div class="col-md-3 col-6"><label class="small text-muted mb-1">ส่วนสูง (ซม.)</label><input type="number" name="height" class="form-control form-control-sm"></div>
+                            <div class="col-md-3 col-6"><label class="small text-muted mb-1">น้ำหนัก (กก.)</label><input type="number" name="weight" class="form-control form-control-sm"></div>
+                            <div class="col-md-3 col-6">
+                                <label class="small text-muted mb-1">สถานะทางทหาร</label>
+                                <select name="military" class="form-select form-select-sm"><option value="">--</option><option>ผ่านเกณฑ์</option><option>ยังไม่เกณฑ์</option><option>ยกเว้น</option></select>
+                            </div>
+                            <div class="col-12">
+                                <div class="upload-zone text-start p-2 px-3">
+                                    <label class="small text-success fw-bold mb-1">รูปถ่ายหน้าตรง (ชัดเจน) *</label>
+                                    <input type="file" data-doc="PHOTO" class="form-control form-control-sm rec-file-input" accept="image/*" required>
+                                    <small class="rec-file-msg text-secondary d-block mt-1" style="font-size:0.74rem;"></small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="p-2 px-3 rounded-3 mb-3 fw-bold text-success small" style="background:rgba(0,230,118,0.1); border-left:4px solid #00E676;">
+                            <i class="bi bi-geo-alt-fill me-2"></i>3. ที่อยู่และการติดต่อ
+                        </div>
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-6"><label class="small text-muted mb-1">เบอร์โทรศัพท์มือถือ <span class="text-danger">*</span></label><input type="tel" name="phone" class="form-control form-control-sm" required></div>
+                            <div class="col-md-6"><label class="small text-muted mb-1">Line ID</label><input type="text" name="lineId" class="form-control form-control-sm"></div>
+                            <div class="col-12"><label class="small text-muted mb-1">บ้านเลขที่ / หมู่ / ซอย / ถนน</label><input type="text" name="addressNo" class="form-control form-control-sm"></div>
+                            <div class="col-md-3 col-6"><label class="small text-muted mb-1">ตำบล/แขวง</label><input type="text" name="subdistrict" class="form-control form-control-sm"></div>
+                            <div class="col-md-3 col-6"><label class="small text-muted mb-1">อำเภอ/เขต</label><input type="text" name="district" class="form-control form-control-sm"></div>
+                            <div class="col-md-3 col-6"><label class="small text-muted mb-1">จังหวัด</label><input type="text" name="province" class="form-control form-control-sm"></div>
+                            <div class="col-md-3 col-6"><label class="small text-muted mb-1">รหัสไปรษณีย์</label><input type="tel" name="zipcode" class="form-control form-control-sm"></div>
+                            <div class="col-md-6"><label class="small text-muted mb-1">อีเมล (ถ้ามี)</label><input type="email" name="email" class="form-control form-control-sm"></div>
+                            <div class="col-md-6">
+                                <div class="upload-zone text-start p-2 px-3">
+                                    <label class="small text-light mb-1">สำเนาทะเบียนบ้าน</label>
+                                    <input type="file" data-doc="HOUSE_REG" class="form-control form-control-sm rec-file-input" accept="image/*,application/pdf">
+                                    <small class="rec-file-msg text-secondary d-block mt-1" style="font-size:0.74rem;"></small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="p-2 px-3 rounded-3 mb-3 fw-bold text-success small" style="background:rgba(0,230,118,0.1); border-left:4px solid #00E676;">
+                            <i class="bi bi-people-fill me-2"></i>4. ครอบครัว การศึกษา และบุคคลติดต่อฉุกเฉิน
+                        </div>
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-4"><label class="small text-muted mb-1">สถานภาพ</label><select name="maritalStatus" class="form-select form-select-sm"><option value="">--</option><option>โสด</option><option>สมรส</option><option>หย่า</option></select></div>
+                            <div class="col-md-8"><label class="small text-muted mb-1">ชื่อคู่สมรส (ถ้ามี)</label><input type="text" name="spouseName" class="form-control form-control-sm"></div>
+                            <div class="col-md-4 col-8"><label class="small text-muted mb-1">ชื่อบิดา</label><input type="text" name="fatherName" class="form-control form-control-sm"></div>
+                            <div class="col-md-2 col-4"><label class="small text-muted mb-1">อายุ</label><input type="number" name="fatherAge" class="form-control form-control-sm"></div>
+                            <div class="col-md-4 col-8"><label class="small text-muted mb-1">ชื่อมารดา</label><input type="text" name="motherName" class="form-control form-control-sm"></div>
+                            <div class="col-md-2 col-4"><label class="small text-muted mb-1">อายุ</label><input type="number" name="motherAge" class="form-control form-control-sm"></div>
+                            <div class="col-6"><label class="small text-muted mb-1">บุตรชาย (คน)</label><input type="number" name="sonCount" class="form-control form-control-sm" value="0"></div>
+                            <div class="col-6"><label class="small text-muted mb-1">บุตรสาว (คน)</label><input type="number" name="daughterCount" class="form-control form-control-sm" value="0"></div>
+
+                            <div class="col-md-4">
+                                <label class="small text-muted mb-1">วุฒิการศึกษาสูงสุด <span class="text-danger">*</span></label>
+                                <select name="eduLevel" class="form-select form-select-sm" required><option value="">-- เลือก --</option><option>ประถม</option><option>ม.3</option><option>ม.6</option><option>ปวช./ปวส.</option><option>ปริญญาตรี</option></select>
+                            </div>
+                            <div class="col-md-4"><label class="small text-muted mb-1">สถานศึกษา</label><input type="text" name="schoolName" class="form-control form-control-sm"></div>
+                            <div class="col-md-4">
+                                <div class="upload-zone text-start p-2 px-3">
+                                    <label class="small text-light mb-1">ไฟล์วุฒิการศึกษา</label>
+                                    <input type="file" data-doc="EDU_CERT" class="form-control form-control-sm rec-file-input" accept="image/*,application/pdf">
+                                    <small class="rec-file-msg text-secondary d-block mt-1" style="font-size:0.74rem;"></small>
+                                </div>
+                            </div>
+
+                            <div class="col-md-3"><label class="small text-warning fw-bold mb-1">ผู้ติดต่อฉุกเฉิน</label><input type="text" name="emergencyName" class="form-control form-control-sm"></div>
+                            <div class="col-md-3"><label class="small text-warning fw-bold mb-1">เบอร์โทรฉุกเฉิน</label><input type="tel" name="emergencyPhone" class="form-control form-control-sm"></div>
+                            <div class="col-md-3"><label class="small text-muted mb-1">ความสัมพันธ์</label><input type="text" name="relationship" class="form-control form-control-sm"></div>
+                            <div class="col-md-3"><label class="small text-muted mb-1">ที่อยู่ผู้ติดต่อฉุกเฉิน</label><input type="text" name="emergencyAddr" class="form-control form-control-sm"></div>
+
+                            <div class="col-md-3"><label class="small text-info fw-bold mb-1">บุคคลอ้างอิง (ไม่ใช่ญาติ)</label><input type="text" name="refName" class="form-control form-control-sm"></div>
+                            <div class="col-md-3"><label class="small text-muted mb-1">เบอร์โทรอ้างอิง</label><input type="tel" name="refPhone" class="form-control form-control-sm"></div>
+                            <div class="col-md-3"><label class="small text-muted mb-1">ตำแหน่ง</label><input type="text" name="refPosition" class="form-control form-control-sm"></div>
+                            <div class="col-md-3"><label class="small text-muted mb-1">ที่อยู่</label><input type="text" name="refAddress" class="form-control form-control-sm"></div>
+                        </div>
+
+                        <div class="p-2 px-3 rounded-3 mb-3 fw-bold text-success small" style="background:rgba(0,230,118,0.1); border-left:4px solid #00E676;">
+                            <i class="bi bi-truck me-2"></i>5. ประวัติการทำงาน ใบขับขี่ และสุขภาพ
+                        </div>
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-3"><label class="small text-muted mb-1">บริษัทล่าสุด</label><input type="text" name="oldCompany" class="form-control form-control-sm"></div>
+                            <div class="col-md-3"><label class="small text-muted mb-1">ตำแหน่งล่าสุด</label><input type="text" name="oldPosition" class="form-control form-control-sm"></div>
+                            <div class="col-md-3"><label class="small text-muted mb-1">ที่อยู่บริษัทเดิม</label><input type="text" name="oldAddress" class="form-control form-control-sm"></div>
+                            <div class="col-md-3"><label class="small text-muted mb-1">สาเหตุที่ออก</label><input type="text" name="leaveReason" class="form-control form-control-sm"></div>
+                            <div class="col-12"><label class="small text-muted mb-1">รายละเอียดงานที่ผ่านมาโดยย่อ</label><input type="text" name="workHistory" class="form-control form-control-sm"></div>
+
+                            <div class="col-md-3"><label class="small text-warning fw-bold mb-1">ประเภทใบขับขี่</label><select name="driverType" class="form-select form-select-sm"><option value="">--</option><option>ส่วนบุคคล</option><option>ท.2</option><option>ท.3</option><option>ท.4</option></select></div>
+                            <div class="col-md-3 col-6"><label class="small text-warning fw-bold mb-1">เลขที่ใบขับขี่</label><input type="text" name="driverNo" class="form-control form-control-sm"></div>
+                            <div class="col-md-3 col-6"><label class="small text-warning fw-bold mb-1">วันหมดอายุใบขับขี่</label><input type="date" name="driverExp" class="form-control form-control-sm"></div>
+                            <div class="col-md-3">
+                                <div class="upload-zone text-start p-2 px-3">
+                                    <label class="small text-warning fw-bold mb-1">รูปใบขับขี่</label>
+                                    <input type="file" data-doc="LICENSE" class="form-control form-control-sm rec-file-input" accept="image/*">
+                                    <small class="rec-file-msg text-secondary d-block mt-1" style="font-size:0.74rem;"></small>
+                                </div>
+                            </div>
+
+                            <div class="col-md-6"><label class="small text-muted mb-1">1. มีบุคคลค้ำประกันทำงานให้บริษัท? *</label><select name="guarantor" class="form-select form-select-sm" required><option value="">--</option><option>ได้</option><option>ไม่ได้</option></select></div>
+                            <div class="col-md-6"><label class="small text-muted mb-1">2. สามารถเดินทางไปปฏิบัติงานต่างจังหวัด? *</label><select name="canMove" class="form-select form-select-sm" required><option value="">--</option><option>ได้</option><option>ไม่ได้</option></select></div>
+                            <div class="col-md-6"><label class="small text-muted mb-1">3. มีโรคประจำตัวที่เป็นอุปสรรคต่อการขับรถ? *</label><select name="defect" class="form-select form-select-sm" required><option value="">--</option><option>ไม่มี</option><option>มี</option></select></div>
+                            <div class="col-md-6"><label class="small text-muted mb-1">4. เคยป่วยหนักหรือประสบอุบัติเหตุร้ายแรง? *</label><select name="hospitalized" class="form-select form-select-sm" required><option value="">--</option><option>ไม่เคย</option><option>เคย</option></select></div>
+                            <div class="col-md-6"><label class="small text-muted mb-1">5. เคยต้องโทษคดีอาญาหรือสั่งล้มละลาย? *</label><select name="bankruptcy" class="form-select form-select-sm" required><option value="">--</option><option>ไม่เคย</option><option>เคย</option></select></div>
+                            <div class="col-md-6"><label class="small text-muted mb-1">6. เคยถูกไล่ออกจากงานด้วยความผิดวินัย? *</label><select name="fired" class="form-select form-select-sm" required><option value="">--</option><option>ไม่เคย</option><option>เคย</option></select></div>
+                            <div class="col-md-6"><label class="small text-muted mb-1">7. เคยเกี่ยวข้องหรือเสพสารเสพติด? *</label><select name="drugs" class="form-select form-select-sm" required><option value="">--</option><option>ไม่มี</option><option>มี</option></select></div>
+                            <div class="col-md-6"><label class="small text-muted mb-1">8. สุขภาพโดยรวม</label><input type="text" name="health" class="form-control form-control-sm" placeholder="เช่น แข็งแรงปกติ"></div>
+
+                            <div class="col-md-3">
+                                <div class="upload-zone text-start p-2 px-3">
+                                    <label class="small text-light mb-1">ใบรับรองแพทย์</label>
+                                    <input type="file" data-doc="HEALTH_CHECK" class="form-control form-control-sm rec-file-input" accept="image/*,application/pdf">
+                                    <small class="rec-file-msg text-secondary d-block mt-1" style="font-size:0.74rem;"></small>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="upload-zone text-start p-2 px-3">
+                                    <label class="small text-light mb-1">ประวัติอาชญากรรม</label>
+                                    <input type="file" data-doc="CRIMINAL_RECORD" class="form-control form-control-sm rec-file-input" accept="image/*,application/pdf">
+                                    <small class="rec-file-msg text-secondary d-block mt-1" style="font-size:0.74rem;"></small>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="upload-zone text-start p-2 px-3">
+                                    <label class="small text-light mb-1">เอกสารอื่นๆ 1</label>
+                                    <input type="file" data-doc="OTHER_1" class="form-control form-control-sm rec-file-input" accept="image/*,application/pdf">
+                                    <small class="rec-file-msg text-secondary d-block mt-1" style="font-size:0.74rem;"></small>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="upload-zone text-start p-2 px-3">
+                                    <label class="small text-light mb-1">เอกสารอื่นๆ 2</label>
+                                    <input type="file" data-doc="OTHER_2" class="form-control form-control-sm rec-file-input" accept="image/*,application/pdf">
+                                    <small class="rec-file-msg text-secondary d-block mt-1" style="font-size:0.74rem;"></small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="p-3 rounded-3 mb-3 small text-secondary" style="background:rgba(0,0,0,0.35); border:1px solid rgba(255,255,255,0.1); max-height:170px; overflow-y:auto; line-height:1.65;">
+                            <div class="fw-bold text-success mb-1"><i class="bi bi-shield-check me-1"></i>คำรับรองและเงื่อนไขการสมัครงาน</div>
+                            <ul class="ps-3 mb-0">
+                                <li>ข้าพเจ้าขอรับรองว่าข้อความและเอกสารที่ยื่นสมัครเป็นความจริงทุกประการ หากเป็นเท็จยินยอมให้บริษัทฯ เลิกจ้างทันทีโดยไม่เรียกร้องค่าชดเชย</li>
+                                <li>ระหว่างทดลองงาน 90 วัน หากขาดงาน หนีหาย หรือไม่ผ่านเกณฑ์ บริษัทฯ มีสิทธิ์ยกเลิกสัญญาจ้างทันที</li>
+                                <li>การลาออกต้องเขียนใบลาออกและแจ้งล่วงหน้าอย่างน้อย 30 วัน</li>
+                                <li>เอกสารประกอบการสมัครถือเป็นกรรมสิทธิ์ของบริษัทฯ ไม่คืนให้ทุกกรณี</li>
+                            </ul>
+                        </div>
+
+                        <div class="p-3 rounded-3 d-flex align-items-center gap-3 mb-4" style="background:rgba(255,193,7,0.08); border:1px solid rgba(255,193,7,0.35);">
+                            <input type="checkbox" class="form-check-input bg-dark border-warning m-0 flex-shrink-0" id="rec_confirmConsent" name="consent" value="ยอมรับเงื่อนไข" style="width:1.4em;height:1.4em;cursor:pointer;" onchange="window.rec_toggleNextBtn()">
+                            <label class="small fw-bold text-warning mb-0 cursor-pointer" for="rec_confirmConsent">
+                                ข้าพเจ้าได้อ่าน รับทราบ และยอมรับเงื่อนไขและระเบียบของบริษัทฯ ทุกประการ
+                            </label>
+                        </div>
+
+                        <div class="text-end">
+                            <button type="button" id="rec_btnNextStep1" class="btn btn-secondary rounded-pill px-5 py-2 fw-bold" disabled onclick="window.rec_toStep2()">
+                                ถัดไป: ปฐมนิเทศออนไลน์ <i class="bi bi-arrow-right ms-1"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="rec_step2" class="d-none text-center py-2">
+                        <h5 class="fw-bold text-success mb-1">ขั้นตอนการปฐมนิเทศความปลอดภัย (ห้ามกดข้าม)</h5>
+                        <p class="small text-secondary mb-2">กรุณาชมวิดีโอให้จบ ระบบกำลังเตรียมไฟล์เอกสารของท่านไว้เบื้องหลังเพื่อความรวดเร็ว</p>
+
+                        <div id="rec_bgUploadBadge" class="d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill small mb-3" style="background:rgba(56,189,248,0.12); border:1px solid rgba(56,189,248,0.35); color:#7dd3fc;">
+                            <span class="spinner-border spinner-border-sm"></span>
+                            <span id="rec_bgUploadText">กำลังอัปโหลดไฟล์เอกสารไว้ล่วงหน้า...</span>
+                        </div>
+
+                        <div class="position-relative mx-auto rounded-4 overflow-hidden border border-success border-opacity-50 shadow-lg" style="max-width:800px; aspect-ratio:16/9; background:#000;">
+                            <div id="rec_ytplayer" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;"></div>
+                            <div id="rec_playOverlay" onclick="window.rec_toggleYTPlay()" class="d-flex align-items-center justify-content-center cursor-pointer" style="position:absolute;inset:0;z-index:10;background:rgba(0,0,0,0.45);">
+                                <i id="rec_playIcon" class="bi bi-play-circle-fill text-white" style="font-size: 4.5rem;"></i>
+                            </div>
+                        </div>
+
+                        <div class="mt-4">
+                            <button type="button" id="rec_btnQuiz" class="btn btn-secondary rounded-pill px-5 py-2 fw-bold" disabled onclick="window.rec_toStep3()">
+                                แตะปุ่มเล่นวิดีโอด้านบน...
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="rec_step3" class="d-none">
+                        <h5 class="text-center fw-bold text-success mb-4"><i class="bi bi-patch-question-fill me-2"></i>แบบทดสอบวัดความรู้ความปลอดภัยและงานขนส่ง</h5>
+                        <div id="rec_quizContainer"></div>
+
+                        <div class="text-center mt-4">
+                            <button type="button" id="rec_btnSubmitFinal" class="btn btn-success text-dark fw-bold rounded-pill px-5 py-3 shadow" style="font-size:1.05rem;" onclick="window.rec_submitFinal()">
+                                <i class="bi bi-send-check-fill me-2"></i>ยืนยันและส่งใบสมัครทันที
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="rec_successStep" class="d-none text-center py-5">
+                        <i class="bi bi-check-circle-fill text-success" style="font-size: 5rem;"></i>
+                        <h3 class="fw-bold text-white mt-3">ส่งใบสมัครงานสำเร็จเรียบร้อย!</h3>
+                        <p class="text-secondary mb-2">เลขที่ใบสมัครของคุณ: <b id="rec_doneAppNo" class="text-warning font-monospace">-</b></p>
+                        <p class="small text-muted mb-4">ฝ่ายบุคคล (HR) จะพิจารณาและติดต่อกลับภายใน 3–5 วันทำการ<br>คุณสามารถนำเลขบัตรประชาชนมาตรวจสอบสถานะที่หน้าแรกได้ตลอดเวลา</p>
+                        <div class="d-flex justify-content-center gap-2 flex-wrap">
+                            <button type="button" class="btn btn-outline-info rounded-pill px-4" onclick="window.openRecruitStatusModal()">ตรวจสอบสถานะการสมัคร</button>
+                            <button type="button" class="btn btn-success text-dark fw-bold rounded-pill px-4" onclick="window.rec_backToLogin()">กลับหน้า Login พนักงาน</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="recruitStatusModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" style="background: rgba(18,18,18,0.98); border: 1px solid rgba(0,230,118,0.4);">
+            <div class="modal-header border-bottom border-secondary py-2 px-3">
+                <h6 class="modal-title fw-bold text-success"><i class="bi bi-clipboard2-check me-2"></i>ตรวจสอบสถานะการสมัครงาน</h6>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4 text-center">
+                <input type="tel" id="rec_chkId" class="form-control text-center rounded-pill mb-3 font-monospace" maxlength="13" placeholder="กรอกเลขบัตรประชาชน 13 หลัก">
+                <button type="button" id="rec_btnCheckStatus" class="btn btn-success text-dark fw-bold w-100 rounded-pill py-2" onclick="window.rec_doCheckStatus()">
+                    <i class="bi bi-search me-1"></i>ค้นหาผลสมัครงาน
+                </button>
+
+                <div id="rec_statusResult" class="d-none mt-4 pt-3 border-top border-secondary text-start small">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h6 id="rec_rName" class="fw-bold text-white mb-0"></h6>
+                        <span id="rec_rBadge" class="badge rounded-pill px-3 py-1"></span>
+                    </div>
+                    <div class="p-3 rounded-3" style="background:rgba(255,255,255,0.04);">
+                        <div class="mb-1"><span class="text-muted">เลขที่ใบสมัคร:</span> <span id="rec_rAppNo" class="font-monospace text-info">-</span></div>
+                        <div class="mb-1"><span class="text-muted">ตำแหน่งที่สมัคร:</span> <b id="rec_rPos" class="text-light">-</b></div>
+                        <div class="mb-1"><span class="text-muted">วันที่เริ่มงาน:</span> <b id="rec_rStart" class="text-light">-</b></div>
+                        <div><span class="text-muted">รหัสพนักงาน (สำหรับ Login):</span> <b id="rec_rEmpId" class="text-warning fs-6 font-monospace">-</b></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
