@@ -4,17 +4,17 @@
     <base target="_top">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-    <meta name="theme-color" content="#000000">
+    <meta name="theme-color" content="#eef5f2">
     <meta name="apple-mobile-web-app-title" content="VKT Nexus">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <title>VKT Nexus — ระบบจัดการพนักงานและการลา</title>
     <link rel="icon" type="image/png" href="https://drive.google.com/uc?export=view&id=1_jSdNmS0pr8HoFuAINPBGqjrNq8xcwCG">
     <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/themes/dark.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
     <link rel="stylesheet" href="app.css">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
@@ -40,9 +40,9 @@
             <div class="blob blob-1"></div>
             <div class="blob blob-2"></div>
             <div class="blob blob-3"></div>
-            <div class="card p-4 p-md-5 border-0 shadow-lg text-center position-relative login-card-animated" style="width: 390px; max-width: 92vw; background: rgba(20, 20, 20, 0.85); backdrop-filter: blur(25px); border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 24px; z-index: 10;">
+            <div class="card p-4 p-md-5 border-0 shadow-lg text-center position-relative login-card-animated" style="width: 390px; max-width: 92vw; background: rgba(255, 255, 255, 0.78); backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px); border: 1px solid rgba(255, 255, 255, 0.88); border-radius: 24px; z-index: 10;">
                 <div class="mb-4">
-                    <div class="d-inline-flex align-items-center justify-content-center mb-3 rounded-circle position-relative icon-glow-animated" style="width: 82px; height: 82px; background: rgba(0, 0, 0, 0.6); border: 1px solid rgba(0,230,118,0.3);">
+                    <div class="d-inline-flex align-items-center justify-content-center mb-3 rounded-circle position-relative icon-glow-animated" style="width: 82px; height: 82px; background: rgba(5, 150, 105, 0.12); border: 1px solid rgba(5, 150, 105, 0.28);">
                         <i class="bi bi-shield-lock-fill text-success" style="font-size: 2.4rem;"></i>
                     </div>
                     <h3 class="fw-bold text-white mb-1" style="letter-spacing: 1.5px;">VKT NEXUS</h3>
@@ -57,7 +57,7 @@
                         <input type="password" class="form-control login-input" id="loginPass" placeholder="Password" required>
                         <label for="loginPass"><i class="bi bi-key me-2"></i>รหัสผ่าน</label>
                     </div>
-                    <button type="submit" class="btn btn-login-animated w-100 py-3 rounded-pill fw-bold shadow-sm text-dark" style="font-size: 1.05rem;">
+                    <button type="submit" class="btn btn-login-animated w-100 py-3 rounded-pill fw-bold shadow-sm" style="font-size: 1.05rem;">
                         เข้าสู่ระบบ <i class="bi bi-arrow-right-short ms-1 fs-5 align-middle"></i>
                     </button>
                     <div class="mt-3">
@@ -71,21 +71,21 @@
                     <div class="small text-warning fw-bold mb-2">
                         <i class="bi bi-stars me-1"></i>ร่วมงานกับ หจก. วีเคที แอนด์ ทรานสปอร์ต
                     </div>
-                    <button type="button" onclick="window.openRecruitmentView()" class="btn w-100 py-2 rounded-pill fw-bold text-dark shadow hover-scale d-flex align-items-center justify-content-center gap-2" style="background: linear-gradient(90deg, #00E676, #34d399, #ffc107); font-size: 0.98rem; box-shadow: 0 6px 22px rgba(0, 230, 118, 0.38) !important;">
+                    <button type="button" onclick="window.openRecruitmentView()" class="btn w-100 py-2 rounded-pill fw-bold text-dark shadow hover-scale d-flex align-items-center justify-content-center gap-2" style="background: linear-gradient(90deg, #10b981, #34d399, #fbbf24); font-size: 0.98rem; box-shadow: 0 6px 20px rgba(5, 150, 105, 0.25) !important;">
                         <i class="bi bi-person-plus-fill fs-5"></i>
                         <span>สมัครงานออนไลน์ (ปฐมนิเทศ)</span>
                     </button>
-                    <button type="button" onclick="window.openRecruitStatusModal()" class="btn btn-sm btn-outline-light w-100 rounded-pill mt-2 py-1" style="font-size: 0.82rem; border-color: rgba(255,255,255,0.2);">
+                    <button type="button" onclick="window.openRecruitStatusModal()" class="btn btn-sm btn-outline-light w-100 rounded-pill mt-2 py-2" style="font-size: 0.82rem;">
                         <i class="bi bi-clipboard2-check text-info me-1"></i>ตรวจสอบสถานะผลการสมัครงาน
                     </button>
                 </div>
-                <div class="mt-4 text-muted small opacity-50 font-monospace">© 2026 VKT Transport System</div>
+                <div class="mt-4 text-muted small opacity-75 font-monospace">© 2026 VKT Transport System</div>
             </div>
         </div>
 
         <div class="modal fade" id="recoverModal" tabindex="-1">
             <div class="modal-dialog modal-dialog-centered">
-                <div class="modal-content" style="background: rgba(20,20,20,0.98); border: 1px solid rgba(0, 230, 118, 0.4);">
+                <div class="modal-content border-neon-success">
                     <div class="modal-header border-bottom border-success border-opacity-25 pb-3">
                         <h5 class="modal-title fw-bold text-success"><i class="bi bi-person-vcard me-2"></i>ตรวจสอบรหัสเข้าใช้งาน</h5>
                         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
@@ -100,7 +100,7 @@
                                 <label class="small text-muted mb-2 fw-bold">2. เบอร์โทรศัพท์ที่ลงทะเบียนไว้</label>
                                 <input type="text" class="form-control bg-dark text-light border-success shadow-none font-monospace" id="recoverPhone" placeholder="08xxxxxxxx" maxlength="12" required>
                             </div>
-                            <div id="recoverResult" class="d-none mt-4 p-3 rounded" style="background: rgba(0, 230, 118, 0.1); border: 1px dashed rgba(0, 230, 118, 0.5);">
+                            <div id="recoverResult" class="d-none mt-4 p-3 rounded" style="background: rgba(5, 150, 105, 0.1); border: 1px dashed rgba(5, 150, 105, 0.45);">
                                 <h6 class="text-success fw-bold mb-3"><i class="bi bi-check-circle-fill me-2"></i>ยืนยันตัวตนสำเร็จ:</h6>
                                 <div class="d-flex justify-content-between align-items-center mb-2">
                                     <span class="text-muted small">Username:</span>
@@ -184,6 +184,7 @@
                                                 <div class="card-header text-info border-secondary border-opacity-25"><i class="bi bi-briefcase-fill me-2"></i>การทำงาน & รถประจำตำแหน่ง</div>
                                                 <div class="card-body small">
                                                     <div class="mb-2"><small class="text-muted d-block">วันเริ่มงาน:</small><span class="fw-bold text-light fs-6" id="view_startDate">-</span><div class="text-success" id="view_tenure">-</div></div>
+                                                    <div class="mb-2"><small class="text-muted d-block">ลานประจำ / ปัจจุบัน:</small><span class="fw-bold text-success" id="view_currentYard">-</span></div>
                                                     <div class="mb-2"><small class="text-muted d-block">กลุ่มงาน / ประเภท:</small><span class="fw-bold text-warning" id="view_empGroup">-</span></div>
                                                     <div class="mb-2"><small class="text-muted d-block">ทะเบียนรถ / ประเภทรถ:</small><span class="fw-bold text-light" id="view_truckInfo">-</span></div>
                                                     <div class="mb-2"><small class="text-muted d-block">สิทธิ์ประกันสังคม:</small><span class="fw-bold text-info" id="view_ssoType">-</span></div>
@@ -328,7 +329,16 @@
                                                     <input type="text" class="form-control form-control-sm" id="truckType" placeholder="เช่น พขร. 10 ล้อ">
                                                 </div>
 
-                                                <div class="col-md-4">
+                                                <div class="col-md-3">
+                                                    <label class="form-label small text-success fw-bold mb-0">ลานประจำ</label>
+                                                    <select class="form-select form-select-sm" id="baseYard">
+                                                        <option value="">- ไม่ระบุลานประจำ -</option>
+                                                        <option value="คลองหลวง ปทุมธานี">คลองหลวง ปทุมธานี</option>
+                                                        <option value="กิ่งแก้ว สมุทรปราการ">กิ่งแก้ว สมุทรปราการ</option>
+                                                        <option value="แหลมฉบัง ชลบุรี">แหลมฉบัง ชลบุรี</option>
+                                                    </select>
+                                                </div>
+                                                <div class="col-md-3">
                                                     <label class="form-label small text-info fw-bold mb-0">สิทธิ์ประกันสังคม</label>
                                                     <select class="form-select form-select-sm text-info" id="ssoType">
                                                         <option value="">- เลือก -</option>
@@ -338,11 +348,11 @@
                                                         <option value="ไม่เข้าประกันสังคม">ไม่เข้าประกันสังคม</option>
                                                     </select>
                                                 </div>
-                                                <div class="col-md-4">
+                                                <div class="col-md-3">
                                                     <label class="form-label small text-info fw-bold mb-0">โรงพยาบาลประกันสังคม</label>
                                                     <select class="form-select form-select-sm" id="ssoHosp"><option value="">- เลือกโรงพยาบาล -</option></select>
                                                 </div>
-                                                <div class="col-md-4">
+                                                <div class="col-md-3">
                                                     <label class="form-label small text-muted mb-0">ที่อยู่ปัจจุบัน</label>
                                                     <input type="text" class="form-control form-control-sm" id="address">
                                                 </div>
@@ -408,7 +418,7 @@
                             <div class="tab-pane fade" id="tabDocs">
                                 <div class="card border-secondary border-opacity-25 bg-transparent">
                                     <div class="card-body">
-                                        <div class="alert alert-dark border border-secondary small text-info p-2 mb-3 bg-black bg-opacity-50">
+                                        <div class="alert alert-info small p-2 mb-3" style="background: rgba(224, 242, 254, 0.75); border: 1px solid rgba(2, 132, 199, 0.28); color: #0369a1;">
                                             <i class="bi bi-info-circle-fill me-2"></i>ระบบจะย่อขนาดรูปภาพอัตโนมัติก่อนอัปโหลดขึ้น Supabase Storage
                                         </div>
                                         <div class="row g-3">
@@ -439,7 +449,7 @@
 
     <div class="modal fade" id="accidentModal" tabindex="-1" data-bs-backdrop="static">
         <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
-            <div class="modal-content logistics-modal" style="border-color: #ffc107;">
+            <div class="modal-content logistics-modal border-neon-warning">
                 <div class="modal-header logistics-modal-header py-3 border-bottom border-warning">
                     <h5 class="modal-title fw-bold text-warning fs-5"><i class="bi bi-cone-striped me-2"></i>รายงานอุบัติเหตุ</h5>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
@@ -548,14 +558,14 @@
 
     <div class="modal fade" id="certRequestModal" tabindex="-1" data-bs-backdrop="static" style="z-index: 1060;">
         <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
-            <div class="modal-content logistics-modal" style="border-color: #00E676;">
+            <div class="modal-content logistics-modal border-neon-success">
                 <div class="modal-header logistics-modal-header py-3 border-bottom border-success">
                     <h5 class="modal-title fw-bold text-success fs-5"><i class="bi bi-file-earmark-check-fill me-2"></i>ขอหนังสือรับรองการทำงาน</h5>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body p-4 bg-black bg-opacity-50 text-start">
                     <form id="certRequestForm" onsubmit="window.u_submitCertRequest(event)">
-                        <div class="p-3 mb-4 rounded" style="background: rgba(0, 230, 118, 0.04); border: 1px solid rgba(0, 230, 118, 0.2);">
+                        <div class="p-3 mb-4 rounded" style="background: rgba(5, 150, 105, 0.06); border: 1px solid rgba(5, 150, 105, 0.22);">
                             <div class="fw-bold text-success mb-3 pb-2 border-bottom border-secondary border-opacity-25 small">สร้างคำขอใหม่ (เอกสารมีอายุ 30 วัน นับจากวันอนุมัติ)</div>
                             <div class="row g-3">
                                 <div class="col-md-6"><label class="small text-muted mb-1">ชื่อ-นามสกุล</label><input type="text" class="form-control form-control-sm" id="u_cert_fullname" readonly></div>
@@ -575,13 +585,13 @@
                                 </div>
                             </div>
                             <div class="text-end mt-3">
-                                <button type="submit" class="btn btn-success btn-sm rounded-pill px-4 fw-bold text-dark" id="btnUserSubmitCert">ส่งคำขออนุมัติ</button>
+                                <button type="submit" class="btn btn-success btn-sm rounded-pill px-4 fw-bold" id="btnUserSubmitCert">ส่งคำขออนุมัติ</button>
                             </div>
                         </div>
                     </form>
-                    <div class="d-flex justify-content-between align-items-center mb-2 pb-2 border-bottom border-secondary border-opacity-50">
+                    <div class="d-flex justify-content-between align-items-center mb-2 pb-2 border-bottom border-secondary border-opacity-25">
                         <h6 class="fw-bold text-white mb-0 small">ประวัติการขอหนังสือรับรองของคุณ</h6>
-                        <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill py-0 px-2 text-light" onclick="window.u_loadMyCertRequests()">รีเฟรช</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill py-0 px-2" onclick="window.u_loadMyCertRequests()">รีเฟรช</button>
                     </div>
                     <div id="u_certHistoryList"></div>
                 </div>
@@ -595,7 +605,7 @@
     <div class="modal fade admin-popup-modal" id="adminCertApproveModal" tabindex="-1" data-bs-backdrop="static" style="z-index: 1065;">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content border-neon-success">
-                <div class="modal-header border-bottom border-secondary">
+                <div class="modal-header border-bottom border-secondary border-opacity-25">
                     <h5 class="modal-title fw-bold text-success"><i class="bi bi-patch-check-fill me-2"></i>อนุมัติและสร้างหนังสือรับรอง</h5>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
                 </div>
@@ -609,13 +619,13 @@
                             <div class="col-6"><label class="small text-muted">วันที่เริ่มงาน *</label><input type="text" class="form-control form-control-sm" id="adm_cert_startDate" required></div>
                             <div class="col-6"><label class="small text-muted">วันที่ออกเอกสาร *</label><input type="date" class="form-control form-control-sm border-success" id="adm_cert_issueDate" onchange="window.updateCertExpPreview()" required></div>
                         </div>
-                        <div class="p-2 rounded mb-2 small" style="background: rgba(255, 193, 7, 0.08); border: 1px dashed rgba(255, 193, 7, 0.4);">
+                        <div class="p-2 rounded mb-2 small" style="background: rgba(254, 243, 199, 0.75); border: 1px dashed rgba(217, 119, 6, 0.45);">
                             <span class="text-warning fw-bold">วันหมดอายุ (+30 วัน):</span> <span class="text-white fw-bold" id="adm_cert_expPreview">-</span>
                         </div>
                         <div class="mb-3"><label class="small text-muted">วัตถุประสงค์</label><input type="text" class="form-control form-control-sm" id="adm_cert_purpose" readonly></div>
-                        <div class="text-end pt-2 border-top border-secondary">
+                        <div class="text-end pt-2 border-top border-secondary border-opacity-25">
                             <button type="button" class="btn btn-secondary btn-sm rounded-pill px-4 me-2" data-bs-dismiss="modal">ยกเลิก</button>
-                            <button type="submit" class="btn btn-success btn-sm rounded-pill px-4 fw-bold text-dark" id="btnAdminApproveCert">อนุมัติและบันทึก</button>
+                            <button type="submit" class="btn btn-success btn-sm rounded-pill px-4 fw-bold" id="btnAdminApproveCert">อนุมัติและบันทึก</button>
                         </div>
                     </form>
                 </div>
@@ -626,15 +636,15 @@
     <div class="modal fade" id="imagePreviewModal" tabindex="-1" style="z-index: 10000;">
         <div class="modal-dialog modal-dialog-centered modal-lg">
             <div class="modal-content bg-transparent border-0 shadow-none">
-                <div class="modal-header border-0 pb-0 justify-content-end">
-                    <button type="button" class="btn-close btn-close-white shadow-none" data-bs-dismiss="modal" style="background-color: rgba(0,0,0,0.5); border-radius: 50%; padding: 10px;"></button>
+                <div class="modal-header border-0 pb-0 justify-content-end" style="background: transparent !important;">
+                    <button type="button" class="btn-close shadow-none" data-bs-dismiss="modal" style="background-color: rgba(255,255,255,0.88); border-radius: 50%; padding: 10px;"></button>
                 </div>
                 <div class="modal-body text-center position-relative">
                     <div id="previewLoading" class="spinner-border text-success position-absolute top-50 start-50 translate-middle" style="display:none; width: 3rem; height: 3rem;"></div>
-                    <img id="previewImage" src="" class="img-fluid rounded shadow-lg border border-secondary border-opacity-25" style="max-height: 75vh; object-fit: contain; background-color: #111;" onload="document.getElementById('previewLoading').style.display='none'">
+                    <img id="previewImage" src="" class="img-fluid rounded shadow-lg border border-secondary border-opacity-25" style="max-height: 75vh; object-fit: contain; background-color: #f8fafc;" onload="document.getElementById('previewLoading').style.display='none'">
                 </div>
-                <div class="modal-footer border-0 justify-content-center pt-0">
-                    <a id="previewFullLink" href="#" target="_blank" class="btn btn-outline-light btn-sm rounded-pill px-4" style="background: rgba(0,0,0,0.5);">
+                <div class="modal-footer border-0 justify-content-center pt-0" style="background: transparent !important;">
+                    <a id="previewFullLink" href="#" target="_blank" class="btn btn-outline-light btn-sm rounded-pill px-4 shadow-sm">
                         <i class="bi bi-box-arrow-up-right me-2"></i>เปิดไฟล์ต้นฉบับ
                     </a>
                 </div>

@@ -59,8 +59,8 @@ window.resolveAccidentCausedBy = function(acc) {
 };
 
 window.loadAdminData = async function() {
-    const loadingRow = '<tr><td colspan="10" class="text-center py-5 text-muted"><div class="spinner-border text-success spinner-border-sm me-2"></div>กำลังโหลด...</td></tr>';
-    ['tableBody', 'adminAccidentTableBody', 'adminWarnTableBody', 'adminPayrollTableBody', 'adminEvalTableBody', 'adminContactTableBody', 'pendingLeaveBody', 'historyLeaveBody', 'adminCertTableBody'].forEach(id => {
+    const loadingRow = '<tr><td colspan="9" class="text-center py-5 text-muted"><div class="spinner-border text-success spinner-border-sm me-2"></div>กำลังโหลด...</td></tr>';
+    ['tableBody', 'adminAccidentTableBody', 'adminWarnTableBody', 'adminPayrollTableBody', 'adminEvalTableBody', 'adminContactTableBody', 'pendingLeaveBody', 'historyLeaveBody', 'adminCertTableBody', 'adminRecruitTableBody'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.innerHTML = loadingRow;
     });
@@ -145,18 +145,22 @@ window.loadAdminData = async function() {
     window.renderManpowerTable();
     window.renderLeaveSummaryTable();
     window.initAndRenderDailyReadinessTab();
+    if (typeof window.loadAdminRecruitData === 'function') {
+        window.loadAdminRecruitData();
+    }
 };
 
 window.switchAdminTab = function(tab) {
     const map = {
         emp: ['btnTabEmp', 'section-admin-emp'],
         leave: ['btnTabLeave', 'section-admin-leave'],
+        payroll: ['btnTabPayroll', 'section-admin-payroll'],
         acc: ['btnTabAcc', 'section-admin-acc'],
         warn: ['btnTabWarn', 'section-admin-warn'],
-        payroll: ['btnTabPayroll', 'section-admin-payroll'],
         eval: ['btnTabEval', 'section-admin-eval'],
-        contact: ['btnTabContact', 'section-admin-contact'],
-        cert: ['btnTabCert', 'section-admin-cert']
+        cert: ['btnTabCert', 'section-admin-cert'],
+        recruit: ['btnTabRecruit', 'section-admin-recruit'],
+        contact: ['btnTabContact', 'section-admin-contact']
     };
     Object.values(map).forEach(([b, s]) => {
         document.getElementById(b)?.classList.remove('active');
@@ -166,7 +170,13 @@ window.switchAdminTab = function(tab) {
     document.getElementById(map[tab][0])?.classList.add('active');
     document.getElementById(map[tab][1])?.classList.remove('d-none');
 
-    if (tab === 'payroll') {
+    if (tab === 'leave') {
+        window.renderPendingLeave();
+        window.renderManpowerTable();
+        window.renderLeaveSummaryTable();
+        window.loadLeaveHistoryTable();
+        window.initAndRenderDailyReadinessTab();
+    } else if (tab === 'payroll') {
         const ySel = document.getElementById('filterPayrollYear');
         const curY = new Date().getFullYear();
         if (ySel && ySel.options.length === 0) {
@@ -187,6 +197,10 @@ window.switchAdminTab = function(tab) {
         window.filterAdminEvalTable();
     } else if (tab === 'cert') {
         window.filterAdminCertTable();
+    } else if (tab === 'recruit') {
+        if (typeof window.loadAdminRecruitData === 'function') {
+            window.loadAdminRecruitData();
+        }
     }
 };
 
@@ -211,7 +225,7 @@ window.filterTable = function() {
         if (grp !== 'ALL' && d.empGroup !== grp) return false;
         if (typ !== 'ALL' && d.employmentType !== typ) return false;
         if (q) {
-            const hay = [d.id, d.name, d.nickname, d.position, d.truckPlate, d.phone].join(' ').toLowerCase();
+            const hay = [d.id, d.name, d.nickname, d.position, d.truckPlate, d.phone, d.baseYard].join(' ').toLowerCase();
             if (!hay.includes(q)) return false;
         }
         return true;
@@ -249,7 +263,7 @@ window.renderTable = function(data) {
     const footer = document.getElementById('tableFooter');
 
     if (list.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="10" class="text-center py-5 text-muted">ไม่พบข้อมูลพนักงาน</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="9" class="text-center py-5 text-muted">ไม่พบข้อมูลพนักงาน</td></tr>';
         if (footer) footer.innerText = 'Total: 0';
         return;
     }
@@ -268,6 +282,10 @@ window.renderTable = function(data) {
         const warnCnt = window.allWarningData.filter(w => w.empId === emp.id).length;
         const accBadge = accCnt ? `<span class="badge bg-warning text-dark rounded-pill">${accCnt}</span>` : '<span class="text-muted">-</span>';
         const warnBadge = warnCnt ? `<span class="badge bg-danger rounded-pill">${warnCnt}</span>` : '<span class="text-muted">-</span>';
+        const yardInfo = window.resolveYardZoneInfo(emp);
+        const yardBadge = yardInfo.yard !== 'ไม่ระบุลาน / ส่วนกลาง'
+            ? `<div class="small text-info mt-1"><i class="bi bi-geo-alt me-1"></i>${yardInfo.yard} <span class="text-muted">(${yardInfo.source})</span></div>`
+            : '';
 
         let actionBtns = '';
         if (window.currentUser.role !== 'Viewer') {
@@ -293,8 +311,7 @@ window.renderTable = function(data) {
         tr.onclick = () => window.openModal('view', emp.id, emp);
         tr.innerHTML = `
             <td class="ps-4"><span class="font-monospace text-success fw-bold">${emp.id}</span></td>
-            <td><div class="fw-bold text-white">${emp.name}</div><div class="small text-secondary">${emp.nickname || '-'} | ${window.calcAge(emp.birthDate)}</div></td>
-            <td><span class="badge bg-dark border border-secondary text-warning">${emp.empGroup || '-'}</span><br><small class="text-info">${emp.employmentType || '-'}</small></td>
+            <td><div class="fw-bold text-white">${emp.name}</div><div class="small text-secondary">${emp.nickname || '-'} | ${window.calcAge(emp.birthDate)}</div>${yardBadge}</td>
             <td><div class="small text-light">${emp.position || '-'}</div>${emp.truckPlate ? `<small class="text-warning"><i class="bi bi-truck me-1"></i>${emp.truckPlate}</small>` : ''}</td>
             <td class="text-center small text-secondary">${window.calcTenure(emp.startDate)}</td>
             <td class="text-center"><span class="badge rounded-pill ${badgeCls} px-3">${emp.status}</span></td>
@@ -309,10 +326,10 @@ window.renderTable = function(data) {
 
 window.exportEmployeesToCSV = function() {
     const list = window.currentDisplayData.length ? window.currentDisplayData : window.allEmpData;
-    let csv = '\uFEFFรหัสพนักงาน,กลุ่มงาน,สังกัด,สถานะ,ชื่อ-นามสกุล,ชื่อเล่น,เพศ,วันที่เริ่มงาน,เลขบัตรประชาชน,เบอร์โทร,ตำแหน่ง,ทะเบียนรถ,ประเภทรถ,ประเภทใบขับขี่,เลขใบขับขี่,ประกันสังคม,โรงพยาบาล,วันที่พ้นสภาพ,หมายเหตุ\n';
+    let csv = '\uFEFFรหัสพนักงาน,กลุ่มงาน,สังกัด,ลานประจำ,สถานะ,ชื่อ-นามสกุล,ชื่อเล่น,เพศ,วันที่เริ่มงาน,เลขบัตรประชาชน,เบอร์โทร,ตำแหน่ง,ทะเบียนรถ,ประเภทรถ,ประเภทใบขับขี่,เลขใบขับขี่,ประกันสังคม,โรงพยาบาล,วันที่พ้นสภาพ,หมายเหตุ\n';
     const esc = v => `"${String(v || '').replace(/"/g, '""')}"`;
     list.forEach(e => {
-        csv += [e.id, e.empGroup, e.employmentType, e.status, e.name, e.nickname, e.gender, e.startDate, e.idCardNum, e.phone, e.position, e.truckPlate, e.truckType, e.licType, e.licNum, e.ssoType, e.ssoHosp, e.resignDate, e.resignReason].map(esc).join(',') + '\n';
+        csv += [e.id, e.empGroup, e.employmentType, e.baseYard, e.status, e.name, e.nickname, e.gender, e.startDate, e.idCardNum, e.phone, e.position, e.truckPlate, e.truckType, e.licType, e.licNum, e.ssoType, e.ssoHosp, e.resignDate, e.resignReason].map(esc).join(',') + '\n';
     });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
@@ -552,8 +569,10 @@ window.calcLeaveDays = function(sDate, eDate, unit, type, isAltSat = false) {
 
 window.renderPendingLeave = function() {
     const pending = window.allLeaveRequests.filter(r => r.status === 'Pending');
-    document.getElementById('leavePendingCount').innerText = pending.length;
+    const cntEl = document.getElementById('leavePendingCount');
+    if (cntEl) cntEl.innerText = pending.length;
     const tbody = document.getElementById('pendingLeaveBody');
+    if (!tbody) return;
     if (!pending.length) {
         tbody.innerHTML = '<tr><td colspan="7" class="text-center py-5 text-muted">ไม่มีรายการรออนุมัติ</td></tr>';
         return;
@@ -620,7 +639,9 @@ window.filterLeaveHistoryTable = function() {
         const emp = window.allEmpData.find(e => e.id === r.userid) || { name: '' };
         return (r.requestid + r.userid + emp.name).toLowerCase().includes(q);
     });
-    document.getElementById('historyLeaveBody').innerHTML = list.slice(0, 200).map(r => {
+    const tbody = document.getElementById('historyLeaveBody');
+    if (!tbody) return;
+    tbody.innerHTML = list.slice(0, 200).map(r => {
         const emp = window.allEmpData.find(e => e.id === r.userid) || { name: r.userid, isAltSat: false };
         const days = window.calcLeaveDays(r.startdate, r.enddate, r.leaveunit, r.leavetype, emp.isAltSat);
         return `<tr>
@@ -689,8 +710,9 @@ window.renderLeaveSummaryTable = function() {
         const eY = window.safeDate(r.enddate).slice(0, 4);
         return String(yr) >= sY && String(yr) <= eY;
     });
-
-    document.getElementById('leaveSummaryBody').innerHTML = activeEmps.map(e => {
+    const tbody = document.getElementById('leaveSummaryBody');
+    if (!tbody) return;
+    tbody.innerHTML = activeEmps.map(e => {
         const my = approved.filter(r => r.userid === e.id);
         const sumType = fn => my.filter(fn).reduce((s, r) => s + window.calcLeaveDaysForYear(r.startdate, r.enddate, r.leaveunit, r.leavetype, e.isAltSat, yr), 0);
         return `<tr>
@@ -809,31 +831,72 @@ window.renderManpowerTable = function() {
     const q = (document.getElementById('mpSearchInput')?.value || '').toLowerCase();
 
     const respMap = {};
-    window.allPlanResponses.filter(r => r.campaign_id === campId).forEach(r => { respMap[r.userid] = r; });
-    const sWin = camp ? new Date(new Date(camp.start_date).getTime() - 10 * 86400000).toISOString().slice(0, 10) : '';
-    const eWin = camp ? new Date(new Date(camp.end_date).getTime() + 10 * 86400000).toISOString().slice(0, 10) : '';
+    window.allPlanResponses
+        .filter(r => String(r.campaign_id || '') === String(campId))
+        .forEach(r => { respMap[String(r.userid || '').trim().toUpperCase()] = r; });
+
+    const sCamp = camp ? window.safeDate(camp.start_date) : '';
+    const eCamp = camp ? window.safeDate(camp.end_date) : '';
+    const sWin = sCamp ? new Date(sCamp + 'T00:00:00').getTime() - 10 * 86400000 : 0;
+    const eWin = eCamp ? new Date(eCamp + 'T00:00:00').getTime() + 10 * 86400000 : 0;
 
     const rows = window.allEmpData.filter(e => e.status === 'Active').map(emp => {
-        const resp = respMap[emp.id];
-        const leaves = window.allLeaveRequests.filter(l => l.userid === emp.id && ['Approved', 'Pending'].includes(l.status) && l.enddate >= sWin && l.startdate <= eWin);
-        let categoryKey = 'no_response', label = 'ยังไม่ตอบแผน', missingLeave = false;
+        const normId = String(emp.id || '').trim().toUpperCase();
+        const resp = respMap[normId];
+        const leaves = window.allLeaveRequests.filter(l => {
+            if (String(l.userid || '').trim().toUpperCase() !== normId) return false;
+            if (!['Approved', 'Pending'].includes(l.status)) return false;
+            const ls = window.safeDate(l.startdate);
+            const le = window.safeDate(l.enddate);
+            if (!ls || !le || !sWin || !eWin) return false;
+            const lStartTs = new Date(ls + 'T00:00:00').getTime();
+            const lEndTs = new Date(le + 'T00:00:00').getTime();
+            return lEndTs >= sWin && lStartTs <= eWin;
+        });
+
+        let categoryKey = 'no_response';
+        let label = 'ยังไม่ตอบแผน';
+        let missingLeave = false;
+
         if (resp) {
-            if (resp.choice === 'READY_WORK') { categoryKey = 'ready_work'; label = MP_LABELS.READY_WORK; }
-            else if (resp.choice === 'NOT_READY') { categoryKey = 'not_ready'; label = MP_LABELS.NOT_READY; }
-            else {
+            if (resp.choice === 'READY_WORK') {
+                categoryKey = 'ready_work';
+                label = MP_LABELS.READY_WORK;
+            } else if (resp.choice === 'NOT_READY') {
+                categoryKey = 'not_ready';
+                label = MP_LABELS.NOT_READY;
+            } else {
                 categoryKey = 'extra_leave';
                 label = MP_LABELS[resp.choice] || resp.choice;
-                if (leaves.length === 0) { missingLeave = true; label += ' (ยังไม่ลงใบลา)'; }
+                if (leaves.length === 0) {
+                    missingLeave = true;
+                    label += ' (ยังไม่ลงใบลา)';
+                }
             }
+        } else if (leaves.length > 0) {
+            const hasBefore = leaves.some(l => sCamp && window.safeDate(l.startdate) < sCamp);
+            const hasAfter = leaves.some(l => eCamp && window.safeDate(l.enddate) > eCamp);
+            categoryKey = 'extra_leave';
+            if (hasBefore && hasAfter) label = MP_LABELS.LEAVE_BOTH + ' (จากใบลา)';
+            else if (hasBefore) label = MP_LABELS.LEAVE_BEFORE + ' (จากใบลา)';
+            else if (hasAfter) label = MP_LABELS.LEAVE_AFTER + ' (จากใบลา)';
+            else label = 'แจ้งลาช่วงเทศกาล (จากใบลา)';
         }
+
+        const yardName = resp?.location || window.resolveYardZone(emp);
         return {
-            empId: emp.id, name: emp.name, location: resp?.location || '',
-            categoryKey, label, missingLeave, note: resp?.note || '',
-            leaveRanges: leaves.map(l => `${l.leavetype}: ${l.startdate} ถึง ${l.enddate} (${l.status})`).join('<br>')
+            empId: emp.id,
+            name: emp.name,
+            location: yardName,
+            categoryKey,
+            label,
+            missingLeave,
+            note: resp?.note || '',
+            leaveRanges: leaves.map(l => `${l.leavetype}: ${window.safeDate(l.startdate)} ถึง ${window.safeDate(l.enddate)} (${l.status})`).join('<br>')
         };
     });
 
-    const byLoc = rows.filter(r => locFilter === 'ALL' ? true : (locFilter === 'UNSPECIFIED' ? !r.location : r.location === locFilter));
+    const byLoc = rows.filter(r => locFilter === 'ALL' ? true : (locFilter === 'UNSPECIFIED' ? (!r.location || r.location === 'ไม่ระบุลาน / ส่วนกลาง') : r.location === locFilter));
     document.getElementById('mpStatReady').innerText = byLoc.filter(r => r.categoryKey === 'ready_work').length;
     document.getElementById('mpStatNotReady').innerText = byLoc.filter(r => r.categoryKey === 'not_ready').length;
     document.getElementById('mpStatLeave').innerText = byLoc.filter(r => r.categoryKey === 'extra_leave').length;
@@ -959,9 +1022,9 @@ window.resolveYardZoneInfo = function(emp) {
     let loc = '';
     let source = 'ไม่ระบุ';
 
-    if (planResp && String(planResp.location || '').trim()) {
-        loc = String(planResp.location).trim();
-        source = 'แผนเทศกาล';
+    if (emp.baseYard && String(emp.baseYard).trim()) {
+        loc = String(emp.baseYard).trim();
+        source = 'ลานประจำ';
     } else if (Array.isArray(window.allLeaveRequests)) {
         const latestLeave = window.allLeaveRequests
             .filter(l => String(l.userid || '').trim().toUpperCase() === String(emp.id || '').trim().toUpperCase() && String(l.location || '').trim() !== '')
@@ -974,6 +1037,11 @@ window.resolveYardZoneInfo = function(emp) {
             loc = String(latestLeave.location).trim();
             source = 'ประวัติการลา';
         }
+    }
+
+    if (!loc && planResp && String(planResp.location || '').trim()) {
+        loc = String(planResp.location).trim();
+        source = 'แผนเทศกาล';
     }
 
     const combined = `${loc} ${rawText}`;
@@ -1115,23 +1183,12 @@ window.renderDailyReadiness = function() {
     const summaryCardsHtml = `
         <div class="row g-2 mb-3">
             ${yardsOrder.map(y => {
-                const list = byYard[y] || [];
-                const cnt = list.length;
-                const vehMap = {};
-                list.forEach(e => {
-                    vehMap[e._vehCat] = (vehMap[e._vehCat] || 0) + 1;
-                });
-                const vehTags = Object.entries(vehMap).sort((a, b) => b[1] - a[1])
-                    .map(([k, v]) => `<span class="badge bg-dark border border-secondary text-light me-1 mb-1">${k}: <b class="text-warning">${v}</b></span>`)
-                    .join('');
+                const cnt = (byYard[y] || []).length;
                 return `
                 <div class="col-md-6 col-xl-3">
-                    <div class="stat-card h-100 border-success border-opacity-50">
-                        <div class="d-flex justify-content-between align-items-start mb-2">
-                            <div class="small text-info fw-bold">${y}</div>
-                            <h4 class="fw-bold text-success mb-0">${cnt} <span class="fs-6 fw-normal text-muted">คน</span></h4>
-                        </div>
-                        <div class="small">${vehTags || '<span class="text-muted">- ไม่มีรายการ -</span>'}</div>
+                    <div class="stat-card h-100 border-success border-opacity-50 d-flex justify-content-between align-items-center">
+                        <div class="small text-info fw-bold">${y}</div>
+                        <h4 class="fw-bold text-success mb-0">${cnt} <span class="fs-6 fw-normal text-muted">คน</span></h4>
                     </div>
                 </div>`;
             }).join('')}
@@ -1139,15 +1196,6 @@ window.renderDailyReadiness = function() {
 
     const detailSectionsHtml = yardsOrder.filter(y => (byYard[y] || []).length > 0).map(y => {
         const list = byYard[y];
-        const vehGroups = {};
-        list.forEach(e => {
-            if (!vehGroups[e._vehCat]) vehGroups[e._vehCat] = [];
-            vehGroups[e._vehCat].push(e);
-        });
-        const vehSummaryLine = Object.entries(vehGroups).sort((a, b) => b[1].length - a[1].length)
-            .map(([k, arr]) => `<span class="badge bg-warning bg-opacity-10 text-warning border border-warning border-opacity-25 rounded-pill px-2 py-1">${k} (${arr.length})</span>`)
-            .join(' ');
-
         const rowsHtml = list.map(e => `
             <tr>
                 <td class="ps-3 font-monospace text-success fw-bold">${e.id}</td>
@@ -1157,7 +1205,7 @@ window.renderDailyReadiness = function() {
                 </td>
                 <td class="small text-info">${e._vehCat}</td>
                 <td class="small text-light">${e.position || '-'}</td>
-                <td class="small font-monospace text-warning">${e.truckPlate || '-'}</td>
+                <td class="small font-monospace text-light">${e.truckPlate || '-'}</td>
                 <td class="small text-secondary">${e.employmentType || '-'}</td>
                 <td class="small text-muted">${e._yardSource}</td>
             </tr>`).join('');
@@ -1166,10 +1214,9 @@ window.renderDailyReadiness = function() {
             <div class="card bg-transparent border-secondary border-opacity-25 mb-3">
                 <div class="card-header border-secondary border-opacity-25 d-flex justify-content-between align-items-center flex-wrap gap-2">
                     <div>
-                        <b class="text-warning">${y}</b>
+                        <b class="text-light">${y}</b>
                         <span class="badge bg-success text-dark rounded-pill ms-2">${list.length} คน</span>
                     </div>
-                    <div class="d-flex flex-wrap gap-1">${vehSummaryLine}</div>
                 </div>
                 <div class="card-body p-0">
                     <div class="table-responsive" style="min-height:auto; max-height:320px;">
@@ -1410,11 +1457,13 @@ window.renderSafetyDoc2 = function() {
     const comp = document.getElementById('doc2CompanyName')?.value.trim() || 'ห้างหุ้นส่วนจำกัด วีเคที ทรานสปอร์ต';
     const stF = document.getElementById('doc2StatusFilter')?.value || 'Active';
     const yrF = document.getElementById('doc2YearFilter')?.value || 'all';
+    const yardF = document.getElementById('doc2YardFilter')?.value || 'ALL';
     const targetY = yrF !== 'all' ? parseInt(yrF, 10) : null;
     const includeJoint = (document.getElementById('doc2ScopeFilter')?.value || 'company') === 'all';
 
     const filtered = window.allEmpData.filter(e => {
         if (window.isSystemDummyAccount(e)) return false;
+        if (yardF !== 'ALL' && window.resolveYardZone(e) !== yardF) return false;
         if (!targetY) return stF === 'Active' ? e.status === 'Active' : true;
         const sy = window.parseAnyYearCE(e.startDate), ry = window.parseAnyYearCE(e.resignDate);
         if (sy && sy > targetY) return false;
@@ -1433,8 +1482,9 @@ window.renderSafetyDoc2 = function() {
     const compEmps = [], jointEmps = [];
     filtered.forEach(emp => {
         const info = window.classifyEmpForSafety(emp);
-        if (info.isJoint) { jointEmps.push({ emp, info }); addRow(sJoint, info); }
-        else { compEmps.push({ emp, info }); addRow(info.dept === 'ฝ่ายสำนักงาน' ? sOffice : sTruck, info); addRow(sComp, info); }
+        const yardName = window.resolveYardZone(emp);
+        if (info.isJoint) { jointEmps.push({ emp, info, yardName }); addRow(sJoint, info); }
+        else { compEmps.push({ emp, info, yardName }); addRow(info.dept === 'ฝ่ายสำนักงาน' ? sOffice : sTruck, info); addRow(sComp, info); }
         addRow(sGrand, info);
     });
 
@@ -1445,24 +1495,25 @@ window.renderSafetyDoc2 = function() {
         <td style="border:1px solid #333;padding:4px;text-align:center;">${r.m}</td><td style="border:1px solid #333;padding:4px;text-align:center;">${r.f}</td>
         <td style="border:1px solid #333;padding:4px;text-align:center;font-weight:bold;">${r.t}</td></tr>`;
 
-    const empRows = arr => arr.length ? arr.map(({ emp: e, info: inf }, i) => `<tr>
+    const empRows = arr => arr.length ? arr.map(({ emp: e, info: inf, yardName }, i) => `<tr>
         <td style="border:1px solid #333;padding:4px;text-align:center;">${i + 1}</td>
         <td class="xl-text" style="border:1px solid #333;padding:4px;text-align:center;">${e.id}</td>
         <td style="border:1px solid #333;padding:4px 6px;">${e.name}</td>
         <td style="border:1px solid #333;padding:4px;text-align:center;">${inf.gender}</td>
         <td style="border:1px solid #333;padding:4px;text-align:center;">${inf.nationality}</td>
         <td style="border:1px solid #333;padding:4px 6px;">${e.position || '-'}</td>
-        <td style="border:1px solid #333;padding:4px;text-align:center;">${inf.dept}</td>
+        <td style="border:1px solid #333;padding:4px;text-align:center;">${yardName}</td>
         <td class="xl-text" style="border:1px solid #333;padding:4px;text-align:center;">${window.formatDate(e.startDate)}</td>
         <td style="border:1px solid #333;padding:4px;text-align:center;">${e.status === 'Resigned' ? `ลาออก (${window.formatDate(e.resignDate)})` : (e.status === 'Suspended' ? 'พักงาน' : 'ทำงานปกติ')}</td>
     </tr>`).join('') : '<tr><td colspan="9" style="border:1px solid #333;padding:10px;text-align:center;color:#666;">- ไม่มีรายชื่อ -</td></tr>';
 
     const todayTh = new Date().toLocaleDateString('th-TH', { year: 'numeric', month: 'long', day: 'numeric' });
+    const yardTitle = yardF === 'ALL' ? 'ทุกลาน' : `ประจำลาน: ${yardF}`;
     container.innerHTML = `<div style="font-family:Sarabun,sans-serif;color:#000;font-size:11.5px;">
         <div style="text-align:center;margin-bottom:10px;">
             <div style="font-size:16px;font-weight:bold;">ทะเบียนลูกจ้าง และยอดสรุปจำนวนลูกจ้าง (เอกสารตรวจความปลอดภัยฯ ข้อ 2)</div>
             <div style="font-size:13.5px;font-weight:bold;">สถานประกอบกิจการ: ${comp}</div>
-            <div style="font-size:11px;color:#444;">ข้อมูล ณ วันที่ ${todayTh} | ${targetY ? 'พ.ศ. ' + (targetY + 543) : 'ทุกปี'}</div>
+            <div style="font-size:11px;color:#444;">ข้อมูล ณ วันที่ ${todayTh} | ${yardTitle} | ${targetY ? 'พ.ศ. ' + (targetY + 543) : 'ทุกปี'}</div>
         </div>
         <div style="font-weight:bold;margin-bottom:5px;">ส่วนที่ 1 : ตารางสรุปจำนวนลูกจ้าง</div>
         <table style="width:100%;border-collapse:collapse;margin-bottom:16px;">
@@ -1477,10 +1528,10 @@ window.renderSafetyDoc2 = function() {
         </table>
         <div style="font-weight:bold;margin-bottom:5px;">ส่วนที่ 2 : ทะเบียนรายชื่อลูกจ้าง หจก. (${compEmps.length} คน)</div>
         <table style="width:100%;border-collapse:collapse;margin-bottom:16px;font-size:11px;">
-            <thead><tr style="background:#e9ecef;"><th style="border:1px solid #333;padding:5px;">ลำดับ</th><th style="border:1px solid #333;padding:5px;">รหัส</th><th style="border:1px solid #333;padding:5px;">ชื่อ-นามสกุล</th><th style="border:1px solid #333;padding:5px;">เพศ</th><th style="border:1px solid #333;padding:5px;">สัญชาติ</th><th style="border:1px solid #333;padding:5px;">ตำแหน่ง</th><th style="border:1px solid #333;padding:5px;">ฝ่าย</th><th style="border:1px solid #333;padding:5px;">วันเริ่มงาน</th><th style="border:1px solid #333;padding:5px;">สถานะ</th></tr></thead>
+            <thead><tr style="background:#e9ecef;"><th style="border:1px solid #333;padding:5px;">ลำดับ</th><th style="border:1px solid #333;padding:5px;">รหัส</th><th style="border:1px solid #333;padding:5px;">ชื่อ-นามสกุล</th><th style="border:1px solid #333;padding:5px;">เพศ</th><th style="border:1px solid #333;padding:5px;">สัญชาติ</th><th style="border:1px solid #333;padding:5px;">ตำแหน่ง</th><th style="border:1px solid #333;padding:5px;">ลานประจำ</th><th style="border:1px solid #333;padding:5px;">วันเริ่มงาน</th><th style="border:1px solid #333;padding:5px;">สถานะ</th></tr></thead>
             <tbody>${empRows(compEmps)}</tbody>
         </table>
-        ${includeJoint ? `<div style="font-weight:bold;margin-bottom:5px;">ส่วนที่ 2.2 : ทะเบียนพนักงานรถร่วมบริการ (${jointEmps.length} คน)</div><table style="width:100%;border-collapse:collapse;margin-bottom:16px;font-size:11px;"><thead><tr style="background:#fff3cd;"><th style="border:1px solid #333;padding:5px;">ลำดับ</th><th style="border:1px solid #333;padding:5px;">รหัส</th><th style="border:1px solid #333;padding:5px;">ชื่อ-นามสกุล</th><th style="border:1px solid #333;padding:5px;">เพศ</th><th style="border:1px solid #333;padding:5px;">สัญชาติ</th><th style="border:1px solid #333;padding:5px;">ตำแหน่ง</th><th style="border:1px solid #333;padding:5px;">ประเภท</th><th style="border:1px solid #333;padding:5px;">วันเริ่ม</th><th style="border:1px solid #333;padding:5px;">สถานะ</th></tr></thead><tbody>${empRows(jointEmps)}</tbody></table>` : ''}
+        ${includeJoint ? `<div style="font-weight:bold;margin-bottom:5px;">ส่วนที่ 2.2 : ทะเบียนพนักงานรถร่วมบริการ (${jointEmps.length} คน)</div><table style="width:100%;border-collapse:collapse;margin-bottom:16px;font-size:11px;"><thead><tr style="background:#fff3cd;"><th style="border:1px solid #333;padding:5px;">ลำดับ</th><th style="border:1px solid #333;padding:5px;">รหัส</th><th style="border:1px solid #333;padding:5px;">ชื่อ-นามสกุล</th><th style="border:1px solid #333;padding:5px;">เพศ</th><th style="border:1px solid #333;padding:5px;">สัญชาติ</th><th style="border:1px solid #333;padding:5px;">ตำแหน่ง</th><th style="border:1px solid #333;padding:5px;">ลานประจำ</th><th style="border:1px solid #333;padding:5px;">วันเริ่ม</th><th style="border:1px solid #333;padding:5px;">สถานะ</th></tr></thead><tbody>${empRows(jointEmps)}</tbody></table>` : ''}
         <div style="display:flex;justify-content:space-between;margin-top:24px;padding:0 30px;">
             <div style="text-align:center;">ลงชื่อ .................................................. ผู้จัดทำข้อมูล<br>( .................................................. )<br>วันที่ ........ / ........ / ............</div>
             <div style="text-align:center;">ลงชื่อ .................................................. นายจ้าง / ผู้มีอำนาจ<br>( .................................................. )<br>วันที่ ........ / ........ / ............</div>
@@ -1721,12 +1772,18 @@ window.filterPayrollTable = function() {
     document.getElementById('adminPayrollTableBody').innerHTML = filtered.map(r => {
         const slips = window.allPayrollData.filter(p => p.empId === r.id);
         const matched = slips.filter(p => p.payMonth && p.payMonth.startsWith(period));
+        const hasUnsent = matched.some(p => !p.isSent);
         let net = 0, sso = 0;
         matched.forEach(s => { slipCount++; net += s.netSalary; sso += s.deducts[1] || 0; totalNet += s.netSalary; totalSSO += (s.deducts[1] || 0) * 2; });
         const baseSal = slips.length ? slips[0].baseSalary : Number(r.appSalary || r.reqSalary || 0);
+        const statusBadge = !matched.length
+            ? ''
+            : (hasUnsent
+                ? '<span class="badge bg-warning text-dark ms-1">รอส่ง</span>'
+                : '<span class="badge bg-success text-dark ms-1">ส่งแล้ว</span>');
         return `<tr style="cursor:pointer;" onclick="if(!event.target.closest('button')) window.openPayrollHistory('${r.id}')">
             <td class="ps-4 text-warning font-monospace fw-bold">${r.id}</td>
-            <td><b>${r.name}</b>${matched.length ? '<i class="bi bi-check-circle-fill text-success ms-1"></i>' : ''}</td>
+            <td><b>${r.name}</b>${statusBadge}</td>
             <td class="small">${r.position || '-'}</td>
             <td class="text-end">${window.numberWithCommas(baseSal)}</td>
             <td class="text-end text-success fw-bold">${matched.length ? window.numberWithCommas(net) : '-'}</td>
@@ -1739,6 +1796,59 @@ window.filterPayrollTable = function() {
     document.getElementById('statPayrollNet').innerText = window.numberWithCommas(totalNet);
     document.getElementById('statPayrollSSO').innerText = window.numberWithCommas(totalSSO);
     document.getElementById('statPayrollCount').innerText = slipCount;
+    window.renderPayrollSendToolbar(yr, mo);
+};
+
+window.renderPayrollSendToolbar = function(yr, mo) {
+    const filterRow = document.querySelector('#section-admin-payroll .d-flex.flex-wrap.gap-2');
+    if (!filterRow) return;
+    let bar = document.getElementById('payrollBatchSendBar');
+    if (!bar) {
+        bar = document.createElement('div');
+        bar.id = 'payrollBatchSendBar';
+        bar.className = 'ms-auto d-flex align-items-center gap-2 flex-wrap';
+        filterRow.appendChild(bar);
+    }
+
+    const period = mo === 'all' ? yr : `${yr}-${mo}`;
+    const unsentList = window.allPayrollData.filter(p => p.payMonth && p.payMonth.startsWith(period) && !p.isSent);
+
+    bar.innerHTML = `
+        <span class="badge ${unsentList.length ? 'bg-warning text-dark' : 'bg-secondary'} rounded-pill px-3 py-2">
+            รอส่งงวด ${period}: ${unsentList.length} คน
+        </span>
+        <button type="button" class="btn btn-sm btn-success text-dark fw-bold rounded-pill px-3" ${unsentList.length ? '' : 'disabled'} onclick="window.sendMonthlyPayslipsBatch('${period}')">
+            <i class="bi bi-send-check-fill me-1"></i>ทยอยส่งสลิปที่ทำเสร็จแล้ว (${unsentList.length})
+        </button>
+    `;
+};
+
+window.sendMonthlyPayslipsBatch = async function(period) {
+    const unsentList = window.allPayrollData.filter(p => p.payMonth && p.payMonth.startsWith(period) && !p.isSent);
+    if (!unsentList.length) {
+        return Swal.fire('แจ้งเตือน', 'ไม่มีสลิปรอส่งในงวดที่เลือก', 'info');
+    }
+    const namesPreview = unsentList.slice(0, 8).map(x => `• ${x.empName} (${x.empId})`).join('<br>') + (unsentList.length > 8 ? `<br>...และอีก ${unsentList.length - 8} คน` : '');
+    const r = await Swal.fire({
+        title: `ยืนยันส่งสลิปงวด ${period}?`,
+        html: `<div class="text-start small">ระบบจะส่งสลิปเฉพาะคนที่บันทึกไว้แล้วและยังไม่ถูกส่ง (${unsentList.length} รายการ) ให้พนักงานเห็นในหน้า User:<br><br>${namesPreview}</div>`,
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonText: 'ยืนยันส่งสลิป',
+        cancelButtonText: 'ยกเลิก',
+        confirmButtonColor: '#00E676'
+    });
+    if (!r.isConfirmed) return;
+
+    Swal.fire({ title: 'กำลังส่งสลิปเงินเดือน...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+    const res = await window.callAPI({ action: 'sendMonthlyPayslips', period });
+    Swal.close();
+    if (res.success) {
+        Swal.fire('สำเร็จ', res.message, 'success');
+        window.loadAdminData();
+    } else {
+        Swal.fire('ผิดพลาด', res.message, 'error');
+    }
 };
 
 window.openPayrollModal = function(empId, isEdit = false, mData = null) {
@@ -1799,7 +1909,8 @@ window.submitPayrollForm = async function(e) {
         baseSalary: Number(document.getElementById('pr_baseSalary').value || 0), prefix: document.getElementById('pr_prefix').value,
         firstName: document.getElementById('pr_firstName').value, lastName: document.getElementById('pr_lastName').value,
         position: document.getElementById('pr_position').value, inc9Name: document.getElementById('pr_inc9_name').value,
-        inc10Name: document.getElementById('pr_inc10_name').value, dec9Name: document.getElementById('pr_dec9_name').value, dec10Name: document.getElementById('pr_dec10_name').value
+        inc10Name: document.getElementById('pr_inc10_name').value, dec9Name: document.getElementById('pr_dec9_name').value, dec10Name: document.getElementById('pr_dec10_name').value,
+        isSent: false
     };
     let inc = 0, dec = 0;
     for (let i = 1; i <= 10; i++) {
@@ -1816,39 +1927,280 @@ window.openPayrollHistory = function(empId) {
     const slips = window.allPayrollData.filter(p => p.empId === empId);
     document.getElementById('payrollHistoryBody').innerHTML = slips.map(s => `
         <tr>
-            <td class="ps-4 text-start">${window.formatDate(s.payDate)}</td>
+            <td class="ps-4 text-start">${window.formatDate(s.payDate)} ${s.isSent ? '<span class="badge bg-success text-dark ms-1">ส่งแล้ว</span>' : '<span class="badge bg-warning text-dark ms-1">รอส่ง</span>'}</td>
             <td class="text-end">${window.numberWithCommas(s.totalIncome)}</td>
             <td class="text-end text-danger">${window.numberWithCommas(s.totalDeduct)}</td>
             <td class="text-end text-warning fw-bold">${window.numberWithCommas(s.netSalary)}</td>
             <td><button class="btn btn-sm btn-warning text-dark py-0 px-2 rounded-pill" onclick="window.printPayslipOnFly('${s.empId}','${s.payMonth}')"><i class="bi bi-printer"></i> พิมพ์</button></td>
-            <td class="pe-4">
-                <button class="btn btn-sm btn-outline-success rounded-circle me-1" onclick="window.editPayroll('${s.empId}','${s.payMonth}')"><i class="bi bi-pencil"></i></button>
+            <td class="pe-4 text-nowrap">
+                <button class="btn btn-sm ${s.isSent ? 'btn-outline-secondary' : 'btn-outline-success'} rounded-circle me-1" title="${s.isSent ? 'ดึงกลับเป็นรอส่ง' : 'ส่งสลิปคนนี้ทันที'}" onclick="window.toggleSinglePayslipSent('${s.empId}','${s.payMonth}',${!s.isSent})"><i class="bi ${s.isSent ? 'bi-arrow-counterclockwise' : 'bi-send'}"></i></button>
+                <button class="btn btn-sm btn-outline-info rounded-circle me-1" onclick="window.editPayroll('${s.empId}','${s.payMonth}')"><i class="bi bi-pencil"></i></button>
                 <button class="btn btn-sm btn-outline-danger rounded-circle" onclick="window.deletePayslip('${s.empId}','${s.payMonth}')"><i class="bi bi-trash"></i></button>
             </td>
         </tr>`).join('') || '<tr><td colspan="6" class="py-4 text-muted">ไม่มีประวัติ</td></tr>';
     window.showModalSafe('payrollHistoryModal');
 };
 
+window.toggleSinglePayslipSent = async function(empId, payMonth, isSent) {
+    const res = await window.callAPI({ action: 'setSinglePayslipSent', empId, payMonth, isSent });
+    if (res.success) {
+        Swal.fire('สำเร็จ', res.message, 'success');
+        bootstrap.Modal.getInstance(document.getElementById('payrollHistoryModal'))?.hide();
+        window.loadAdminData();
+    } else {
+        Swal.fire('ผิดพลาด', res.message, 'error');
+    }
+};
+
+window.numberToThaiBahtText = function(amount) {
+    const num = Number(amount);
+    if (!Number.isFinite(num)) return '-';
+    const fixed = num.toFixed(2);
+    const [intPartStr, satangStr] = fixed.split('.');
+    const intNum = parseInt(intPartStr, 10);
+    const satangNum = parseInt(satangStr, 10);
+
+    const digits = ['', 'หนึ่ง', 'สอง', 'สาม', 'สี่', 'ห้า', 'หก', 'เจ็ด', 'แปด', 'เก้า'];
+    const places = ['', 'สิบ', 'ร้อย', 'พัน', 'หมื่น', 'แสน'];
+
+    const readUnderMillion = (n) => {
+        if (n <= 0) return '';
+        const str = String(n);
+        let out = '';
+        const len = str.length;
+        for (let i = 0; i < len; i++) {
+            const d = parseInt(str[i], 10);
+            const pos = len - i - 1;
+            if (d === 0) continue;
+            if (pos === 1 && d === 1) {
+                out += 'สิบ';
+            } else if (pos === 1 && d === 2) {
+                out += 'ยี่สิบ';
+            } else if (pos === 0 && d === 1 && len > 1) {
+                out += 'เอ็ด';
+            } else {
+                out += digits[d] + places[pos];
+            }
+        }
+        return out;
+    };
+
+    const readBaht = (n) => {
+        if (n === 0) return 'ศูนย์บาท';
+        const millions = Math.floor(n / 1000000);
+        const rem = n % 1000000;
+        let out = '';
+        if (millions > 0) out += readBaht(millions).replace(/บาท$/, '') + 'ล้าน';
+        out += readUnderMillion(rem);
+        return out + 'บาท';
+    };
+
+    if (satangNum === 0) return readBaht(intNum) + 'ถ้วน';
+    return readBaht(intNum) + readUnderMillion(satangNum) + 'สตางค์';
+};
+
 window.printPayslipOnFly = function(empId, payMonth, slipObj = null) {
     const s = slipObj || window.allPayrollData.find(p => p.empId === empId && p.payMonth === payMonth);
     if (!s) return;
-    let labels = { inc9Name: 'รายได้อื่นๆ 1', inc10Name: 'รายได้อื่นๆ 2', dec9Name: 'ค่างวดรถส่วนตัว', dec10Name: 'ค่าค้างตู้ / อื่นๆ' };
-    try { if (s.note) labels = { ...labels, ...JSON.parse(s.note) }; } catch (e) {}
-    const incLabels = ['ประกันสังคม (ออกให้)', 'ค่าเที่ยว', 'ค่ายกขน', 'ค่าดูแลลูกพ่วง', 'เบี้ยขยัน', 'เบี้ยพิเศษ', 'เบี้ยเลี้ยง', 'ค่าล่วงเวลา', labels.inc9Name, labels.inc10Name];
-    const decLabels = ['ภาษี ณ ที่จ่าย', 'ประกันสังคม', 'เงินประกัน', 'เบิกล่วงหน้า', 'ค่าไฟ', 'ผ่อนโทรศัพท์', 'เงินกู้ยืม', 'ค่าเสียหายรถ', labels.dec9Name, labels.dec10Name];
-    const w = window.open('', '_blank');
+    const targetId = String(s.empId || '').trim().toUpperCase();
+    const emp = window.allEmpData.find(e => String(e.id || '').trim().toUpperCase() === targetId) || {};
+    const curUserObj = (window.currentUserData && String(window.currentUserData.id || '').trim().toUpperCase() === targetId)
+        ? window.currentUserData
+        : {};
+    let meta = { inc9Name: 'รายได้อื่นๆ 1', inc10Name: 'รายได้อื่นๆ 2', dec9Name: 'ค่างวดรถส่วนตัว', dec10Name: 'ค่าค้างตู้ / อื่นๆ', position: '' };
+    if (typeof window.parsePayrollNoteMeta === 'function') {
+        meta = { ...meta, ...window.parsePayrollNoteMeta(s.note) };
+    } else if (s.note) {
+        try { meta = { ...meta, ...JSON.parse(s.note) }; } catch (e) {}
+    }
+
+    const incomeRows = [
+        { label: 'เงินเดือน ค่าจ้าง', val: s.baseSalary },
+        { label: 'ประกันสังคม (ออกให้)', val: s.incomes?.[0] },
+        { label: 'ค่าเที่ยว', val: s.incomes?.[1] },
+        { label: 'ค่ายกขน', val: s.incomes?.[2] },
+        { label: 'ค่าดูแลลูกพ่วง/หาง', val: s.incomes?.[3] },
+        { label: 'เบี้ยขยัน', val: s.incomes?.[4] },
+        { label: 'เบี้ยพิเศษ', val: s.incomes?.[5] },
+        { label: 'เบี้ยเลี้ยง', val: s.incomes?.[6] },
+        { label: 'ค่าล่วงเวลา', val: s.incomes?.[7] },
+        { label: meta.inc9Name, val: s.incomes?.[8] },
+        { label: meta.inc10Name, val: s.incomes?.[9] }
+    ];
+
+    const deductRows = [
+        { label: 'ภาษีหัก ณ ที่จ่าย', val: s.deducts?.[0] },
+        { label: 'ประกันสังคม', val: s.deducts?.[1] },
+        { label: 'เงินประกัน', val: s.deducts?.[2] },
+        { label: 'เงินเบิกล่วงหน้า', val: s.deducts?.[3] },
+        { label: 'ค่าไฟ', val: s.deducts?.[4] },
+        { label: 'ค่าผ่อนโทรศัพท์', val: s.deducts?.[5] },
+        { label: 'เงินกู้ยืม', val: s.deducts?.[6] },
+        { label: 'ค่าเสียหายรถ', val: s.deducts?.[7] },
+        { label: meta.dec9Name, val: s.deducts?.[8] },
+        { label: meta.dec10Name, val: s.deducts?.[9] }
+    ];
+
+    const maxRows = Math.max(incomeRows.length, deductRows.length);
+    const bodyRowsHtml = Array.from({ length: maxRows }, (_, idx) => {
+        const inc = incomeRows[idx];
+        const dec = deductRows[idx];
+        const incCell = inc
+            ? `<tr><td class="item-name">${inc.label}</td><td class="item-amt">${window.numberWithCommas(inc.val || 0)}</td><td class="item-unit">บาท</td></tr>`
+            : `<tr><td class="item-name"></td><td class="item-amt"></td><td class="item-unit"></td></tr>`;
+        const decCell = dec
+            ? `<tr><td class="item-name">${dec.label}</td><td class="item-amt">${window.numberWithCommas(dec.val || 0)}</td><td class="item-unit">บาท</td></tr>`
+            : `<tr><td class="item-name"></td><td class="item-amt"></td><td class="item-unit"></td></tr>`;
+
+        const summaryBlock = idx === 3
+            ? `<td rowspan="${maxRows}" class="summary-col">
+                <div class="sum-box">
+                    <div class="sum-line"><span>รวมรายได้</span><b>${window.numberWithCommas(s.totalIncome || 0)} บาท</b></div>
+                    <div class="sum-line"><span>รวมเงินหัก</span><b>${window.numberWithCommas(s.totalDeduct || 0)} บาท</b></div>
+                    <div class="sum-line net-line"><span>รายได้สุทธิ</span><b class="net-amt">${window.numberWithCommas(s.netSalary || 0)} บาท</b></div>
+                    <div class="baht-text">${window.numberToThaiBahtText(s.netSalary || 0)}</div>
+                </div>
+               </td>`
+            : '';
+
+        return `<tr>
+            <td colspan="3" class="sub-cell"><table class="inner-tbl"><tbody>${incCell}</tbody></table></td>
+            <td colspan="3" class="sub-cell"><table class="inner-tbl"><tbody>${decCell}</tbody></table></td>
+            ${summaryBlock}
+        </tr>`;
+    }).join('');
+
+    const payDateThai = new Date(window.safeDate(s.payDate) || Date.now()).toLocaleDateString('th-TH', {
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric'
+    });
+    const positionText = [s.position, emp.position, curUserObj.position]
+        .map(v => String(v || '').trim())
+        .find(v => v && v !== '-') || '-';
+    const logoUrl = new URL('Logo VKT.jpg', window.location.href).href;
+
+    const w = window.open('', '_blank', 'width=960,height=1120');
     if (!w) return;
-    w.document.write(`<!DOCTYPE html><html lang="th"><head><meta charset="UTF-8"><title>Payslip_${s.empId}_${s.payMonth}</title><link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;700&display=swap" rel="stylesheet"><style>body{font-family:Sarabun,sans-serif;max-width:750px;margin:20px auto;color:#000;}table{width:100%;border-collapse:collapse;margin-top:10px;}th,td{border:1px solid #333;padding:6px 10px;}th{background:#f0f0f0;}@media print{.no-print{display:none;}}</style></head><body>
-        <div class="no-print" style="text-align:right;margin-bottom:10px;"><button onclick="window.print()" style="padding:8px 18px;cursor:pointer;">พิมพ์ / บันทึก PDF</button></div>
-        <h2 style="text-align:center;margin:0;">ใบแจ้งเงินเดือน (PAYSLIP)</h2>
-        <p style="text-align:center;margin:4px 0 15px;">ห้างหุ้นส่วนจำกัด วีเคที ทรานสปอร์ต (VKT Transport)</p>
-        <div><b>รหัสพนักงาน:</b> ${s.empId} | <b>ชื่อ-สกุล:</b> ${s.empName} | <b>งวดวันที่:</b> ${window.formatDate(s.payDate)}</div>
-        <table><thead><tr><th>รายการรับ</th><th style="text-align:right;">จำนวนเงิน (บาท)</th><th>รายการหัก</th><th style="text-align:right;">จำนวนเงิน (บาท)</th></tr></thead><tbody>
-        <tr><td>เงินเดือนพื้นฐาน</td><td style="text-align:right;">${window.numberWithCommas(s.baseSalary)}</td><td>${decLabels[0]}</td><td style="text-align:right;">${window.numberWithCommas(s.deducts[0])}</td></tr>
-        ${incLabels.map((lbl, i) => `<tr><td>${lbl}</td><td style="text-align:right;">${window.numberWithCommas(s.incomes[i])}</td><td>${decLabels[i + 1] || ''}</td><td style="text-align:right;">${decLabels[i + 1] ? window.numberWithCommas(s.deducts[i + 1]) : ''}</td></tr>`).join('')}
-        <tr style="font-weight:bold;background:#f8f9fa;"><td>รวมรายรับทั้งหมด</td><td style="text-align:right;">${window.numberWithCommas(s.totalIncome)}</td><td>รวมรายการหักทั้งหมด</td><td style="text-align:right;">${window.numberWithCommas(s.totalDeduct)}</td></tr>
-        </tbody></table>
-        <h3 style="text-align:right;margin-top:15px;">รายได้สุทธิ (Net Salary): ${window.numberWithCommas(s.netSalary)} บาท</h3>
+    w.document.write(`<!DOCTYPE html><html lang="th"><head><meta charset="UTF-8"><title>Payslip_${s.empId}_${s.payMonth}</title>
+        <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+        <style>
+            @page { size: A4 portrait; margin: 12mm 14mm; }
+            * { box-sizing: border-box; }
+            body { font-family: 'Sarabun', sans-serif; color: #111827; background: #f3f4f6; margin: 0; padding: 18px 0; font-size: 13px; line-height: 1.45; }
+            .toolbar { max-width: 780px; margin: 0 auto 12px; display: flex; justify-content: flex-end; gap: 8px; }
+            .btn-print { background: #059669; color: #fff; border: none; padding: 8px 18px; border-radius: 6px; font-family: 'Sarabun', sans-serif; font-weight: 700; font-size: 13px; cursor: pointer; }
+            .slip-page { max-width: 780px; margin: 0 auto; background: #fff; padding: 24px 28px 28px; box-shadow: 0 8px 24px rgba(0,0,0,0.08); }
+            .comp-header { display: flex; align-items: flex-start; gap: 18px; margin-bottom: 16px; }
+            .logo-box { width: 104px; height: 104px; background: #050806; border: 1px solid #d1d5db; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; flex-shrink: 0; overflow: hidden; }
+            .logo-box img { width: 100%; height: 100%; object-fit: cover; display: block; }
+            .logo-fallback { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #00e676; font-weight: 700; font-size: 14px; }
+            .comp-info { font-size: 12.5px; color: #111827; line-height: 1.5; }
+            .comp-name-th { font-size: 14px; font-weight: 700; }
+            .comp-name-en { font-size: 13px; font-weight: 700; }
+            .doc-title { text-align: center; font-size: 17px; font-weight: 700; margin: 14px 0 14px; letter-spacing: 0.4px; }
+            .emp-meta { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; font-size: 13px; font-weight: 700; margin-bottom: 10px; padding: 0 2px; }
+            table.main-tbl { width: 100%; border-collapse: collapse; border: 1px solid #9ca3af; }
+            table.main-tbl thead th { background: #e5e7eb; color: #111827; font-weight: 700; font-size: 13px; text-align: center; border: 1px solid #9ca3af; padding: 7px 8px; }
+            td.sub-cell { padding: 0; border: 1px solid #d1d5db; vertical-align: top; }
+            table.inner-tbl { width: 100%; border-collapse: collapse; }
+            table.inner-tbl td { border: none; padding: 4.5px 8px; font-size: 12.5px; height: 26px; }
+            td.item-name { text-align: left; color: #111827; }
+            td.item-amt { text-align: right; color: #111827; font-variant-numeric: tabular-nums; white-space: nowrap; width: 88px; }
+            td.item-unit { text-align: left; color: #374151; width: 34px; padding-left: 4px !important; }
+            td.summary-col { border: 1px solid #d1d5db; vertical-align: middle; padding: 10px 12px; width: 225px; background: #fafafa; }
+            .sum-line { display: flex; justify-content: space-between; align-items: baseline; font-size: 12.5px; margin-bottom: 6px; gap: 8px; }
+            .sum-line.net-line { margin-top: 8px; padding-top: 6px; border-top: 1px solid #d1d5db; }
+            .net-amt { font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
+            .baht-text { margin-top: 10px; font-size: 12px; font-weight: 600; color: #1f2937; text-align: center; line-height: 1.45; }
+            table.foot-tbl { width: 100%; border-collapse: collapse; border: 1px solid #9ca3af; border-top: none; background: #f9fafb; }
+            table.foot-tbl td { border: 1px solid #d1d5db; padding: 6px 10px; font-size: 12.5px; font-weight: 700; }
+            .foot-inc { width: 35%; }
+            .foot-dec { width: 35%; }
+            .foot-period { width: 30%; text-align: right; }
+            .foot-val { float: right; font-weight: 700; }
+            .sign-area { display: flex; justify-content: space-between; align-items: flex-start; margin-top: 28px; padding: 0 24px; gap: 24px; }
+            .sign-left { width: 42%; text-align: center; font-size: 12.5px; line-height: 1.75; }
+            .sign-right { width: 48%; text-align: center; font-size: 12.5px; line-height: 1.75; position: relative; }
+            .sign-blank-space { height: 52px; }
+            .sign-line { border-bottom: 1px dotted #374151; width: 210px; margin: 0 auto 4px; height: 22px; }
+            .stamp-slot { width: 150px; height: 92px; border: 1px dashed #9ca3af; border-radius: 6px; margin: 8px auto 6px; display: flex; align-items: center; justify-content: center; font-size: 11px; color: #6b7280; }
+            @media print {
+                body { background: #fff; padding: 0; }
+                .no-print { display: none !important; }
+                .slip-page { max-width: 100%; padding: 0; box-shadow: none; }
+                .stamp-slot { border-color: transparent; color: transparent; }
+                * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+            }
+        </style>
+    </head><body>
+        <div class="toolbar no-print">
+            <button class="btn-print" onclick="window.print()">พิมพ์ / บันทึก PDF</button>
+        </div>
+        <div class="slip-page">
+            <div class="comp-header">
+                <div class="logo-box">
+                    <img src="${logoUrl}" alt="Logo VKT" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
+                    <div class="logo-fallback" style="display:none;">VKT<span style="font-size:8px;color:#fff;">TRANSPORT LP.</span></div>
+                </div>
+                <div class="comp-info">
+                    <div class="comp-name-th">ห้างหุ้นส่วนจำกัด วีเคที แอนด์ ทรานสปอร์ต</div>
+                    <div class="comp-name-en">VKT & TRANSPORT LIMITED PARTNERSHIP</div>
+                    <div>เลขที่ 5/12 หมู่ 15 ตำบลคลองสอง อำเภอคลองหลวง จังหวัดปทุมธานี 12120</div>
+                    <div>Tel : 0-2102-1303, Fax : 0-2102-1303, Mobile : 081-906-2079,086-401-8534</div>
+                    <div>เลขประจำตัวผู้เสียภาษีอากร 0-1335-5400-1057</div>
+                </div>
+            </div>
+
+            <div class="doc-title">ใบแจ้งเงินเดือน ( PAY SLIP )</div>
+
+            <div class="emp-meta">
+                <div>รหัสพนักงาน : <span style="font-family:monospace;margin-left:6px;">${s.empId}</span></div>
+                <div>${s.empName}</div>
+                <div>ตำแหน่ง ${positionText}</div>
+            </div>
+
+            <table class="main-tbl">
+                <thead>
+                    <tr>
+                        <th colspan="3" style="width:35%;">รายได้ ( Income )</th>
+                        <th colspan="3" style="width:35%;">รายการหัก ( Deduction )</th>
+                        <th style="width:30%;">สรุปรายได้ ( Total )</th>
+                    </tr>
+                </thead>
+                <tbody>${bodyRowsHtml}</tbody>
+            </table>
+
+            <table class="foot-tbl">
+                <tbody>
+                    <tr>
+                        <td class="foot-inc">รวมรายได้ : <span class="foot-val">${window.numberWithCommas(s.totalIncome || 0)} บาท</span></td>
+                        <td class="foot-dec">รวมเงินหัก : <span class="foot-val">${window.numberWithCommas(s.totalDeduct || 0)} บาท</span></td>
+                        <td class="foot-period">งวดวันที่   ${payDateThai}</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div class="sign-area">
+                <div class="sign-left">
+                    <div class="sign-blank-space"></div>
+                    <div class="sign-line"></div>
+                    <div>( ${s.empName} )</div>
+                    <div>พนักงานผู้รับเงิน</div>
+                    <div>วันที่รับเงิน ${payDateThai}</div>
+                </div>
+                <div class="sign-right">
+                    <div class="sign-line"></div>
+                    <div>( ........................................ )</div>
+                    <div>หุ้นส่วนผู้จัดการ</div>
+                    <div class="stamp-slot">ช่องประทับตราห้างฯ</div>
+                    <div class="sign-line"></div>
+                    <div>( ........................................ )</div>
+                    <div>หุ้นส่วนผู้จัดการ</div>
+                    <div>${payDateThai}</div>
+                </div>
+            </div>
+        </div>
     </body></html>`);
     w.document.close();
 };
@@ -1954,4 +2306,90 @@ window.deleteContact = function() {
         const res = await window.callAPI({ action: 'manageContactData', payload: { action: 'delete', oldGroup: document.getElementById('c_oldGroup').value, oldEmpId: document.getElementById('c_oldEmpId').value } });
         if (res.success) { Swal.fire('สำเร็จ', res.message, 'success'); bootstrap.Modal.getInstance(document.getElementById('contactModal'))?.hide(); window.loadAdminData(); }
     });
+};
+
+window.fillData = function(d, isViewMode) {
+    if (!d) return;
+    const formattedId = window.formatThaiIdMask(d.idCardNum);
+    const yardInfo = window.resolveYardZoneInfo(d);
+    const yardDisplay = (yardInfo.yard && yardInfo.yard !== 'ไม่ระบุลาน / ส่วนกลาง')
+        ? `${yardInfo.yard} (${yardInfo.source})`
+        : (String(d.baseYard || '').trim() || '-');
+
+    if (isViewMode) {
+        document.getElementById('view_fullname').innerText = d.name;
+        document.getElementById('view_nickname_badge').innerText = d.nickname || '-';
+        document.getElementById('view_empId').innerText = d.id;
+        const stEl = document.getElementById('view_status_badge');
+        stEl.innerText = d.status;
+        stEl.className = 'badge rounded-pill fs-6 px-3 py-2 ' + (d.status === 'Active' ? 'bg-success text-black' : 'bg-danger text-white');
+        document.getElementById('view_birthDate').innerText = window.formatDate(d.birthDate);
+        document.getElementById('view_age').innerText = window.calcAge(d.birthDate);
+        document.getElementById('view_gender').innerText = d.gender || '-';
+        document.getElementById('view_phone').innerText = d.phone || '-';
+        document.getElementById('view_username').innerText = d.username;
+        document.getElementById('view_password').innerText = d.password;
+        document.getElementById('view_role').innerText = d.role;
+        document.getElementById('view_startDate').innerText = window.formatDate(d.startDate);
+        document.getElementById('view_tenure').innerHTML = 'อายุงาน: ' + window.calcTenure(d.startDate);
+        const yardEl = document.getElementById('view_currentYard');
+        if (yardEl) yardEl.innerText = yardDisplay;
+        document.getElementById('view_empGroup').innerText = (d.empGroup || '-') + (d.employmentType ? ` (${d.employmentType})` : '');
+        document.getElementById('view_truckInfo').innerText = (d.truckPlate || '-') + (d.truckType ? ` / ${d.truckType}` : '');
+        document.getElementById('view_ssoType').innerText = d.ssoType || '-';
+        document.getElementById('view_ssoHosp').innerText = d.ssoHosp ? `(${d.ssoHosp})` : '';
+        const vVac = document.getElementById('view_vacationQuota');
+        const vDed = document.getElementById('view_personalLeaveDeductQuota');
+        const vSwap = document.getElementById('view_canSwapHoliday');
+        const vSat = document.getElementById('view_isAltSat');
+        const btnSw = document.getElementById('btnViewSwitchEdit');
+        if (vVac) vVac.innerText = `${Number(d.vacationQuota || 0)} วัน`;
+        if (vDed) vDed.innerText = `${Number(d.personalLeaveDeductQuota || 0)} วัน`;
+        if (vSwap) { vSwap.innerText = d.canSwapHoliday ? 'ได้สิทธิ์' : 'ไม่ได้รับสิทธิ์'; vSwap.className = d.canSwapHoliday ? 'text-info' : 'text-secondary'; }
+        if (vSat) { vSat.innerText = d.isAltSat ? 'ใช่ (เสาร์เว้นเสาร์)' : 'ไม่ใช่'; vSat.className = d.isAltSat ? 'text-warning' : 'text-secondary'; }
+        if (btnSw) btnSw.style.display = (window.currentUser && window.currentUser.role !== 'Viewer') ? 'inline-block' : 'none';
+        document.getElementById('view_idCardNum').innerText = formattedId || d.idCardNum || '-';
+        document.getElementById('view_idExp').innerText = d.idExp ? 'หมดอายุ: ' + window.formatDate(d.idExp) : '';
+        document.getElementById('view_licType').innerText = d.licType || '-';
+        document.getElementById('view_licNum').innerText = d.licNum ? 'เลขที่: ' + d.licNum : '';
+        document.getElementById('view_licExp').innerText = d.licExp ? 'หมดอายุ: ' + window.formatDate(d.licExp) : '';
+        document.getElementById('view_resign_section').style.display = d.status === 'Resigned' ? 'block' : 'none';
+        document.getElementById('view_resignDate').innerText = window.formatDate(d.resignDate);
+        document.getElementById('view_resignReason').innerText = d.resignReason || '-';
+        const posArr = (d.position || '').split(',').map(p => p.trim()).filter(Boolean);
+        document.getElementById('view_positions_badges').innerHTML = posArr.length
+            ? posArr.map(p => `<span class="badge bg-dark text-light border border-secondary py-2 px-3">${p}</span>`).join('')
+            : '<span class="text-muted small">- ไม่ระบุตำแหน่ง -</span>';
+        return;
+    }
+
+    let rawName = String(d.name || '').trim();
+    let detectedPrefix = '';
+    const prefixes = ['นางสาว', 'น.ส.', 'นาย', 'นาง'];
+    for (const p of prefixes) {
+        if (rawName.startsWith(p + ' ')) {
+            detectedPrefix = p === 'น.ส.' ? 'นางสาว' : p;
+            rawName = rawName.slice(p.length).trim();
+            break;
+        } else if (rawName.startsWith(p) && rawName.length > p.length) {
+            detectedPrefix = p === 'น.ส.' ? 'นางสาว' : p;
+            rawName = rawName.slice(p.length).trim();
+            break;
+        }
+    }
+
+    const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ''; };
+    setVal('empId', d.id); setVal('fullname', rawName); setVal('prefix', detectedPrefix); setVal('nickname', d.nickname);
+    setVal('phone', d.phone); setVal('address', d.address); setVal('baseYard', d.baseYard); setVal('username', d.username); setVal('password', d.password);
+    setVal('role', d.role || 'User'); setVal('gender', d.gender); setVal('empStatus', d.status || 'Active');
+    setVal('startDate', window.safeDate(d.startDate)); setVal('resignDate', window.safeDate(d.resignDate)); setVal('birthDate', window.safeDate(d.birthDate));
+    setVal('ssoType', d.ssoType); setVal('ssoHosp', d.ssoHosp); setVal('idExp', window.safeDate(d.idExp)); setVal('licExp', window.safeDate(d.licExp));
+    setVal('idCardNum', formattedId || d.idCardNum); setVal('licNum', d.licNum); setVal('licType', d.licType); setVal('resignReason', d.resignReason);
+    setVal('empGroup', d.empGroup); setVal('employmentType', d.employmentType); setVal('truckPlate', d.truckPlate); setVal('truckType', d.truckType);
+    setVal('medicalCert', d.medicalCert); setVal('vacationQuota', d.vacationQuota); setVal('personalLeaveDeductQuota', d.personalLeaveDeductQuota);
+    if (document.getElementById('canSwapHoliday')) document.getElementById('canSwapHoliday').checked = !!d.canSwapHoliday;
+    if (document.getElementById('isAltSat')) document.getElementById('isAltSat').checked = !!d.isAltSat;
+    const currentPos = (d.position || '').split(',').map(p => p.trim());
+    document.querySelectorAll('input[name="posCheckbox"]').forEach(cb => { cb.checked = currentPos.includes(cb.value); });
+    window.toggleResignDate();
 };

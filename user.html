@@ -1,5 +1,4 @@
 <style>
-    /* ปรับขนาด Font เมนู ปุ่มแท็บ และองค์ประกอบในหน้า User ให้กะทัดรัดขึ้น */
     #view-user .custom-nav-pills .nav-link {
         font-size: 0.82rem !important;
         padding: 6px 12px !important;
@@ -49,7 +48,6 @@
     #view-user .form-select {
         font-size: 0.86rem !important;
     }
-    /* ป้องกันการล้นแนวนอนบนมือถือในแท็บลางาน */
     #u_leaveHistoryMobileList {
         width: 100%;
         max-width: 100%;
@@ -95,7 +93,6 @@
         <div class="col-lg-8">
             <div class="main-content-card p-3 p-md-4 shadow-lg">
                 
-                <!-- เมนูแนวนอน (PC/Tablet) -->
                 <ul class="nav nav-pills custom-nav-pills mb-3 d-none d-md-flex flex-wrap gap-1" id="userTabs" role="tablist">
                     <li class="nav-item d-none" role="presentation">
                         <button class="nav-link active" id="tab-btn-leave" data-bs-toggle="tab" data-bs-target="#tab-content-leave" type="button" role="tab">ลางาน</button>
@@ -137,13 +134,12 @@
                     </li>
                 </ul>
 
-                <!-- เมนู Dropdown (มือถือ) -->
                 <div class="dropdown d-md-none mb-3">
-                    <button class="btn btn-dark w-100 text-start d-flex justify-content-between align-items-center shadow-sm rounded-3 border-secondary" type="button" id="mobileTabBtn" data-bs-toggle="dropdown" aria-expanded="false" style="background: rgba(20,20,20,0.85);">
+                    <button class="btn w-100 text-start d-flex justify-content-between align-items-center shadow-sm rounded-3" type="button" id="mobileTabBtn" data-bs-toggle="dropdown" aria-expanded="false" style="background: rgba(255, 255, 255, 0.85); border: 1px solid rgba(15, 23, 42, 0.14); color: #0f172a;">
                         <div id="mobileTabTitle" class="fw-bold"><i class="bi bi-calendar2-week-fill me-2 text-warning"></i> ลางาน</div>
                         <i class="bi bi-chevron-down text-muted"></i>
                     </button>
-                    <ul class="dropdown-menu dropdown-menu-dark w-100 shadow-lg border-secondary border-opacity-50 mt-1" style="border-radius: 12px; overflow: hidden; background: #151515;">
+                    <ul class="dropdown-menu w-100 shadow-lg mt-1" style="border-radius: 14px; overflow: hidden;">
                         <li><a class="dropdown-item d-flex justify-content-between align-items-center border-bottom border-secondary border-opacity-25" href="javascript:void(0)" onclick="window.u_selectMobileTab('tab-btn-leave', '<i class=\'bi bi-calendar2-week-fill me-2 text-warning\'></i> ลางาน')">
                             <span class="text-light fw-bold"><i class="bi bi-calendar2-week-fill me-2 text-warning"></i> ลางาน</span>
                         </a></li>
@@ -175,9 +171,7 @@
                 
                 <div class="tab-content" id="userTabsContent">
 
-                    <!-- แท็บลางานออนไลน์ -->
                     <div class="tab-pane fade show active" id="tab-content-leave" role="tabpanel">
-                        <!-- แบนเนอร์แผนเทศกาล -->
                         <div id="holiday-campaign-banner" class="p-2 px-3 mb-3 rounded-3 border align-items-center justify-content-between flex-wrap gap-2" style="display:none; background: rgba(16, 185, 129, 0.12); border-color: rgba(16, 185, 129, 0.35);">
                             <div id="holiday-campaign-status" class="text-light" style="font-size: 0.82rem;"></div>
                             <div class="d-flex gap-2">
@@ -186,18 +180,16 @@
                             </div>
                         </div>
 
-                        <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom border-secondary border-opacity-50">
+                        <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom border-secondary border-opacity-25">
                             <h6 class="fw-bold text-warning mb-0" style="font-size: 0.95rem;"><i class="bi bi-calendar2-check-fill me-2"></i>ระบบลางานออนไลน์</h6>
                             <button type="button" class="btn btn-sm btn-outline-warning rounded-pill px-3" style="font-size: 0.76rem;" onclick="window.u_showLeaveRules()">
                                 <i class="bi bi-info-circle me-1"></i>ระเบียบการลา
                             </button>
                         </div>
 
-                        <!-- ยอดวันลาคงเหลือ -->
                         <div class="text-info fw-bold mb-2" style="font-size: 0.8rem;"><i class="bi bi-pie-chart-fill me-1"></i>ยอดวันลาคงเหลือ</div>
                         <div id="u_balanceContainer" class="d-grid gap-2 mb-3" style="grid-template-columns: repeat(auto-fit, minmax(115px, 1fr));"></div>
 
-                        <!-- ฟอร์มสร้างใบลาใหม่ -->
                         <div class="p-3 rounded-3 mb-4 border border-secondary border-opacity-25 bg-black bg-opacity-25">
                             <div class="fw-bold text-success mb-2" style="font-size: 0.9rem;"><i class="bi bi-pencil-square me-2"></i>สร้างใบลาใหม่</div>
                             <div class="row g-2 g-md-3">
@@ -234,7 +226,7 @@
                                     </select>
                                 </div>
                                 <div class="col-12">
-                                    <div class="p-2 rounded-3 text-center fw-bold text-dark" style="background: #00E676; font-size: 1rem;">
+                                    <div class="p-2 rounded-3 text-center fw-bold" style="background: #10b981; color: #ffffff; font-size: 1rem;">
                                         <span id="u_totalLeaveDays">0</span> <small style="font-size: 0.82rem;">วัน</small>
                                     </div>
                                 </div>
@@ -252,22 +244,19 @@
                                     <textarea id="u_leaveReason" class="form-control form-control-sm bg-dark text-light border-secondary shadow-none" rows="2" placeholder="ระบุเหตุผลการลาให้ชัดเจน..."></textarea>
                                 </div>
                                 <div class="col-12 text-end mt-2">
-                                    <button type="button" class="btn btn-sm btn-success text-dark fw-bold rounded-pill px-4 py-2 shadow-sm w-100 w-md-auto" onclick="window.u_submitLeaveForm()">
+                                    <button type="button" class="btn btn-sm btn-success fw-bold rounded-pill px-4 py-2 shadow-sm w-100 w-md-auto" style="color: #ffffff;" onclick="window.u_submitLeaveForm()">
                                         <i class="bi bi-send-fill me-1"></i>ส่งใบลา
                                     </button>
                                 </div>
                             </div>
                         </div>
 
-                        <!-- ประวัติการลา -->
                         <div class="fw-bold text-light mb-2" style="font-size: 0.9rem;"><i class="bi bi-clock-history me-2 text-info"></i>ประวัติการลาของคุณ</div>
 
-                        <!-- 1) มุมมองมือถือ: แยกออกนอก <table> เด็ดขาด ไม่ต้องเลื่อนซ้าย-ขวา (1 รายการ 2 แถว เลื่อนลงแนวตั้ง) -->
                         <div id="u_leaveHistoryMobileList" class="d-md-none d-flex flex-column gap-2">
                             <div class="text-center py-4 text-muted small">กำลังโหลด...</div>
                         </div>
 
-                        <!-- 2) มุมมอง PC / Tablet: แสดงตารางปกติ -->
                         <div class="table-responsive d-none d-md-block">
                             <table class="table table-dark table-hover align-middle mb-0" style="font-size: 0.83rem;">
                                 <thead>
@@ -286,9 +275,8 @@
                         </div>
                     </div>
 
-                    <!-- แท็บสลิปเงินเดือน -->
                     <div class="tab-pane fade" id="tab-content-payslips" role="tabpanel">
-                        <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom border-secondary border-opacity-50">
+                        <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom border-secondary border-opacity-25">
                             <h6 class="fw-bold text-warning mb-0" style="font-size: 0.95rem;"><i class="bi bi-wallet2 me-2"></i>ประวัติรับเงินเดือนย้อนหลัง</h6>
                         </div>
                         <div id="u_userPayslipListTab">
@@ -296,17 +284,15 @@
                         </div>
                     </div>
 
-                    <!-- แท็บเอกสาร -->
                     <div class="tab-pane fade" id="tab-content-docs" role="tabpanel">
-                        <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom border-secondary border-opacity-50">
+                        <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom border-secondary border-opacity-25">
                             <h6 class="fw-bold text-white mb-0" style="font-size: 0.95rem;"><i class="bi bi-file-earmark-person me-2"></i>เอกสารประจำตัว</h6>
                         </div>
                         <div id="u_userDocList" class="row g-3"></div>
                     </div>
 
-                    <!-- แท็บใบเตือน -->
                     <div class="tab-pane fade" id="tab-content-warns" role="tabpanel">
-                        <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom border-secondary border-opacity-50">
+                        <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom border-secondary border-opacity-25">
                             <h6 class="fw-bold text-danger mb-0" style="font-size: 0.95rem;"><i class="bi bi-exclamation-triangle me-2"></i>ประวัติการกระทำผิด/ใบเตือน</h6>
                             <select class="form-select form-select-sm bg-dark text-white border-secondary" style="width: auto; font-size: 0.78rem;" id="u_warnLimit" onchange="window.u_renderWarningsList()">
                                 <option value="10" selected>10 แถว</option>
@@ -317,9 +303,8 @@
                         <div id="u_userWarningListTab"></div>
                     </div>
 
-                    <!-- แท็บอุบัติเหตุ -->
                     <div class="tab-pane fade" id="tab-content-accs" role="tabpanel">
-                        <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom border-secondary border-opacity-50">
+                        <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom border-secondary border-opacity-25">
                             <h6 class="fw-bold text-info mb-0" style="font-size: 0.95rem;"><i class="bi bi-cone-striped me-2"></i>ประวัติการแจ้งอุบัติเหตุ</h6>
                             <select class="form-select form-select-sm bg-dark text-white border-secondary" style="width: auto; font-size: 0.78rem;" id="u_accLimit" onchange="window.u_renderAccidentsList()">
                                 <option value="10" selected>10 แถว</option>
@@ -332,9 +317,8 @@
                         </div>
                     </div>
 
-                    <!-- แท็บผลประเมิน -->
                     <div class="tab-pane fade" id="tab-content-evals" role="tabpanel">
-                        <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom border-secondary border-opacity-50 flex-wrap gap-2">
+                        <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom border-secondary border-opacity-25 flex-wrap gap-2">
                             <h6 class="fw-bold text-success mb-0" style="font-size: 0.95rem;"><i class="bi bi-stars me-2"></i>ผลการประเมินการทำงาน (รายเดือน)</h6>
                             <span class="badge bg-dark border border-secondary text-secondary rounded-pill px-3 py-1" style="font-size: 0.72rem;">
                                 <i class="bi bi-shield-lock-fill text-success me-1"></i>ซ่อนรายชื่อผู้ประเมิน
@@ -345,9 +329,8 @@
                         </div>
                     </div>
 
-                    <!-- แท็บติดต่อศูนย์ -->
                     <div class="tab-pane fade" id="tab-content-contacts" role="tabpanel">
-                        <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom border-secondary border-opacity-50">
+                        <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom border-secondary border-opacity-25">
                             <h6 class="fw-bold text-light mb-0" style="font-size: 0.95rem;"><i class="bi bi-person-badge-fill me-2 text-primary"></i>รายชื่อผู้ติดต่อ / แจ้งปัญหา</h6>
                         </div>
                         <div id="u_contactListTab">
@@ -362,36 +345,34 @@
     </div>
 </div>
 
-<!-- Overlay ข้อบังคับเกี่ยวกับการทำงาน (ฉบับเต็ม หมวด 1-8 + ระเบียบการลา + ลายเซ็น) -->
-<div id="rulesOverlay" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.95); z-index:9999;">
+<div id="rulesOverlay" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(15, 23, 42, 0.55); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); z-index:9999;">
     <div class="d-flex justify-content-center align-items-center w-100 h-100 p-2 p-md-4">
-        <div class="d-flex flex-column rounded-4 w-100" style="background: #111; border: 1px solid #ffc107; box-shadow: 0 0 30px rgba(255, 193, 7, 0.2); max-width: 860px; max-height: 95vh;">
+        <div class="d-flex flex-column rounded-4 w-100" style="background: rgba(255, 255, 255, 0.96); backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px); border: 1px solid rgba(5, 150, 105, 0.35); box-shadow: 0 20px 50px rgba(15, 23, 42, 0.18); max-width: 860px; max-height: 95vh; overflow: hidden;">
             
-            <div class="px-4 py-3 border-bottom border-warning flex-shrink-0">
-                <h5 class="fw-bold text-warning m-0" style="font-size: 1.05rem;">
+            <div class="px-4 py-3 border-bottom flex-shrink-0" style="background: rgba(236, 253, 245, 0.85); border-color: rgba(5, 150, 105, 0.2) !important;">
+                <h5 class="fw-bold text-success m-0" style="font-size: 1.05rem;">
                     <i class="bi bi-file-earmark-text-fill me-2"></i>ข้อบังคับเกี่ยวกับการทำงาน และระเบียบการลา
                 </h5>
             </div>
 
             <div class="px-3 px-md-4 py-3 text-light overflow-auto" style="font-size: 0.88rem; line-height: 1.65; flex-grow: 1;">
                 
-                <div class="text-center pb-3 mb-3 border-bottom border-secondary border-opacity-50">
+                <div class="text-center pb-3 mb-3 border-bottom border-secondary border-opacity-25">
                     <div class="fw-bold text-white" style="font-size: 1.05rem;">ห้างหุ้นส่วนจำกัด วีเคที แอนด์ ทรานสปอร์ต</div>
                     <div class="text-warning small fw-bold">VKT & TRANSPORT LIMITED PARTNERSHIP</div>
                     <div class="small text-secondary mt-1">5/12 หมู่ 15 ต.คลองสอง อ.คลองหลวง จ.ปทุมธานี 12120</div>
                     <div class="small text-secondary">โทรศัพท์ : 02-102-1303, 081-906-2079, 086-401-8534</div>
-                    <div class="badge bg-warning bg-opacity-10 text-warning border border-warning border-opacity-50 mt-2 px-3 py-1">
+                    <div class="badge bg-warning mt-2 px-3 py-1">
                         วันที่ 1 เดือน มกราคม พ.ศ. 2569
                     </div>
                 </div>
 
-                <div class="alert alert-warning border-warning bg-warning bg-opacity-10 text-warning mb-4 small">
+                <div class="alert alert-warning mb-4 small" style="background: rgba(254, 243, 199, 0.75); border: 1px solid rgba(217, 119, 6, 0.35); color: #92400e;">
                     <i class="bi bi-exclamation-triangle-fill me-2"></i>
                     เพื่อให้การบริหารงานบุคคลและการปฏิบัติงานของพนักงานเป็นไปด้วยความเรียบร้อย มีมาตรฐานความปลอดภัย และสอดคล้องกับพระราชบัญญัติคุ้มครองแรงงาน รวมถึงกฎกระทรวงคุ้มครองแรงงานในงานขนส่งทางบก ห้างหุ้นส่วนจำกัด วีเคที แอนด์ ทรานสปอร์ต จึงกำหนดข้อบังคับเกี่ยวกับการทำงานไว้ดังต่อไปนี้
                 </div>
 
-                <!-- เงื่อนไขและระเบียบการลา -->
-                <div class="p-3 mb-4 rounded-3" style="background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.4);">
+                <div class="p-3 mb-4 rounded-3" style="background: rgba(236, 253, 245, 0.75); border: 1px solid rgba(5, 150, 105, 0.3);">
                     <h6 class="text-success fw-bold mb-2"><i class="bi bi-calendar2-check-fill me-2"></i>เงื่อนไขและระเบียบการลา (แนวปฏิบัติภายในห้างฯ)</h6>
                     <p class="mb-2"><b class="text-warning">การลาป่วย :</b> จะต้องแจ้งให้ผู้บังคับบัญชาทราบก่อนเวลา 10.00 น. ของวันที่ลานั้น และจะต้องเขียนใบลาวันแรกที่กลับเข้ามาทำงาน การลาป่วยตั้งแต่ 3 วันทำงานขึ้นไป ไม่ว่าจะมีวันหยุดคั่นหรือไม่ก็ตามต้องมีใบรับรองของแพทย์</p>
                     <p class="mb-2"><b class="text-warning">การลากิจ :</b> จะต้องแจ้งให้ผู้บังคับบัญชาทราบล่วงหน้าก่อนอย่างน้อย 2 วันทำการ และต้องได้รับการอนุมัติก่อนจึงจะหยุดงานได้</p>
@@ -400,13 +381,12 @@
                         <li>โปรดระบุเหตุผลที่ขอลาให้ชัดเจนว่ามีธุรกิจเป็นเรื่องอะไร จำเป็นมากน้อยเพียงใด</li>
                         <li>การลาหยุดพักผ่อนประจำปีต้องลาล่วงหน้าอย่างน้อย 3 วัน และได้รับอนุมัติแล้วจึงหยุดได้</li>
                     </ol>
-                    <div class="p-2 px-3 rounded-3 small" style="background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.45); color: #fca5a5;">
+                    <div class="p-2 px-3 rounded-3 small" style="background: rgba(254, 242, 242, 0.9); border: 1px solid rgba(220, 38, 38, 0.35); color: #b91c1c;">
                         <b>หมายเหตุ :</b> การลาจะมีผลสมบูรณ์ ต่อเมื่อได้รับการอนุมัติจากผู้บังคับบัญชา หากไม่เขียนนำส่งจะถูกหัก 1,000 บาท/วัน และเมื่อเขียนเสร็จให้นำส่งคืนฝ่ายบุคคล เพื่อใช้เขียนครั้งต่อไป
                     </div>
                 </div>
 
-                <!-- หมวดที่ 1 -->
-                <h6 class="text-success fw-bold border-bottom border-secondary border-opacity-50 pb-1">หมวดที่ 1 วันทำงาน เวลาทำงานปกติ และเวลาพัก</h6>
+                <h6 class="text-success fw-bold border-bottom border-secondary border-opacity-25 pb-1">หมวดที่ 1 วันทำงาน เวลาทำงานปกติ และเวลาพัก</h6>
                 <div class="ps-2 mb-4">
                     <div class="fw-bold text-info mt-2">1.1 วันทำงานปกติ</div>
                     <ul class="list-unstyled ps-3 mb-2">
@@ -426,8 +406,7 @@
                     </ul>
                 </div>
 
-                <!-- หมวดที่ 2 -->
-                <h6 class="text-success fw-bold border-bottom border-secondary border-opacity-50 pb-1">หมวดที่ 2 วันหยุดและหลักเกณฑ์การหยุด</h6>
+                <h6 class="text-success fw-bold border-bottom border-secondary border-opacity-25 pb-1">หมวดที่ 2 วันหยุดและหลักเกณฑ์การหยุด</h6>
                 <div class="ps-2 mb-4">
                     <div class="fw-bold text-info mt-2">2.1 วันหยุดประจำสัปดาห์</div>
                     <ul class="list-unstyled ps-3 mb-2">
@@ -449,8 +428,7 @@
                     </ul>
                 </div>
 
-                <!-- หมวดที่ 3 -->
-                <h6 class="text-success fw-bold border-bottom border-secondary border-opacity-50 pb-1">หมวดที่ 3 หลักเกณฑ์การทำงานล่วงเวลา และการทำงานในวันหยุด</h6>
+                <h6 class="text-success fw-bold border-bottom border-secondary border-opacity-25 pb-1">หมวดที่ 3 หลักเกณฑ์การทำงานล่วงเวลา และการทำงานในวันหยุด</h6>
                 <div class="ps-2 mb-4">
                     <div class="fw-bold text-info mt-2">3.1 การทำงานล่วงเวลาและการทำงานในวันหยุด</div>
                     <ul class="list-unstyled ps-3 mb-2">
@@ -464,8 +442,7 @@
                     <p class="ps-3 mb-0">ชั่วโมงการทำงานล่วงเวลา การทำงานในวันหยุด และการทำงานล่วงเวลาในวันหยุด เมื่อรวมกันแล้วต้องไม่เกิน 36 ชั่วโมงต่อสัปดาห์</p>
                 </div>
 
-                <!-- หมวดที่ 4 -->
-                <h6 class="text-success fw-bold border-bottom border-secondary border-opacity-50 pb-1">หมวดที่ 4 วันและสถานที่จ่ายค่าจ้าง ค่าล่วงเวลา และค่าตอบแทน</h6>
+                <h6 class="text-success fw-bold border-bottom border-secondary border-opacity-25 pb-1">หมวดที่ 4 วันและสถานที่จ่ายค่าจ้าง ค่าล่วงเวลา และค่าตอบแทน</h6>
                 <div class="ps-2 mb-4">
                     <div class="fw-bold text-info mt-2">4.1 กำหนดวันและสถานที่จ่ายค่าจ้างและค่าตอบแทน</div>
                     <ul class="list-unstyled ps-3 mb-2">
@@ -501,8 +478,7 @@
                     </ul>
                 </div>
 
-                <!-- หมวดที่ 5 -->
-                <h6 class="text-success fw-bold border-bottom border-secondary border-opacity-50 pb-1">หมวดที่ 5 วันลาและหลักเกณฑ์การลา</h6>
+                <h6 class="text-success fw-bold border-bottom border-secondary border-opacity-25 pb-1">หมวดที่ 5 วันลาและหลักเกณฑ์การลา</h6>
                 <div class="ps-2 mb-4">
                     <p class="mb-2"><b class="text-info">5.1 วันลาป่วย :</b> พนักงานมีสิทธิลาป่วยได้เท่าที่ป่วยจริง โดยได้รับค่าจ้างตลอดระยะเวลาที่ลาแต่ไม่เกินปีละ 30 วันทำงาน การลาป่วยตั้งแต่ 3 วันทำงานขึ้นไป ห้างฯ อาจให้พนักงานแสดงใบรับรองของแพทย์แผนปัจจุบันชั้นหนึ่งหรือของสถานพยาบาลของทางราชการ หากไม่อาจแสดงได้ให้พนักงานชี้แจงให้ห้างฯ ทราบ ทั้งนี้ วันที่ไม่อาจทำงานได้เนื่องจากประสบอันตรายหรือเจ็บป่วยจากการทำงาน หรือวันลาเพื่อคลอดบุตร ไม่ถือเป็นวันลาป่วย</p>
                     <p class="mb-2"><b class="text-info">5.2 วันลากิจธุระอันจำเป็น :</b> พนักงานมีสิทธิลาเพื่อกิจธุระอันจำเป็นได้ไม่น้อยกว่าปีละ 3 วันทำงาน โดยได้รับค่าจ้าง ทั้งนี้ ให้พนักงานยื่นใบลาล่วงหน้าต่อผู้บังคับบัญชาไม่น้อยกว่า 3 วันทำการ เว้นแต่กรณีมีเหตุจำเป็นเร่งด่วนที่ไม่สามารถแจ้งล่วงหน้าได้ ให้แจ้งในโอกาสแรกและยื่นใบลาทันทีในวันกลับเข้าทำงาน</p>
@@ -517,8 +493,7 @@
                     <p class="mb-0"><b class="text-info">5.6 วันลาเพื่อการฝึกอบรมหรือพัฒนาความรู้ความสามารถ :</b> พนักงานมีสิทธิลาเพื่อการฝึกอบรมหรือพัฒนาความรู้ความสามารถตามหลักสูตรที่มีกำหนดช่วงเวลาชัดเจน หรือเพื่อการสอบวัดผลทางการศึกษาที่ทางราชการจัดหรืออนุญาตให้จัดขึ้น (รวมถึงการอบรมเพื่อต่ออายุใบอนุญาตขับรถตามกฎหมายขนส่ง) โดยต้องแจ้งเหตุในการลาพร้อมหลักฐานให้ห้างฯ ทราบล่วงหน้าไม่น้อยกว่า 7 วัน ทั้งนี้ วันลาฝึกอบรมไม่ได้รับค่าจ้าง เว้นแต่เป็นการอบรมที่ห้างฯ เป็นผู้สั่งให้ไปอบรม ห้างฯ สงวนสิทธิไม่อนุญาตให้ลาหากในปีนั้นพนักงานเคยได้รับอนุญาตให้ลามาแล้วไม่น้อยกว่า 30 วัน หรือ 3 ครั้ง หรือแสดงได้ว่าการลาจะก่อให้เกิดความเสียหายหรือกระทบต่อธุรกิจของห้างฯ</p>
                 </div>
 
-                <!-- หมวดที่ 6 -->
-                <h6 class="text-success fw-bold border-bottom border-secondary border-opacity-50 pb-1">หมวดที่ 6 วินัย โทษทางวินัย และการพักงาน</h6>
+                <h6 class="text-success fw-bold border-bottom border-secondary border-opacity-25 pb-1">หมวดที่ 6 วินัย โทษทางวินัย และการพักงาน</h6>
                 <div class="ps-2 mb-4">
                     <div class="fw-bold text-info mt-2">6.1 วินัยในการทำงานและมาตรฐานความปลอดภัยงานขนส่ง</div>
                     <p class="ps-3 mb-1">พนักงานต้องรักษาวินัยและปฏิบัติตามคำสั่งอันชอบด้วยกฎหมายและเป็นธรรมของห้างฯ อย่างเคร่งครัด ดังต่อไปนี้</p>
@@ -544,8 +519,7 @@
                     <p class="ps-3 mb-0">ในกรณีที่พนักงานถูกกล่าวหาว่ากระทำความผิดและห้างฯ เห็นว่าจำเป็นต้องทำการสอบสวน ห้างฯ มีอำนาจสั่งพักงานพนักงานเพื่อสอบสวนความผิดได้ โดยมีคำสั่งพักงานเป็นหนังสือระบุความผิดและกำหนดระยะเวลาพักงานไม่เกิน 7 วัน และต้องแจ้งให้พนักงานทราบก่อนการพักงาน ในระหว่างการพักงาน ห้างฯ จะจ่ายเงินให้แก่พนักงานในอัตราไม่น้อยกว่าร้อยละ 50 ของค่าจ้างในวันทำงานที่พนักงานได้รับก่อนถูกพักงาน หากการสอบสวนเสร็จสิ้นแล้วปรากฏว่าพนักงานไม่มีความผิด ห้างฯ จะจ่ายค่าจ้างให้แก่พนักงานเท่ากับค่าจ้างในวันทำงานนับแต่วันที่ถูกพักงาน พร้อมด้วยดอกเบี้ยอัตราร้อยละ 15 ต่อปี โดยคำนวณเงินที่จ่ายให้ระหว่างพักงานเป็นส่วนหนึ่งของค่าจ้าง</p>
                 </div>
 
-                <!-- หมวดที่ 7 -->
-                <h6 class="text-success fw-bold border-bottom border-secondary border-opacity-50 pb-1">หมวดที่ 7 การร้องทุกข์</h6>
+                <h6 class="text-success fw-bold border-bottom border-secondary border-opacity-25 pb-1">หมวดที่ 7 การร้องทุกข์</h6>
                 <div class="ps-2 mb-4">
                     <p class="mb-2"><b class="text-info">7.1 ขอบเขตและความหมายของข้อร้องทุกข์ :</b> เมื่อพนักงานเห็นว่าตนไม่ได้รับความเป็นธรรม ได้รับความเดือดร้อน หรือมีความขัดแย้งเกี่ยวกับสภาพการจ้าง สภาพการทำงาน การบังคับบัญชา หรือการปฏิบัติตามข้อบังคับนี้ พนักงานมีสิทธิยื่นคำร้องทุกข์ต่อห้างฯ ได้</p>
                     <p class="mb-2"><b class="text-info">7.2 วิธีการและขั้นตอนการยื่นคำร้องทุกข์ :</b> ให้พนักงานทำคำร้องทุกข์เป็นหนังสือลงลายมือชื่อ ระบุเรื่องราวข้อเท็จจริงและแนวทางแก้ไขที่ต้องการ ยื่นต่อผู้บังคับบัญชาชั้นต้นภายใน 7 วันนับแต่วันที่เกิดเหตุหรือทราบเหตุ หากเป็นเรื่องร้องทุกข์เกี่ยวกับผู้บังคับบัญชาชั้นต้น ให้ยื่นคำร้องทุกข์โดยตรงต่อหุ้นส่วนผู้จัดการ</p>
@@ -553,8 +527,7 @@
                     <p class="mb-0"><b class="text-info">7.4 ความคุ้มครองผู้ร้องทุกข์และผู้เกี่ยวข้อง :</b> ห้างฯ จะไม่เลิกจ้าง ลงโทษ ลดตำแหน่ง หรือกระทำการใดๆ อันเป็นผลร้ายต่อพนักงานที่ยื่นคำร้องทุกข์ ให้ถ้อยคำ ชี้แจงข้อเท็จจริง หรือเป็นพยานในการสอบสวนด้วยความสุจริต</p>
                 </div>
 
-                <!-- หมวดที่ 8 -->
-                <h6 class="text-success fw-bold border-bottom border-secondary border-opacity-50 pb-1">หมวดที่ 8 การหยุดกิจการชั่วคราว การเลิกจ้าง ค่าชดเชย และค่าชดเชยพิเศษ</h6>
+                <h6 class="text-success fw-bold border-bottom border-secondary border-opacity-25 pb-1">หมวดที่ 8 การหยุดกิจการชั่วคราว การเลิกจ้าง ค่าชดเชย และค่าชดเชยพิเศษ</h6>
                 <div class="ps-2 mb-4">
                     <p class="mb-2"><b class="text-info">8.1 การหยุดกิจการชั่วคราว :</b> ในกรณีที่ห้างฯ มีความจำเป็นต้องหยุดกิจการทั้งหมดหรือบางส่วนเป็นการชั่วคราวโดยเหตุหนึ่งเหตุใดที่สำคัญอันมีผลกระทบต่อการประกอบกิจการ ซึ่งมิใช่เหตุสุดวิสัย ห้างฯ จะแจ้งให้พนักงานและพนักงานตรวจแรงงานทราบล่วงหน้าเป็นหนังสือก่อนวันเริ่มหยุดกิจการไม่น้อยกว่า 3 วันทำการ และจะจ่ายเงินให้แก่พนักงานไม่น้อยกว่าร้อยละ 75 ของค่าจ้างในวันทำงานที่พนักงานได้รับก่อนหยุดกิจการตลอดระยะเวลาที่ไม่ได้ให้พนักงานทำงาน</p>
                     <div class="fw-bold text-info mt-2">8.2 การบอกเลิกสัญญาจ้าง</div>
@@ -595,28 +568,26 @@
                     </ul>
                 </div>
 
-                <!-- ข้อตกลงเพิ่มเติมกรณีพนักงานเข้าใหม่ -->
                 <h6 class="text-warning fw-bold">ข้อตกลงเพิ่มเติม : แจ้งกรณีพนักงานเข้าใหม่</h6>
-                <div class="p-3 mb-4 bg-dark border border-secondary rounded small">
+                <div class="p-3 mb-4 rounded small" style="background: rgba(248, 250, 252, 0.9); border: 1px solid rgba(15, 23, 42, 0.1);">
                     <div>1. ชุดพนักงานถ้าอยู่ไม่ถึง 1 ปี = ปรับชุดละ 1,000 บาท</div>
                     <div>2. บัตรท่าเรือถ้าอยู่ไม่ถึง 6 เดือน = ปรับ 200 บาท</div>
                     <div>3. อบรม SCG ถ้าอยู่ไม่ถึง 6 เดือน = ปรับ 2,000 บาท</div>
                     <div>4. หนังสือเตือน, ใบเตือน = ปรับ 500 บาท/ใบ</div>
-                    <div class="mt-2 text-warning">5. หักเงินสะสมเข้ากองกลางเดือนละ 500 บาท (หากไม่ประสงค์หัก จะไม่สามารถเบิกเงินล่วงหน้ารายสัปดาห์ได้)</div>
+                    <div class="mt-2 text-warning fw-bold">5. หักเงินสะสมเข้ากองกลางเดือนละ 500 บาท (หากไม่ประสงค์หัก จะไม่สามารถเบิกเงินล่วงหน้ารายสัปดาห์ได้)</div>
                 </div>
 
-                <!-- ส่วนลงชื่อ -->
-                <div class="text-center pt-3 pb-2 border-top border-secondary border-opacity-50 small text-light">
+                <div class="text-center pt-3 pb-2 border-top border-secondary border-opacity-25 small text-light">
                     <div class="mb-1">( ........................................................... )</div>
                     <div class="fw-bold text-white">( นาย วชิระ อังธนะดิลก )</div>
                     <div class="text-secondary">หุ้นส่วนผู้จัดการ</div>
-                    <div class="text-warning">1 มกราคม 2569</div>
+                    <div class="text-warning fw-bold">1 มกราคม 2569</div>
                 </div>
             </div>
 
-            <div class="px-3 px-md-4 py-3 border-top border-secondary border-opacity-50 flex-shrink-0">
+            <div class="px-3 px-md-4 py-3 border-top flex-shrink-0" style="background: rgba(248, 250, 252, 0.92); border-color: rgba(15, 23, 42, 0.1) !important;">
                 <div class="form-check mb-3 d-flex justify-content-center align-items-center">
-                    <input class="form-check-input bg-dark border-warning mt-0 me-2" type="checkbox" id="acceptRulesCheck" style="cursor: pointer; width: 1.35em; height: 1.35em;" onchange="window.u_toggleAcceptRulesBtn(this)">
+                    <input class="form-check-input mt-0 me-2" type="checkbox" id="acceptRulesCheck" style="cursor: pointer; width: 1.35em; height: 1.35em;" onchange="window.u_toggleAcceptRulesBtn(this)">
                     <label class="form-check-label text-warning fw-bold cursor-pointer" for="acceptRulesCheck" style="cursor: pointer; font-size: 0.9rem;">
                         ข้าพเจ้าได้อ่าน รับทราบ และยอมรับข้อบังคับเกี่ยวกับการทำงานและระเบียบการลา
                     </label>
@@ -634,11 +605,10 @@
     </div>
 </div>
 
-<!-- Modal รายละเอียดประวัติการลา -->
 <div class="modal fade" id="user-history-detail-modal" tabindex="-1" style="z-index: 1060;">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content bg-dark text-light border border-info border-opacity-50">
-            <div class="modal-header border-secondary border-opacity-50 py-2 px-3">
+            <div class="modal-header border-secondary border-opacity-25 py-2 px-3">
                 <h6 class="modal-title text-info fw-bold"><i class="bi bi-file-earmark-text me-2"></i>รายละเอียดใบลา</h6>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
             </div>
@@ -651,14 +621,13 @@
                 <div class="d-flex justify-content-between py-1 border-bottom border-secondary border-opacity-25"><span class="text-muted">สถานะ:</span><span id="uhd-status" class="fw-bold"></span></div>
                 <div class="mt-2"><span class="text-muted d-block mb-1">เหตุผล:</span><div id="uhd-reason" class="p-2 rounded bg-black bg-opacity-50" style="white-space: pre-wrap;"></div></div>
             </div>
-            <div class="modal-footer border-top border-secondary border-opacity-50 py-2">
+            <div class="modal-footer border-top border-secondary border-opacity-25 py-2">
                 <button type="button" class="btn btn-sm btn-secondary rounded-pill px-4" data-bs-dismiss="modal">ปิด</button>
             </div>
         </div>
     </div>
 </div>
 
-<!-- กรอบซ่อนสำหรับสร้างรูป VKT Leave Pass -->
 <div style="position:fixed; left:-9999px; top:0;">
     <div id="hidden-capture-frame" style="width:420px; background:#fff; color:#333; padding:24px; border:4px solid #10b981; border-radius:18px; font-family:'Prompt',sans-serif;">
         <h4 style="text-align:center; color:#10b981; font-weight:800; margin:0;">VKT LEAVE PASS</h4>
@@ -668,18 +637,17 @@
     </div>
 </div>
 
-<!-- Modal ลานรับ-คืนตู้ -->
 <div class="modal fade" id="u_yardModal" tabindex="-1" style="z-index: 1060;">
     <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content bg-dark text-light border border-info border-opacity-50">
-            <div class="modal-header border-secondary border-opacity-50 pb-3 text-start">
+            <div class="modal-header border-secondary border-opacity-25 pb-3 text-start">
                 <h5 class="modal-title text-info fw-bold fs-6">
                     <i class="bi bi-geo-alt-fill me-2"></i>ลานรับ-คืนตู้
                 </h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body p-3 p-md-4 text-start">
-                <div class="row g-2 mb-3 p-3 rounded" style="background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);">
+                <div class="row g-2 mb-3 p-3 rounded" style="background: rgba(255,255,255,0.65); border: 1px solid rgba(15,23,42,0.08);">
                     <div class="col-md-6">
                         <label class="small text-muted mb-1">ค้นหาลาน หรือ ที่อยู่</label>
                         <div class="input-group input-group-sm">
@@ -692,7 +660,7 @@
                     <div class="col-md-6">
                         <label class="small text-muted mb-1">แยกตามโซน</label>
                         <select id="u_yardZoneSelect" class="form-select form-select-sm bg-transparent text-light border-secondary shadow-none" onchange="window.u_filterYards()">
-                            <option value="all" class="text-dark">🌐 แสดงทุกโซน</option>
+                            <option value="all">🌐 แสดงทุกโซน</option>
                         </select>
                     </div>
                 </div>
@@ -707,10 +675,9 @@
     </div>
 </div>
 
-<!-- Modal แจ้งซ่อม -->
 <div class="modal fade" id="u_userRepairModal" tabindex="-1" data-bs-backdrop="static" style="z-index: 1060;">
     <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
-        <div class="modal-content logistics-modal" style="border-color: #0d6efd;">
+        <div class="modal-content logistics-modal" style="border-color: rgba(13, 110, 253, 0.35);">
             <div class="modal-header logistics-modal-header py-3 border-bottom border-primary text-start">
                 <h5 class="modal-title fw-bold fs-6 text-primary">
                     <i class="bi bi-wrench me-2"></i>ใบแจ้งซ่อมบำรุงรถ / ปัญหาการใช้งาน
@@ -719,7 +686,7 @@
             </div>
             <div class="modal-body p-3 p-md-4 bg-black bg-opacity-50 text-start">
                 <form id="u_userRepairForm" onsubmit="window.u_submitRepair(event)">
-                    <div class="logistics-card p-3 mb-3" style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.08); border-radius: 12px;">
+                    <div class="logistics-card p-3 mb-3" style="background: rgba(255,255,255,0.72); border: 1px solid rgba(15,23,42,0.08); border-radius: 12px;">
                         <div class="row g-3">
                             <div class="col-md-6">
                                 <label class="small text-muted mb-1 fw-bold">วันที่แจ้งซ่อม *</label>
@@ -737,7 +704,7 @@
                             </div>
                         </div>
                     </div>
-                    <div class="logistics-card p-3 mb-3" style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.08); border-radius: 12px;">
+                    <div class="logistics-card p-3 mb-3" style="background: rgba(255,255,255,0.72); border: 1px solid rgba(15,23,42,0.08); border-radius: 12px;">
                         <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom border-secondary border-opacity-25">
                             <label class="small text-light fw-bold m-0">
                                 <i class="bi bi-list-check me-2 text-primary"></i>รายการซ่อมบำรุง
@@ -768,7 +735,7 @@
                             </div>
                         </div>
                     </div>
-                    <div class="logistics-card p-3 mb-0" style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.08); border-radius: 12px;">
+                    <div class="logistics-card p-3 mb-0" style="background: rgba(255,255,255,0.72); border: 1px solid rgba(15,23,42,0.08); border-radius: 12px;">
                         <label class="small text-muted mb-2 fw-bold">หมายเหตุ / อาการเพิ่มเติม</label>
                         <textarea class="form-control form-control-sm bg-dark text-light border-secondary shadow-none" id="u_repNote" rows="2" placeholder="อธิบายอาการเบื้องต้น หรือ ตำแหน่งเพิ่มเติม..."></textarea>
                     </div>
@@ -782,7 +749,6 @@
     </div>
 </div>
 
-<!-- Modal แก้ไขข้อมูลส่วนตัว -->
 <div class="modal fade" id="u_empModal" tabindex="-1" data-bs-backdrop="static">
     <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content logistics-modal">
@@ -818,8 +784,8 @@
                         <div class="tab-pane fade show active" id="u_tabInfo">
                             <div class="row g-3">
                                 <div class="col-12">
-                                    <div class="p-3 mb-0 rounded" style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1);">
-                                        <div class="fw-bold text-secondary mb-2 pb-2 small" style="border-bottom: 1px solid rgba(255,255,255,0.1);">
+                                    <div class="p-3 mb-0 rounded" style="background: rgba(255,255,255,0.72); border: 1px solid rgba(15,23,42,0.08);">
+                                        <div class="fw-bold text-secondary mb-2 pb-2 small" style="border-bottom: 1px solid rgba(15,23,42,0.08);">
                                             <i class="bi bi-person-lines-fill me-2"></i>ข้อมูลพื้นฐาน (ไม่สามารถแก้ไขเองได้)
                                         </div>
                                         <div class="row g-2">
@@ -839,8 +805,8 @@
                                     </div>
                                 </div>
                                 <div class="col-12">
-                                    <div class="p-3 mb-0 rounded" style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1);">
-                                        <div class="fw-bold text-success mb-2 pb-2 small" style="border-bottom: 1px solid rgba(255,255,255,0.1);">
+                                    <div class="p-3 mb-0 rounded" style="background: rgba(255,255,255,0.72); border: 1px solid rgba(15,23,42,0.08);">
+                                        <div class="fw-bold text-success mb-2 pb-2 small" style="border-bottom: 1px solid rgba(15,23,42,0.08);">
                                             <i class="bi bi-pencil-square me-2"></i>ข้อมูลส่วนตัว (อนุญาตให้อัปเดตได้)
                                         </div>
                                         <div class="row g-2">
@@ -876,8 +842,8 @@
                                 <div class="col-12">
                                     <div class="row g-2">
                                         <div class="col-md-6">
-                                            <div class="p-3 h-100 mb-0 rounded" style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1);">
-                                                <div class="fw-bold text-white mb-2 pb-2 small" style="border-bottom: 1px solid rgba(255,255,255,0.1);">
+                                            <div class="p-3 h-100 mb-0 rounded" style="background: rgba(255,255,255,0.72); border: 1px solid rgba(15,23,42,0.08);">
+                                                <div class="fw-bold text-white mb-2 pb-2 small" style="border-bottom: 1px solid rgba(15,23,42,0.08);">
                                                     <i class="bi bi-person-vcard me-2 text-info"></i>บัตรประชาชน
                                                 </div>
                                                 <div class="mb-2">
@@ -891,8 +857,8 @@
                                             </div>
                                         </div>
                                         <div class="col-md-6">
-                                            <div class="p-3 h-100 mb-0 rounded" style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1);">
-                                                <div class="fw-bold text-white mb-2 pb-2 small" style="border-bottom: 1px solid rgba(255,255,255,0.1);">
+                                            <div class="p-3 h-100 mb-0 rounded" style="background: rgba(255,255,255,0.72); border: 1px solid rgba(15,23,42,0.08);">
+                                                <div class="fw-bold text-white mb-2 pb-2 small" style="border-bottom: 1px solid rgba(15,23,42,0.08);">
                                                     <i class="bi bi-car-front me-2 text-info"></i>ใบอนุญาตขับขี่
                                                 </div>
                                                 <div class="row g-2">
@@ -919,8 +885,8 @@
                         </div>
 
                         <div class="tab-pane fade" id="u_tabDocs">
-                            <div class="p-3 rounded" style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1);">
-                                <div class="alert alert-dark border border-warning text-warning small p-2 px-3 mb-3 bg-black bg-opacity-50 text-start">
+                            <div class="p-3 rounded" style="background: rgba(255,255,255,0.72); border: 1px solid rgba(15,23,42,0.08);">
+                                <div class="alert alert-warning small p-2 px-3 mb-3 text-start" style="background: rgba(254,243,199,0.75); border: 1px solid rgba(217,119,6,0.35); color: #92400e;">
                                     <i class="bi bi-exclamation-circle-fill me-2"></i>อัปโหลดเฉพาะไฟล์ที่ต้องการอัปเดต / เปลี่ยนแปลง หากไม่ต้องการเปลี่ยนให้ปล่อยว่างไว้
                                 </div>
                                 <div class="row g-3 text-start">
@@ -960,9 +926,9 @@
                             </div>
                         </div>
                     </div>
-                    <div class="modal-footer border-top border-secondary pt-3 mt-3 px-0 pb-0">
+                    <div class="modal-footer border-top border-secondary border-opacity-25 pt-3 mt-3 px-0 pb-0">
                         <button type="button" class="btn btn-sm btn-secondary rounded-pill px-4" data-bs-dismiss="modal">ยกเลิก</button>
-                        <button type="submit" class="btn btn-sm btn-warning fw-bold text-dark rounded-pill px-4 shadow-sm">
+                        <button type="submit" class="btn btn-sm btn-warning fw-bold rounded-pill px-4 shadow-sm">
                             <i class="bi bi-save-fill me-1"></i>อัปเดตข้อมูลส่วนตัว
                         </button>
                     </div>
@@ -972,10 +938,9 @@
     </div>
 </div>
 
-<!-- Modal ประเมินการทำงานประจำเดือน -->
 <div class="modal fade" id="u_evaluationModal" tabindex="-1" data-bs-backdrop="static">
     <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
-        <div class="modal-content logistics-modal" style="border-color: #198754; background: #111;">
+        <div class="modal-content logistics-modal" style="border-color: rgba(5, 150, 105, 0.35);">
             <div class="modal-header logistics-modal-header py-2 px-3 border-bottom border-success">
                 <h6 class="modal-title fw-bold text-success">
                     <i class="bi bi-star-fill me-2"></i>ประเมินการทำงานประจำเดือน
@@ -1002,7 +967,7 @@
                     <div class="text-center text-muted py-5 small"><div class="spinner-border text-success"></div><br>กำลังโหลดรายชื่อ...</div>
                 </div>
             </div>
-            <div class="modal-footer border-top border-secondary py-2">
+            <div class="modal-footer border-top border-secondary border-opacity-25 py-2">
                 <button type="button" class="btn btn-sm btn-secondary rounded-pill px-4" data-bs-dismiss="modal">ปิด</button>
                 <button type="button" id="u_btnSaveEval" class="btn btn-sm btn-success rounded-pill px-4 fw-bold" onclick="window.u_saveEvaluations()">บันทึกผลการประเมิน</button>
             </div>

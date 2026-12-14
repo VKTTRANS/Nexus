@@ -94,6 +94,21 @@ window.formatThaiDateFull = function(dateObj) {
     return `${d.getDate()} ${thMonths[d.getMonth()]} ${d.getFullYear() + 543}`;
 };
 
+window.parsePayrollNoteMeta = function(rawNote) {
+    const defaults = { inc9Name: 'รายได้อื่นๆ 1', inc10Name: 'รายได้อื่นๆ 2', dec9Name: 'ค่างวดรถส่วนตัว', dec10Name: 'ค่าค้างตู้ / อื่นๆ', sent: true };
+    if (!rawNote) return defaults;
+    try {
+        const parsed = JSON.parse(rawNote);
+        return {
+            ...defaults,
+            ...parsed,
+            sent: parsed.sent === undefined ? true : Boolean(parsed.sent)
+        };
+    } catch (e) {
+        return defaults;
+    }
+};
+
 window.callAPI = async function(payload) {
     const action = payload.action;
 
@@ -164,6 +179,7 @@ window.callAPI = async function(payload) {
                     id: eId, name: d.fullname || '', nickname: d.nickname || '', position: d.position || '',
                     startDate: d.startdate || '', status: d.status || 'Active', gender: d.gender || '',
                     birthDate: d.birthdate || '', phone: d.phone || '', address: d.address || '',
+                    baseYard: d.base_yard || '',
                     username: d.username || '', password: d.password || '', role: d.role || 'User',
                     ssoType: d.sso_type || '', ssoHosp: d.sso_hosp || '', idExp: d.id_exp || '',
                     licExp: d.license_exp || '', idCardNum: d.id_card_num || '', licNum: d.license_num || '',
@@ -216,7 +232,7 @@ window.callAPI = async function(payload) {
                 role: f.role || 'User', fullname: fullName, position: f.position || '',
                 phone: f.phone || '', status: f.status || 'Active', startdate: f.startDate || '',
                 resigndate: f.resignDate || '', birthdate: f.birthDate || '', gender: f.gender || '',
-                address: f.address || '', nickname: f.nickname || '', sso_type: f.ssoType || '',
+                address: f.address || '', base_yard: f.baseYard || '', nickname: f.nickname || '', sso_type: f.ssoType || '',
                 sso_hosp: f.ssoHosp || '', id_exp: f.idExp || '', license_exp: f.licExp || '',
                 id_card_num: f.idCardNum || '', license_num: f.licNum || '', license_type: f.licType || '',
                 resignreason: f.resignReason || '', vacationquota: Number(f.vacationQuota || 0),
@@ -451,32 +467,88 @@ window.callAPI = async function(payload) {
         if (payload.empId && payload.empId !== 'ALL') q = q.eq('empid', payload.empId);
         const { data, error } = await q;
         if (error) return [];
-        return (data || []).map(r => ({
-            ...r, empId: r.empid || '', empName: r.empname || '', payDate: r.paymonth || '',
-            payMonth: String(r.paymonth || '').slice(0, 7), baseSalary: Number(r.basesalary || 0),
-            netSalary: Number(r.netsalary || 0), totalIncome: Number(r.totalincome || 0),
-            totalDeduct: Number(r.totaldeduct || 0), pdfUrl: r.pdfurl || '#',
-            incomes: [r.inc1, r.inc2, r.inc3, r.inc4, r.inc5, r.inc6, r.inc7, r.inc8, r.inc9, r.inc10].map(v => Number(v || 0)),
-            deducts: [r.dec1, r.dec2, r.dec3, r.dec4, r.dec5, r.dec6, r.dec7, r.dec8, r.dec9, r.dec10].map(v => Number(v || 0))
-        }));
+        const onlySent = payload.onlySent === true;
+        return (data || [])
+            .map(r => {
+                const meta = window.parsePayrollNoteMeta(r.note);
+                return {
+                    ...r,
+                    empId: r.empid || '',
+                    empName: r.empname || '',
+                    position: r.position || meta.position || '',
+                    payDate: r.paymonth || '',
+                    payMonth: String(r.paymonth || '').slice(0, 7),
+                    baseSalary: Number(r.basesalary || 0),
+                    netSalary: Number(r.netsalary || 0),
+                    totalIncome: Number(r.totalincome || 0),
+                    totalDeduct: Number(r.totaldeduct || 0),
+                    pdfUrl: r.pdfurl || '#',
+                    isSent: meta.sent,
+                    incomes: [r.inc1, r.inc2, r.inc3, r.inc4, r.inc5, r.inc6, r.inc7, r.inc8, r.inc9, r.inc10].map(v => Number(v || 0)),
+                    deducts: [r.dec1, r.dec2, r.dec3, r.dec4, r.dec5, r.dec6, r.dec7, r.dec8, r.dec9, r.dec10].map(v => Number(v || 0))
+                };
+            })
+            .filter(item => !onlySent || item.isSent);
     }
 
     if (action === 'generatePayslipNexus') {
         const f = payload.payload;
         const payMonthPrefix = String(f.payDate || '').slice(0, 7);
         const fullName = `${f.prefix || ''} ${f.firstName || ''} ${f.lastName || ''}`.trim();
+        const isSent = f.isSent === undefined ? false : Boolean(f.isSent);
         await supabaseClient.from('payroll_history').delete().eq('empid', f.empId).like('paymonth', `${payMonthPrefix}%`);
         const row = {
             timestamp: new Date().toISOString(), paymonth: f.payDate, empid: f.empId, empname: fullName,
             basesalary: Number(f.baseSalary || 0), totalincome: Number(f.totalIncome || 0),
             totaldeduct: Number(f.totalDeduct || 0), netsalary: Number(f.netSalary || 0),
             pdfurl: 'PRINT_ON_FLY', pdfid: '',
-            note: JSON.stringify({ inc9Name: f.inc9Name, inc10Name: f.inc10Name, dec9Name: f.dec9Name, dec10Name: f.dec10Name })
+            note: JSON.stringify({ inc9Name: f.inc9Name, inc10Name: f.inc10Name, dec9Name: f.dec9Name, dec10Name: f.dec10Name, sent: isSent, position: f.position || '' })
         };
         for (let i = 1; i <= 10; i++) { row['inc' + i] = Number(f['inc' + i] || 0); row['dec' + i] = Number(f['dec' + i] || 0); }
         const { error } = await supabaseClient.from('payroll_history').insert([row]);
         if (error) return { success: false, message: error.message };
-        return { success: true, message: 'บันทึกสลิปเงินเดือนเรียบร้อยแล้ว' };
+        return { success: true, message: isSent ? 'บันทึกและส่งสลิปเงินเดือนเรียบร้อยแล้ว' : 'บันทึกสลิปเงินเดือนไว้แล้ว (รอส่งให้พนักงาน)' };
+    }
+
+    if (action === 'sendMonthlyPayslips') {
+        const period = String(payload.period || '').trim();
+        if (!period) return { success: false, message: 'ไม่ระบุเดือน/ปีที่จะส่ง' };
+        const { data, error } = await supabaseClient.from('payroll_history')
+            .select('id,note,paymonth')
+            .like('paymonth', `${period}%`);
+        if (error) return { success: false, message: error.message };
+
+        const unsentRows = (data || []).filter(r => !window.parsePayrollNoteMeta(r.note).sent);
+        if (!unsentRows.length) {
+            return { success: true, sentCount: 0, message: 'ไม่มีสลิปรอส่งเพิ่มเติมในงวดที่เลือก' };
+        }
+
+        for (const r of unsentRows) {
+            const meta = window.parsePayrollNoteMeta(r.note);
+            const nextNote = JSON.stringify({ ...meta, sent: true });
+            const { error: updErr } = await supabaseClient.from('payroll_history').update({ note: nextNote }).eq('id', r.id);
+            if (updErr) return { success: false, message: updErr.message };
+        }
+
+        return { success: true, sentCount: unsentRows.length, message: `ทยอยส่งสลิปเงินเดือนเรียบร้อย ${unsentRows.length} รายการ` };
+    }
+
+    if (action === 'setSinglePayslipSent') {
+        const payMonthPrefix = String(payload.payMonth || '').slice(0, 7);
+        const isSent = Boolean(payload.isSent);
+        const { data, error } = await supabaseClient.from('payroll_history')
+            .select('id,note')
+            .eq('empid', payload.empId)
+            .like('paymonth', `${payMonthPrefix}%`);
+        if (error) return { success: false, message: error.message };
+        for (const r of (data || [])) {
+            const meta = window.parsePayrollNoteMeta(r.note);
+            const { error: updErr } = await supabaseClient.from('payroll_history')
+                .update({ note: JSON.stringify({ ...meta, sent: isSent }) })
+                .eq('id', r.id);
+            if (updErr) return { success: false, message: updErr.message };
+        }
+        return { success: true, message: isSent ? 'ส่งสลิปให้พนักงานแล้ว' : 'ดึงสลิปกลับเป็นรอส่งแล้ว' };
     }
 
     if (action === 'deletePayslipRecord') {
@@ -1014,20 +1086,21 @@ window.switchView = function(id) {
 };
 
 window.logout = function() {
-    try { localStorage.removeItem('hr_user_session'); } catch (e) {}
+    try {
+        localStorage.removeItem('hr_user_session');
+        sessionStorage.clear();
+    } catch (e) {}
     window.currentUser = {};
-    if (document.getElementById('loginUser')) document.getElementById('loginUser').value = '';
-    if (document.getElementById('loginPass')) document.getElementById('loginPass').value = '';
-    window.switchView('view-login');
+    window.location.reload();
 };
 
 window.performLogin = async function(e) {
     e.preventDefault();
-    Swal.fire({ title: 'กำลังตรวจสอบ...', background: '#141414', color: '#fff', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+    Swal.fire({ title: 'กำลังตรวจสอบ...', background: '#ffffff', color: '#0f172a', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
     try {
         const res = await window.callAPI({ action: 'loginUser', username: document.getElementById('loginUser').value, password: document.getElementById('loginPass').value });
         Swal.close();
-        if (!res.success) return Swal.fire({ icon: 'error', title: 'เข้าสู่ระบบไม่สำเร็จ', text: res.message, background: '#141414', color: '#fff' });
+        if (!res.success) return Swal.fire({ icon: 'error', title: 'เข้าสู่ระบบไม่สำเร็จ', text: res.message, background: '#ffffff', color: '#0f172a' });
         window.currentUser = res;
         localStorage.setItem('hr_user_session', JSON.stringify(res));
         if (res.role === 'Admin' || res.role === 'Viewer') {
@@ -1039,7 +1112,7 @@ window.performLogin = async function(e) {
         }
     } catch (err) {
         Swal.close();
-        Swal.fire({ icon: 'error', title: 'ข้อผิดพลาด', text: err.message, background: '#141414', color: '#fff' });
+        Swal.fire({ icon: 'error', title: 'ข้อผิดพลาด', text: err.message, background: '#ffffff', color: '#0f172a' });
     }
 };
 
@@ -1204,7 +1277,7 @@ window.fillData = function(d, isViewMode) {
 
     const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ''; };
     setVal('empId', d.id); setVal('fullname', rawName); setVal('prefix', detectedPrefix); setVal('nickname', d.nickname);
-    setVal('phone', d.phone); setVal('address', d.address); setVal('username', d.username); setVal('password', d.password);
+    setVal('phone', d.phone); setVal('address', d.address); setVal('baseYard', d.baseYard); setVal('username', d.username); setVal('password', d.password);
     setVal('role', d.role || 'User'); setVal('gender', d.gender); setVal('empStatus', d.status || 'Active');
     setVal('startDate', window.safeDate(d.startDate)); setVal('resignDate', window.safeDate(d.resignDate)); setVal('birthDate', window.safeDate(d.birthDate));
     setVal('ssoType', d.ssoType); setVal('ssoHosp', d.ssoHosp); setVal('idExp', window.safeDate(d.idExp)); setVal('licExp', window.safeDate(d.licExp));
@@ -1234,7 +1307,7 @@ window.submitEmpForm = async function(e) {
     const form = {
         empId: g('empId'), role: g('role'), status: g('empStatus'), resignDate: g('resignDate'), birthDate: g('birthDate'),
         gender: g('gender'), username: g('username'), password: g('password'), prefix: g('prefix'), fullname: g('fullname'),
-        nickname: g('nickname'), address: g('address'), ssoType: g('ssoType'), ssoHosp: g('ssoHosp'), idExp: g('idExp'),
+        nickname: g('nickname'), address: g('address'), baseYard: g('baseYard'), ssoType: g('ssoType'), ssoHosp: g('ssoHosp'), idExp: g('idExp'),
         licExp: g('licExp'), idCardNum: finalIdCard, licNum: g('licNum'), licType: g('licType'), resignReason: g('resignReason'),
         empGroup: g('empGroup'), employmentType: g('employmentType'), truckPlate: g('truckPlate'), truckType: g('truckType'),
         medicalCert: g('medicalCert'), position: pos, startDate: g('startDate'), phone: g('phone'),

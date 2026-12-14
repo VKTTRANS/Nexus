@@ -149,7 +149,7 @@ window.loadUserData = async function() {
         const [warnRes, accRes, payRes, evalRes, setRes, leaveSetRes, leaveReqRes, campRes, respRes] = await Promise.allSettled([
             window.callAPI({ action: 'getWarningData' }),
             window.callAPI({ action: 'getAccidentData', role: 'User', empId: d.id }),
-            window.callAPI({ action: 'getUserPayslips', empId: d.id }),
+            window.callAPI({ action: 'getUserPayslips', empId: d.id, onlySent: true }),
             window.callAPI({ action: 'getUserEvaluations', empId: d.id }),
             window.callAPI({ action: 'getSettingsData' }),
             window.callAPI({ action: 'getLeaveSettings' }),
@@ -530,7 +530,7 @@ window.u_manageFormLogic = function() {
 
     if (!s || !e) {
         totalEl.innerText = '0';
-        if (totalBox) totalBox.style.background = '#00E676';
+        if (totalBox) totalBox.style.background = '#10b981';
         swapBox.style.display = 'none';
         window.u_needFutureSwapDate = false;
         return;
@@ -555,9 +555,9 @@ window.u_manageFormLogic = function() {
         if (quotaTypes.includes(type)) {
             const qStat = window.u_getQuotaStatusByYear(sObj.getFullYear());
             const rem = Number(qStat.remaining[type] ?? 0);
-            totalBox.style.background = (days > rem || days <= 0) ? '#ef4444' : '#00E676';
+            totalBox.style.background = (days > rem || days <= 0) ? '#ef4444' : '#10b981';
         } else {
-            totalBox.style.background = days <= 0 ? '#ef4444' : '#00E676';
+            totalBox.style.background = days <= 0 ? '#ef4444' : '#10b981';
         }
     }
 
@@ -712,7 +712,7 @@ window.u_submitLeaveForm = async function() {
         document.getElementById('u_leaveReason').value = '';
         document.getElementById('u_totalLeaveDays').innerText = '0';
         const totalBox = document.getElementById('u_totalLeaveDays')?.parentElement;
-        if (totalBox) totalBox.style.background = '#00E676';
+        if (totalBox) totalBox.style.background = '#10b981';
         window.loadUserData();
     } else {
         Swal.fire('ผิดพลาด', res.message, 'error');
@@ -797,13 +797,13 @@ window.u_exportLeavePassImage = async function(info, mode = 'download') {
         Swal.fire({
             icon: 'success',
             title: 'บันทึกรูปสำเร็จ!',
-            html: `<div class="small text-light mb-2">ดาวน์โหลดไฟล์ <b>${fileName}</b> ลงเครื่องแล้ว<br><span class="text-warning">(หากเปิดผ่านแอป LINE แล้วไฟล์ไม่ขึ้น ให้แตะค้างที่รูปด้านล่างเพื่อบันทึก)</span></div>`,
+            html: `<div class="small text-secondary mb-2">ดาวน์โหลดไฟล์ <b>${fileName}</b> ลงเครื่องแล้ว<br><span class="text-warning">(หากเปิดผ่านแอป LINE แล้วไฟล์ไม่ขึ้น ให้แตะค้างที่รูปด้านล่างเพื่อบันทึก)</span></div>`,
             imageUrl: dataUrl,
             imageWidth: 300,
             confirmButtonText: 'ตกลง',
-            confirmButtonColor: '#10b981',
-            background: '#1e293b',
-            color: '#fff'
+            confirmButtonColor: '#059669',
+            background: '#ffffff',
+            color: '#0f172a'
         });
     } catch (err) {
         if (err && err.name === 'AbortError') {
@@ -833,7 +833,7 @@ window.u_showLeavePass = function(info) {
         : '';
 
     const html = `
-        <div style="background:#fff;color:#333;padding:22px;border:4px solid #10b981;border-radius:18px;text-align:left;font-family:'Prompt',sans-serif;box-shadow:0 10px 30px rgba(0,0,0,0.4);">
+        <div style="background:#fff;color:#333;padding:22px;border:4px solid #10b981;border-radius:18px;text-align:left;font-family:'Prompt',sans-serif;box-shadow:0 10px 30px rgba(0,0,0,0.18);">
             <h4 style="text-align:center;color:#10b981;font-weight:800;margin:0;">VKT LEAVE PASS</h4>
             <div style="text-align:center;font-size:11px;color:#64748b;">หจก. วีเคที แอนด์ ทรานสปอร์ต</div>
             <hr style="border-top:2px dashed #10b981;margin:12px 0;">
@@ -856,9 +856,9 @@ window.u_showLeavePass = function(info) {
         confirmButtonText: '<i class="bi bi-download me-1"></i> บันทึกรูปลงเครื่อง',
         denyButtonText: '<i class="bi bi-share-fill me-1"></i> แชร์ส่ง LINE / เซฟรูป',
         cancelButtonText: 'ปิด',
-        confirmButtonColor: '#10b981',
+        confirmButtonColor: '#059669',
         denyButtonColor: '#0ea5e9',
-        cancelButtonColor: '#475569',
+        cancelButtonColor: '#64748b',
         background: 'transparent',
         customClass: { popup: 'swal-no-padding' },
         padding: 0
@@ -920,7 +920,7 @@ window.u_renderLeaveBalance = function() {
         const isText = typeof v === 'string';
         const valClass = isText ? 'fs-4 text-info' : (v < 0 ? 'fs-2 text-danger' : 'fs-2 text-white');
         return `
-        <div class="leave-balance-card p-3 rounded-3 text-center d-flex flex-column justify-content-center" style="background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.25);">
+        <div class="leave-balance-card p-3 rounded-3 text-center d-flex flex-column justify-content-center" style="background: rgba(5, 150, 105, 0.08); border: 1px solid rgba(5, 150, 105, 0.22);">
             <div class="fw-bold ${valClass}">${v}</div>
             <div class="small text-light mt-1">${k}</div>
         </div>`;
@@ -934,11 +934,10 @@ window.u_renderLeaveHistory = function() {
 
     if (!items.length) {
         if (tbody) tbody.innerHTML = '<tr><td colspan="5" class="text-center py-4 text-muted">ยังไม่มีประวัติการลา</td></tr>';
-        if (mobileList) mobileList.innerHTML = '<div class="text-center py-4 text-muted small rounded-3" style="background:rgba(255,255,255,0.03);">ยังไม่มีประวัติการลา</div>';
+        if (mobileList) mobileList.innerHTML = '<div class="text-center py-4 text-muted small rounded-3" style="background:rgba(255,255,255,0.65); border:1px solid rgba(15,23,42,0.08);">ยังไม่มีประวัติการลา</div>';
         return;
     }
 
-    // 1) ตารางสำหรับจอ PC / Tablet
     if (tbody) {
         tbody.innerHTML = items.map(h => {
             const sDate = window.formatDate(h.startdate);
@@ -959,7 +958,6 @@ window.u_renderLeaveHistory = function() {
         }).join('');
     }
 
-    // 2) กล่อง 2 แถว (บน-ล่าง) สำหรับมือถือ 100% ไม่ใช้ <table> ไม่ต้องเลื่อนซ้าย-ขวา
     if (mobileList) {
         mobileList.innerHTML = items.map(h => {
             const sDate = window.formatDate(h.startdate);
@@ -972,17 +970,14 @@ window.u_renderLeaveHistory = function() {
             const isPending = h.status === 'Pending';
 
             return `
-            <div class="rounded-3 overflow-hidden" style="background: rgba(255,255,255,0.035); border: 1px solid rgba(255,255,255,0.1);">
-                <!-- แถวที่ 1: รายละเอียดหลักของการลา (ประเภท + วันลา + สถานะ) -->
-                <div class="p-2 px-3 d-flex justify-content-between align-items-center gap-2" style="background: rgba(255,255,255,0.03); border-bottom: 1px dashed rgba(255,255,255,0.1);">
+            <div class="rounded-3 overflow-hidden" style="background: rgba(255,255,255,0.78); border: 1px solid rgba(15,23,42,0.1); box-shadow: 0 2px 8px rgba(15,23,42,0.04);">
+                <div class="p-2 px-3 d-flex justify-content-between align-items-center gap-2" style="background: rgba(241,245,249,0.7); border-bottom: 1px dashed rgba(15,23,42,0.1);">
                     <div class="text-truncate">
                         <span class="text-white fw-bold" style="font-size: 0.85rem;">${h.leavetype}</span>
                         <span class="text-info fw-semibold ms-1" style="font-size: 0.78rem;">(${days} วัน)</span>
                     </div>
                     <span class="status-pill status-${h.status} flex-shrink-0" style="font-size: 0.68rem; padding: 2px 8px;">${h.status}</span>
                 </div>
-
-                <!-- แถวที่ 2: รายละเอียดอื่นๆ (วันที่, หน่วย/ลาน, เหตุผล) + ปุ่มจัดการเต็มความกว้าง -->
                 <div class="p-2 px-3">
                     <div class="text-light mb-1" style="font-size: 0.78rem;">
                         <i class="bi bi-calendar3 text-warning me-1"></i>${dateRange}
@@ -1036,9 +1031,9 @@ window.u_cancelLeaveReq = function(id) {
 window.u_showLeaveRules = function() {
     return Swal.fire({
         icon: 'info',
-        iconColor: '#10b981',
-        title: '<span class="fw-bold text-white fs-5">เงื่อนไขและระเบียบการลา</span>',
-        html: `<div class="text-start small text-light" style="line-height: 1.7; font-size: 0.86rem;">
+        iconColor: '#059669',
+        title: '<span class="fw-bold text-dark fs-5">เงื่อนไขและระเบียบการลา</span>',
+        html: `<div class="text-start small text-dark" style="line-height: 1.7; font-size: 0.86rem;">
             <p class="mb-2"><b class="text-warning">การลาป่วย :</b> จะต้องแจ้งให้ผู้บังคับบัญชาทราบก่อนเวลา 10.00 น. ของวันที่ลานั้น และ จะต้องเขียนใบลาวันแรกที่กลับเข้ามาทำงาน การลาป่วยตั้งแต่ 3 วันทำงานขึ้นไป ไม่ว่าจะมีวันหยุดคั่นหรือไม่ก็ตามต้องมีใบรับรองของแพทย์</p>
             <p class="mb-3"><b class="text-warning">การลากิจ :</b> จะต้องแจ้งให้ผู้บังคับบัญชาทราบล่วงหน้าก่อนอย่างน้อย 2 วันทำการและต้องได้รับการอนุมัติก่อนจึงจะหยุดงานได้</p>
             <div class="mb-3 ps-2">
@@ -1046,14 +1041,14 @@ window.u_showLeaveRules = function() {
                 <div>2. โปรดระบุเหตุผลที่ขอลาให้ชัดเจนว่ามีธุรกิจเป็นเรื่องอะไร จำเป็นมากน้อยเพียงใด</div>
                 <div>3. การลาหยุดพักผ่อนประจำปีต้องลาล่วงหน้าอย่างน้อย 3 วัน และได้รับอนุมัติแล้วจึงหยุดได้</div>
             </div>
-            <div class="p-3 rounded-3" style="background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.45); color: #fca5a5;">
+            <div class="p-3 rounded-3" style="background: rgba(254, 242, 242, 0.9); border: 1px solid rgba(220, 38, 38, 0.35); color: #b91c1c;">
                 <b>หมายเหตุ :</b> การลาจะมีผลสมบูรณ์ ต่อเมื่อได้รับการอนุมัติจากผู้บังคับบัญชา หากไม่เขียนนำส่งจะถูกหัก 1,000 บาท/วัน และเมื่อเขียนเสร็จให้นำส่งคืนฝ่ายบุคคล เพื่อใช้เขียนครั้งต่อไป
             </div>
         </div>`,
         confirmButtonText: 'รับทราบและเข้าใจ',
-        confirmButtonColor: '#10b981',
-        background: '#1e293b',
-        color: '#fff',
+        confirmButtonColor: '#059669',
+        background: '#ffffff',
+        color: '#0f172a',
         width: '540px',
         allowOutsideClick: false
     });
@@ -1082,8 +1077,8 @@ window.u_checkAndRenderHolidayCampaign = function(camps, resps, autoPopup = true
     const chgBtn = document.getElementById('change-holiday-plan-btn');
 
     if (missingLeave) {
-        banner.style.background = 'rgba(239, 68, 68, 0.15)';
-        banner.style.borderColor = 'rgba(239, 68, 68, 0.5)';
+        banner.style.background = 'rgba(254, 242, 242, 0.85)';
+        banner.style.borderColor = 'rgba(220, 38, 38, 0.35)';
         statusEl.innerHTML = `<b class="text-danger">⚠️ ${active.campaign_name}:</b> คุณเลือก <b>${U_HOLIDAY_CHOICE_LABELS[myResp.choice]}</b> แต่ยังไม่ได้ลงใบลาจริง`;
         goBtn.style.display = 'inline-block';
         goBtn.onclick = () => {
@@ -1091,8 +1086,8 @@ window.u_checkAndRenderHolidayCampaign = function(camps, resps, autoPopup = true
             setTimeout(() => document.getElementById('u_leaveStartDate')?.focus(), 250);
         };
     } else {
-        banner.style.background = 'rgba(16, 185, 129, 0.12)';
-        banner.style.borderColor = 'rgba(16, 185, 129, 0.35)';
+        banner.style.background = 'rgba(5, 150, 105, 0.1)';
+        banner.style.borderColor = 'rgba(5, 150, 105, 0.3)';
         goBtn.style.display = 'none';
         statusEl.innerHTML = myResp
             ? `<b>${active.campaign_name}:</b> แผนของคุณคือ <span class="text-success fw-bold">${U_HOLIDAY_CHOICE_LABELS[myResp.choice]}</span> (${myResp.location || '-'})`
@@ -1114,13 +1109,13 @@ window.u_openHolidayCampaignPopup = async function(camp) {
     const prevChoice = camp.myResp?.choice || '', prevLoc = camp.myResp?.location || '', prevNote = camp.myResp?.note || '';
     const locOpts = '<option value="">-- เลือกลาน --</option>' + window.u_locationsList.map(l => `<option value="${l}" ${l === prevLoc ? 'selected' : ''}>${l}</option>`).join('');
     const radios = Object.entries(U_HOLIDAY_CHOICE_LABELS).map(([k, lbl]) => `
-        <label class="d-flex align-items-center gap-2 p-2 mb-2 rounded border border-secondary bg-dark cursor-pointer">
+        <label class="d-flex align-items-center gap-2 p-2 mb-2 rounded border cursor-pointer" style="background: rgba(248,250,252,0.9); border-color: rgba(15,23,42,0.12) !important;">
             <input type="radio" name="u_camp_choice" value="${k}" ${k === prevChoice ? 'checked' : ''}>
-            <span class="small text-light">${lbl}</span>
+            <span class="small text-dark">${lbl}</span>
         </label>`).join('');
 
     const res = await Swal.fire({
-        title: `<span class="fs-5">แผนวันหยุด: ${camp.campaign_name}</span>`,
+        title: `<span class="fs-5 text-dark">แผนวันหยุด: ${camp.campaign_name}</span>`,
         html: `<div class="text-start">
             <div class="small text-info mb-2">ช่วงวันหยุด: ${camp.start_date} ถึง ${camp.end_date}</div>
             <label class="small text-muted mb-1">สถานที่ปฏิบัติงาน (ลาน) *</label>
@@ -1129,7 +1124,7 @@ window.u_openHolidayCampaignPopup = async function(camp) {
             <input id="swalCampNote" class="form-control form-control-sm mt-2" value="${prevNote}" placeholder="หมายเหตุเพิ่มเติม (ถ้ามี)">
         </div>`,
         showCancelButton: true, confirmButtonText: 'ยืนยัน', cancelButtonText: 'ไว้ทีหลัง',
-        confirmButtonColor: '#10b981', background: '#1a1a1a', color: '#fff',
+        confirmButtonColor: '#059669', background: '#ffffff', color: '#0f172a',
         preConfirm: () => {
             const location = document.getElementById('swalCampLoc').value;
             const choice = document.querySelector('input[name="u_camp_choice"]:checked')?.value;
@@ -1162,7 +1157,7 @@ window.u_renderUserProfile = function(d) {
     document.getElementById('userProfileCard').innerHTML = `
         <div class="driver-card text-center overflow-hidden mb-3">
             <div class="driver-card-header">
-                <div class="mt-3 mb-2"><img src="${photoUrl}" class="rounded-circle object-fit-cover shadow-lg" style="width:105px;height:105px;border:3px solid var(--logistic-primary);background:#222;"></div>
+                <div class="mt-2 mb-2"><img src="${photoUrl}" class="rounded-circle object-fit-cover shadow" style="width:105px;height:105px;border:3px solid var(--logistic-primary);background:#f1f5f9;"></div>
                 <h5 class="fw-bold mb-1 text-white">${d.name}</h5>
                 <div class="text-warning small fw-bold mb-2">${d.nickname ? `(${d.nickname})` : ''}</div>
                 <span class="badge bg-dark border border-secondary text-light px-3 py-1 rounded-pill" style="font-size: 0.75rem;">${d.position || '-'}</span>
@@ -1179,7 +1174,7 @@ window.u_renderUserProfile = function(d) {
                     <div class="col-6"><button onclick="window.openAccidentModal()" class="btn quick-action-btn w-100 py-2"><i class="bi bi-cone-striped d-block fs-5 text-danger"></i><small>อุบัติเหตุ</small></button></div>
                     <div class="col-6"><button onclick="window.u_openRepairModal()" class="btn quick-action-btn w-100 py-2"><i class="bi bi-wrench-adjustable d-block fs-5 text-primary"></i><small>แจ้งซ่อม</small></button></div>
                     <div class="col-6"><button onclick="window.u_openYardModal()" class="btn quick-action-btn w-100 py-2"><i class="bi bi-geo-alt d-block fs-5 text-info"></i><small>ลานตู้</small></button></div>
-                    <div class="col-12 mt-2"><button onclick="window.u_openCertModal()" class="btn quick-action-btn w-100 py-2" style="border-color: rgba(0,230,118,0.4);"><i class="bi bi-file-earmark-check-fill text-success me-1"></i><small class="fw-bold text-light">ขอหนังสือรับรองการทำงาน</small></button></div>
+                    <div class="col-12 mt-2"><button onclick="window.u_openCertModal()" class="btn quick-action-btn w-100 py-2" style="border-color: rgba(5,150,105,0.35) !important;"><i class="bi bi-file-earmark-check-fill text-success me-1"></i><small class="fw-bold text-light">ขอหนังสือรับรองการทำงาน</small></button></div>
                 </div>
             </div>
         </div>`;
@@ -1187,7 +1182,7 @@ window.u_renderUserProfile = function(d) {
 
 window.u_renderPayslipsList = function() {
     const tab = document.getElementById('u_userPayslipListTab');
-    if (!window.globalUserPayslips.length) { tab.innerHTML = '<div class="text-center text-muted py-5 small">ยังไม่มีประวัติสลิปเงินเดือน</div>'; return; }
+    if (!window.globalUserPayslips.length) { tab.innerHTML = '<div class="text-center text-muted py-5 small">ยังไม่มีสลิปเงินเดือนที่ส่งแล้ว</div>'; return; }
     tab.innerHTML = window.globalUserPayslips.map((p, idx) => `
         <div class="history-item d-flex justify-content-between align-items-center border-start border-4 border-warning p-2 px-3 mb-2">
             <div>
@@ -1196,7 +1191,7 @@ window.u_renderPayslipsList = function() {
             </div>
             ${p.pdfUrl && p.pdfUrl.startsWith('http')
                 ? `<a href="${p.pdfUrl}" target="_blank" class="btn btn-sm btn-warning rounded-pill px-3 fw-bold text-dark" style="font-size:0.78rem;">เปิดสลิป</a>`
-                : `<button onclick="window.printPayslipOnFly('${p.empId}','${p.payMonth}',window.globalUserPayslips[${idx}])" class="btn btn-sm btn-warning rounded-pill px-3 fw-bold text-dark" style="font-size:0.78rem;"><i class="bi bi-printer me-1"></i>พิมพ์สลิป</button>`}
+                : `<button onclick="window.printPayslipOnFly('${p.empId}','${p.payMonth}',window.globalUserPayslips[${idx}])" class="btn btn-sm btn-warning rounded-pill px-3 fw-bold text-dark" style="font-size:0.78rem;"><i class="bi bi-printer me-1"></i>พิมพ์ / Export</button>`}
         </div>`).join('');
 };
 
@@ -1306,29 +1301,29 @@ window.u_renderEvalsList = function() {
     const latestAvg = latestGroup && latestGroup.cnt ? (latestGroup.sum / latestGroup.cnt).toFixed(2) : '-';
 
     const getGradeMeta = (avgNum) => {
-        if (isNaN(avgNum)) return { label: 'ไม่มีคะแนน', color: '#94a3b8', bg: 'rgba(148,163,184,0.12)', border: 'rgba(148,163,184,0.3)' };
-        if (avgNum >= 9) return { label: 'ดีเยี่ยม', color: '#10b981', bg: 'rgba(16,185,129,0.12)', border: 'rgba(16,185,129,0.35)' };
-        if (avgNum >= 7.5) return { label: 'ดีมาก', color: '#38bdf8', bg: 'rgba(56,189,248,0.12)', border: 'rgba(56,189,248,0.35)' };
-        if (avgNum >= 5) return { label: 'ปานกลาง', color: '#f59e0b', bg: 'rgba(245,158,11,0.12)', border: 'rgba(245,158,11,0.35)' };
-        return { label: 'ควรปรับปรุง', color: '#ef4444', bg: 'rgba(239,68,68,0.12)', border: 'rgba(239,68,68,0.35)' };
+        if (isNaN(avgNum)) return { label: 'ไม่มีคะแนน', color: '#64748b', bg: 'rgba(100,116,139,0.12)', border: 'rgba(100,116,139,0.28)' };
+        if (avgNum >= 9) return { label: 'ดีเยี่ยม', color: '#059669', bg: 'rgba(5,150,105,0.12)', border: 'rgba(5,150,105,0.3)' };
+        if (avgNum >= 7.5) return { label: 'ดีมาก', color: '#0284c7', bg: 'rgba(2,132,199,0.12)', border: 'rgba(2,132,199,0.3)' };
+        if (avgNum >= 5) return { label: 'ปานกลาง', color: '#d97706', bg: 'rgba(217,119,6,0.12)', border: 'rgba(217,119,6,0.3)' };
+        return { label: 'ควรปรับปรุง', color: '#dc2626', bg: 'rgba(220,38,38,0.12)', border: 'rgba(220,38,38,0.3)' };
     };
 
     const summaryHtml = `
         <div class="row g-2 mb-3">
             <div class="col-4">
-                <div class="p-2 py-3 rounded-3 text-center h-100" style="background: linear-gradient(145deg, rgba(16,185,129,0.16), rgba(16,185,129,0.04)); border: 1px solid rgba(16,185,129,0.3);">
+                <div class="p-2 py-3 rounded-3 text-center h-100" style="background: rgba(236,253,245,0.75); border: 1px solid rgba(5,150,105,0.25);">
                     <div class="text-secondary mb-1" style="font-size: 0.72rem;">เฉลี่ยสะสม</div>
                     <div class="fw-bold fs-5 text-success">${overallAvg}<small class="text-muted" style="font-size:0.72rem;">/10</small></div>
                 </div>
             </div>
             <div class="col-4">
-                <div class="p-2 py-3 rounded-3 text-center h-100" style="background: linear-gradient(145deg, rgba(245,158,11,0.16), rgba(245,158,11,0.04)); border: 1px solid rgba(245,158,11,0.3);">
+                <div class="p-2 py-3 rounded-3 text-center h-100" style="background: rgba(254,243,199,0.65); border: 1px solid rgba(217,119,6,0.25);">
                     <div class="text-secondary mb-1" style="font-size: 0.72rem;">เดือนล่าสุด</div>
                     <div class="fw-bold fs-5 text-warning">${latestAvg}<small class="text-muted" style="font-size:0.72rem;">/10</small></div>
                 </div>
             </div>
             <div class="col-4">
-                <div class="p-2 py-3 rounded-3 text-center h-100" style="background: linear-gradient(145deg, rgba(56,189,248,0.16), rgba(56,189,248,0.04)); border: 1px solid rgba(56,189,248,0.3);">
+                <div class="p-2 py-3 rounded-3 text-center h-100" style="background: rgba(224,242,254,0.65); border: 1px solid rgba(2,132,199,0.25);">
                     <div class="text-secondary mb-1" style="font-size: 0.72rem;">รอบประเมิน</div>
                     <div class="fw-bold fs-5 text-info">${sortedMonths.length} <small class="text-muted" style="font-size:0.72rem;">เดือน</small></div>
                 </div>
@@ -1354,22 +1349,22 @@ window.u_renderEvalsList = function() {
             const isNA = item.status === 'ไม่ได้ประสานงาน' || isNaN(parseFloat(item.score));
             const sc = parseFloat(item.score);
             const itemPct = !isNA ? Math.min(100, Math.max(0, sc * 10)) : 0;
-            const barColor = sc >= 8 ? '#10b981' : (sc >= 5 ? '#f59e0b' : '#ef4444');
+            const barColor = sc >= 8 ? '#059669' : (sc >= 5 ? '#d97706' : '#dc2626');
             const cleanComment = (item.comment && item.comment !== '-') ? item.comment.trim() : '';
 
             return `
-                <div class="p-2 px-3 rounded-3 mb-2" style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.07);">
+                <div class="p-2 px-3 rounded-3 mb-2" style="background: rgba(255,255,255,0.72); border: 1px solid rgba(15,23,42,0.08);">
                     <div class="d-flex justify-content-between align-items-center gap-2">
                         <div class="d-flex align-items-center gap-2">
-                            <span class="rounded-circle d-inline-flex align-items-center justify-content-center text-secondary" style="width:24px;height:24px;background:rgba(255,255,255,0.06);font-size:0.75rem;">
+                            <span class="rounded-circle d-inline-flex align-items-center justify-content-center text-secondary" style="width:24px;height:24px;background:rgba(15,23,42,0.06);font-size:0.75rem;">
                                 <i class="bi bi-person-fill-lock"></i>
                             </span>
                             <span class="text-light fw-semibold" style="font-size: 0.8rem;">ผู้ประเมินท่านที่ ${idx + 1}</span>
                         </div>
                         ${isNA
-                            ? `<span class="badge bg-secondary bg-opacity-25 text-secondary border border-secondary border-opacity-25 rounded-pill px-2 py-1" style="font-size: 0.7rem;">ไม่ได้ประสานงาน</span>`
+                            ? `<span class="badge bg-secondary rounded-pill px-2 py-1" style="font-size: 0.7rem;">ไม่ได้ประสานงาน</span>`
                             : `<div class="d-flex align-items-center gap-2" style="min-width: 120px; justify-content: flex-end;">
-                                <div class="progress flex-grow-1" style="height: 6px; background: rgba(255,255,255,0.08); max-width: 70px;">
+                                <div class="progress flex-grow-1" style="height: 6px; background: rgba(15,23,42,0.08); max-width: 70px;">
                                     <div class="progress-bar rounded-pill" style="width: ${itemPct}%; background: ${barColor};"></div>
                                 </div>
                                 <span class="fw-bold small text-white font-monospace" style="min-width:40px; text-align:right;">${sc}/10</span>
@@ -1381,7 +1376,7 @@ window.u_renderEvalsList = function() {
         }).join('');
 
         return `
-            <div class="p-3 mb-3 rounded-4" style="background: rgba(15,23,42,0.55); border: 1px solid ${meta.border}; box-shadow: 0 6px 20px rgba(0,0,0,0.25);">
+            <div class="p-3 mb-3 rounded-4" style="background: rgba(255,255,255,0.78); backdrop-filter: blur(14px); border: 1px solid ${meta.border}; box-shadow: 0 4px 16px rgba(15,23,42,0.05);">
                 <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">
                     <div>
                         <div class="d-flex align-items-center gap-2">
@@ -1398,7 +1393,7 @@ window.u_renderEvalsList = function() {
                     </div>
                 </div>
 
-                <div class="progress mb-3 rounded-pill" style="height: 7px; background: rgba(255,255,255,0.07);">
+                <div class="progress mb-3 rounded-pill" style="height: 7px; background: rgba(15,23,42,0.08);">
                     <div class="progress-bar rounded-pill" role="progressbar" style="width: ${pct}%; background: ${meta.color};"></div>
                 </div>
 
