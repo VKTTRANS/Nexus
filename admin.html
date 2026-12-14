@@ -135,6 +135,11 @@
                 </button>
             </li>
             <li class="nav-item">
+                <button class="nav-link" data-bs-toggle="tab" data-bs-target="#leave-readiness" type="button" onclick="window.initAndRenderDailyReadinessTab()">
+                    <i class="bi bi-truck-front-fill me-1 text-success"></i>เช็กพร้อมทำงาน
+                </button>
+            </li>
+            <li class="nav-item">
                 <button class="nav-link" data-bs-toggle="tab" data-bs-target="#leave-summary" type="button" onclick="window.renderLeaveSummaryTable()">
                     <i class="bi bi-table me-1 text-info"></i>สรุปยอดรายปี
                 </button>
@@ -147,11 +152,6 @@
             <li class="nav-item">
                 <button class="nav-link" data-bs-toggle="tab" data-bs-target="#leave-settings" type="button">
                     <i class="bi bi-gear-fill me-1 text-warning"></i>ตั้งค่าวันหยุด & เทศกาล
-                </button>
-            </li>
-            <li class="nav-item ms-lg-auto">
-                <button class="btn btn-sm btn-success text-dark fw-bold rounded-pill px-3" type="button" onclick="window.openDailyReadinessModal()">
-                    <i class="bi bi-truck-front-fill me-1"></i>เช็กกำลังพลพร้อมทำงานรายวัน
                 </button>
             </li>
         </ul>
@@ -222,6 +222,50 @@
                         </table>
                     </div>
                 </div>
+            </div>
+
+            <div class="tab-pane fade" id="leave-readiness">
+                <div class="d-flex flex-wrap gap-2 mb-3 p-2 rounded-3 border border-secondary border-opacity-25 bg-black bg-opacity-25 align-items-center">
+                    <div>
+                        <label class="small text-muted d-block mb-0" style="font-size:0.7rem;">วันที่ต้องการเช็ก</label>
+                        <input type="date" id="readyCheckDate" class="form-control form-control-sm bg-dark text-warning border-secondary fw-bold rounded-pill px-3" onchange="window.renderDailyReadiness()">
+                    </div>
+                    <div>
+                        <label class="small text-muted d-block mb-0" style="font-size:0.7rem;">ลานปฏิบัติงาน</label>
+                        <select id="readyYardFilter" class="form-select form-select-sm bg-dark text-info border-secondary rounded-pill px-3" onchange="window.renderDailyReadiness()">
+                            <option value="ALL">ทุกลาน</option>
+                            <option value="คลองหลวง ปทุมธานี">คลองหลวง ปทุมธานี</option>
+                            <option value="กิ่งแก้ว สมุทรปราการ">กิ่งแก้ว สมุทรปราการ</option>
+                            <option value="แหลมฉบัง ชลบุรี">แหลมฉบัง ชลบุรี</option>
+                            <option value="ไม่ระบุลาน / ส่วนกลาง">ไม่ระบุลาน / ส่วนกลาง</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="small text-muted d-block mb-0" style="font-size:0.7rem;">กลุ่มงาน</label>
+                        <select id="readyGroupFilter" class="form-select form-select-sm bg-dark text-light border-secondary rounded-pill px-3" onchange="window.renderDailyReadiness()">
+                            <option value="ALL">ทุกกลุ่มงาน</option>
+                            <option value="พขร.">เฉพาะ พขร.</option>
+                            <option value="เด็กรถ,โฟร์คลิฟ">เด็กรถ,โฟร์คลิฟ</option>
+                            <option value="ออฟฟิศ">ออฟฟิศ</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="small text-muted d-block mb-0" style="font-size:0.7rem;">สังกัด</label>
+                        <select id="readyTypeFilter" class="form-select form-select-sm bg-dark text-light border-secondary rounded-pill px-3" onchange="window.renderDailyReadiness()">
+                            <option value="ALL">ทุกสังกัด</option>
+                            <option value="VKT">เฉพาะ VKT</option>
+                            <option value="รถร่วม">รถร่วม</option>
+                            <option value="VKT/รถร่วม">VKT/รถร่วม</option>
+                        </select>
+                    </div>
+                    <div class="ms-auto d-flex align-items-center gap-2 flex-wrap">
+                        <span class="badge bg-success text-dark fs-6 px-3 py-2 rounded-pill" id="readyTotalBadge">พร้อมทำงาน 0 คน</span>
+                        <button type="button" class="btn btn-sm btn-outline-success rounded-pill px-3 fw-bold text-nowrap" onclick="window.exportDailyReadinessExcel()">
+                            <i class="bi bi-file-earmark-excel-fill me-1"></i>Export Excel
+                        </button>
+                    </div>
+                </div>
+                <div id="dailyReadinessContent"></div>
             </div>
 
             <div class="tab-pane fade" id="leave-summary">
@@ -1036,47 +1080,6 @@
                         <thead><tr><th class="ps-4 text-start" style="width:150px;">วันที่</th><th class="text-start">ชื่อวันหยุด</th><th class="text-end pe-4" style="width:120px;">จัดการ</th></tr></thead>
                         <tbody id="holidayTableBody"></tbody>
                     </table>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div class="modal fade admin-popup-modal" id="dailyReadinessModal" tabindex="-1">
-        <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
-            <div class="modal-content border-neon-success">
-                <div class="modal-header d-flex justify-content-between align-items-center flex-wrap gap-2">
-                    <h5 class="modal-title fw-bold text-success mb-0"><i class="bi bi-truck-front-fill me-2"></i>เช็กพนักงานพร้อมทำงานแยกตามลาน & ประเภทรถ</h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-                </div>
-                <div class="modal-body">
-                    <div class="row g-2 mb-3 p-3 rounded border border-secondary border-opacity-25 bg-black bg-opacity-50 align-items-end">
-                        <div class="col-md-3">
-                            <label class="small text-muted mb-1 fw-bold">เลือกวันที่ต้องการเช็ก</label>
-                            <input type="date" id="readyCheckDate" class="form-control form-control-sm text-warning fw-bold" onchange="window.renderDailyReadiness()">
-                        </div>
-                        <div class="col-md-3">
-                            <label class="small text-muted mb-1 fw-bold">กรองกลุ่มงาน</label>
-                            <select id="readyGroupFilter" class="form-select form-select-sm" onchange="window.renderDailyReadiness()">
-                                <option value="ALL">ทุกกลุ่มงาน</option>
-                                <option value="พขร.">เฉพาะ พขร.</option>
-                                <option value="เด็กรถ,โฟร์คลิฟ">เด็กรถ,โฟร์คลิฟ</option>
-                                <option value="ออฟฟิศ">ออฟฟิศ</option>
-                            </select>
-                        </div>
-                        <div class="col-md-3">
-                            <label class="small text-muted mb-1 fw-bold">กรองสังกัด</label>
-                            <select id="readyTypeFilter" class="form-select form-select-sm" onchange="window.renderDailyReadiness()">
-                                <option value="ALL">ทุกสังกัด</option>
-                                <option value="VKT">เฉพาะ VKT</option>
-                                <option value="รถร่วม">รถร่วม</option>
-                                <option value="VKT/รถร่วม">VKT/รถร่วม</option>
-                            </select>
-                        </div>
-                        <div class="col-md-3 text-md-end">
-                            <span class="badge bg-success text-dark fs-6 px-3 py-2 rounded-pill" id="readyTotalBadge">พร้อมทำงาน 0 คน</span>
-                        </div>
-                    </div>
-                    <div id="dailyReadinessContent"></div>
                 </div>
             </div>
         </div>

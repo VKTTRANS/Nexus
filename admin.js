@@ -11,6 +11,7 @@ window.holidayDataMap = [];
 window.allLocationsList = ['คลองหลวง ปทุมธานี', 'กิ่งแก้ว สมุทรปราการ', 'แหลมฉบัง ชลบุรี'];
 window.baseSaturdayOff = '';
 window.currentLeaveHistoryData = [];
+window.currentReadinessList = [];
 
 const MP_LABELS = {
     READY_WORK: 'พร้อมรับงาน',
@@ -139,9 +140,11 @@ window.loadAdminData = async function() {
     window.populateLeaveYears();
     window.loadLeaveHistoryTable();
     window.renderCampaignsAdmin();
-    window.populateHolidayYearSelects(); window.renderHolidayTable();
+    window.populateHolidayYearSelects();
+    window.renderHolidayTable();
     window.renderManpowerTable();
     window.renderLeaveSummaryTable();
+    window.initAndRenderDailyReadinessTab();
 };
 
 window.switchAdminTab = function(tab) {
@@ -946,23 +949,51 @@ window.deleteHolidayFunc = function(date, name) {
     });
 };
 
-window.resolveYardZone = function(emp) {
+window.resolveYardZoneInfo = function(emp) {
     const rawText = [emp.position || '', emp.truckType || '', emp.empGroup || '', emp.address || ''].join(' ');
     const campId = document.getElementById('mpCampaignSelect')?.value;
-    const planResp = campId ? window.allPlanResponses.find(r => r.userid === emp.id && r.campaign_id === campId) : null;
-    const loc = (planResp && planResp.location) ? String(planResp.location).trim() : '';
+    const planResp = campId
+        ? window.allPlanResponses.find(r => String(r.userid || '').trim().toUpperCase() === String(emp.id || '').trim().toUpperCase() && r.campaign_id === campId)
+        : null;
 
-    if (loc.includes('คลองหลวง') || loc.includes('ปทุม') || rawText.includes('คลองหลวง') || rawText.includes('ปทุม')) {
-        return 'คลองหลวง ปทุมธานี';
+    let loc = '';
+    let source = 'ไม่ระบุ';
+
+    if (planResp && String(planResp.location || '').trim()) {
+        loc = String(planResp.location).trim();
+        source = 'แผนเทศกาล';
+    } else if (Array.isArray(window.allLeaveRequests)) {
+        const latestLeave = window.allLeaveRequests
+            .filter(l => String(l.userid || '').trim().toUpperCase() === String(emp.id || '').trim().toUpperCase() && String(l.location || '').trim() !== '')
+            .sort((a, b) => {
+                const da = String(b.enddate || b.startdate || b.timestamp || '').localeCompare(String(a.enddate || a.startdate || a.timestamp || ''));
+                if (da !== 0) return da;
+                return (Number(b.id) || 0) - (Number(a.id) || 0);
+            })[0];
+        if (latestLeave) {
+            loc = String(latestLeave.location).trim();
+            source = 'ประวัติการลา';
+        }
     }
-    if (loc.includes('กิ่งแก้ว') || loc.includes('สมุทรปราการ') || rawText.includes('กิ่งแก้ว') || rawText.includes('สมุทรปราการ')) {
-        return 'กิ่งแก้ว สมุทรปราการ';
+
+    const combined = `${loc} ${rawText}`;
+    if (combined.includes('คลองหลวง') || combined.includes('ปทุม')) {
+        return { yard: 'คลองหลวง ปทุมธานี', source: loc ? source : 'ข้อมูลพนักงาน' };
     }
-    if (loc.includes('แหลมฉบัง') || loc.includes('ชลบุรี') || rawText.includes('แหลมฉบัง') || rawText.includes('แหลม') || rawText.includes('ชลบุรี')) {
-        return 'แหลมฉบัง ชลบุรี';
+    if (combined.includes('กิ่งแก้ว') || combined.includes('สมุทรปราการ')) {
+        return { yard: 'กิ่งแก้ว สมุทรปราการ', source: loc ? source : 'ข้อมูลพนักงาน' };
     }
-    if (loc) return loc;
-    return 'ไม่ระบุลาน / ส่วนกลาง';
+    if (combined.includes('แหลมฉบัง') || combined.includes('ชลบุรี')) {
+        return { yard: 'แหลมฉบัง ชลบุรี', source: loc ? source : 'ข้อมูลพนักงาน' };
+    }
+    if (loc) {
+        return { yard: loc, source };
+    }
+    return { yard: 'ไม่ระบุลาน / ส่วนกลาง', source: 'ไม่ระบุ' };
+};
+
+window.resolveYardZone = function(emp) {
+    return window.resolveYardZoneInfo(emp).yard;
 };
 
 window.resolveVehicleCategory = function(emp) {
@@ -977,6 +1008,19 @@ window.resolveVehicleCategory = function(emp) {
         if (text.includes(kt)) return kt;
     }
     return emp.truckType || emp.position || 'อื่นๆ';
+};
+
+window.hasFestivalReadyWorkOnDate = function(emp, dateStr) {
+    if (!emp || !dateStr || !Array.isArray(window.allPlanResponses) || !Array.isArray(window.allCampaignsData)) return false;
+    return window.allPlanResponses.some(resp => {
+        if (String(resp.userid || '').trim().toUpperCase() !== String(emp.id || '').trim().toUpperCase()) return false;
+        if (resp.choice !== 'READY_WORK') return false;
+        const camp = window.allCampaignsData.find(c => c.campaign_id === resp.campaign_id);
+        if (!camp || !camp.start_date || !camp.end_date) return false;
+        const sCamp = String(camp.start_date).slice(0, 10);
+        const eCamp = String(camp.end_date).slice(0, 10);
+        return dateStr >= sCamp && dateStr <= eCamp;
+    });
 };
 
 window.isEmployeeOffOnDate = function(emp, dateStr) {
@@ -995,30 +1039,30 @@ window.isEmployeeOffOnDate = function(emp, dateStr) {
     const isCompHol = holDates.includes(dateStr);
 
     const leaves = window.allLeaveRequests.filter(l =>
-        l.userid === emp.id &&
+        String(l.userid || '').trim().toUpperCase() === String(emp.id || '').trim().toUpperCase() &&
         ['Approved', 'Pending'].includes(l.status) &&
         dateStr >= String(l.startdate || '').slice(0, 10) &&
         dateStr <= String(l.enddate || '').slice(0, 10)
     );
 
-    if (leaves.length > 0) {
-        const hasWorkEarn = leaves.some(l => l.leavetype === 'แจ้งมาทำงานวันหยุด');
-        const hasLeaveOff = leaves.some(l => l.leavetype !== 'แจ้งมาทำงานวันหยุด');
-        if (hasLeaveOff) return true;
-        if (hasWorkEarn && (isSunday || isAltSat || isCompHol)) return false;
-    }
+    const hasLeaveOff = leaves.some(l => l.leavetype !== 'แจ้งมาทำงานวันหยุด');
+    if (hasLeaveOff) return true;
+
+    if (window.hasFestivalReadyWorkOnDate(emp, dateStr)) return false;
+
+    const hasWorkEarn = leaves.some(l => l.leavetype === 'แจ้งมาทำงานวันหยุด');
+    if (hasWorkEarn && (isSunday || isAltSat || isCompHol)) return false;
 
     if (isSunday || isAltSat || isCompHol) return true;
     return false;
 };
 
-window.openDailyReadinessModal = function() {
+window.initAndRenderDailyReadinessTab = function() {
     const dateInput = document.getElementById('readyCheckDate');
     if (dateInput && !dateInput.value) {
         dateInput.value = new Date().toISOString().slice(0, 10);
     }
     window.renderDailyReadiness();
-    window.showModalSafe('dailyReadinessModal');
 };
 
 window.renderDailyReadiness = function() {
@@ -1027,6 +1071,7 @@ window.renderDailyReadiness = function() {
     if (!container) return;
 
     const dateStr = document.getElementById('readyCheckDate')?.value || new Date().toISOString().slice(0, 10);
+    const yardF = document.getElementById('readyYardFilter')?.value || 'ALL';
     const grpF = document.getElementById('readyGroupFilter')?.value || 'ALL';
     const typF = document.getElementById('readyTypeFilter')?.value || 'ALL';
 
@@ -1037,27 +1082,44 @@ window.renderDailyReadiness = function() {
         return true;
     });
 
-    const readyEmps = activeList.filter(e => !window.isEmployeeOffOnDate(e, dateStr));
+    const readyEmps = activeList
+        .filter(e => !window.isEmployeeOffOnDate(e, dateStr))
+        .map(emp => {
+            const zInfo = window.resolveYardZoneInfo(emp);
+            const isFestReady = window.hasFestivalReadyWorkOnDate(emp, dateStr);
+            return {
+                ...emp,
+                _yard: zInfo.yard,
+                _yardSource: zInfo.source,
+                _vehCat: window.resolveVehicleCategory(emp),
+                _isFestReady: isFestReady
+            };
+        })
+        .filter(emp => yardF === 'ALL' || emp._yard === yardF);
+
+    window.currentReadinessList = readyEmps;
     if (badge) badge.innerText = `พร้อมทำงาน ${readyEmps.length} คน`;
 
-    const yardsOrder = ['คลองหลวง ปทุมธานี', 'กิ่งแก้ว สมุทรปราการ', 'แหลมฉบัง ชลบุรี', 'ไม่ระบุลาน / ส่วนกลาง'];
+    const yardsOrder = yardF === 'ALL'
+        ? ['คลองหลวง ปทุมธานี', 'กิ่งแก้ว สมุทรปราการ', 'แหลมฉบัง ชลบุรี', 'ไม่ระบุลาน / ส่วนกลาง']
+        : [yardF];
+
     const byYard = {};
     yardsOrder.forEach(y => { byYard[y] = []; });
 
     readyEmps.forEach(emp => {
-        const y = window.resolveYardZone(emp);
-        if (!byYard[y]) byYard[y] = [];
-        byYard[y].push(emp);
+        if (!byYard[emp._yard]) byYard[emp._yard] = [];
+        byYard[emp._yard].push(emp);
     });
 
     const summaryCardsHtml = `
         <div class="row g-2 mb-3">
             ${yardsOrder.map(y => {
-                const cnt = byYard[y].length;
+                const list = byYard[y] || [];
+                const cnt = list.length;
                 const vehMap = {};
-                byYard[y].forEach(e => {
-                    const vc = window.resolveVehicleCategory(e);
-                    vehMap[vc] = (vehMap[vc] || 0) + 1;
+                list.forEach(e => {
+                    vehMap[e._vehCat] = (vehMap[e._vehCat] || 0) + 1;
                 });
                 const vehTags = Object.entries(vehMap).sort((a, b) => b[1] - a[1])
                     .map(([k, v]) => `<span class="badge bg-dark border border-secondary text-light me-1 mb-1">${k}: <b class="text-warning">${v}</b></span>`)
@@ -1075,13 +1137,12 @@ window.renderDailyReadiness = function() {
             }).join('')}
         </div>`;
 
-    const detailSectionsHtml = yardsOrder.filter(y => byYard[y].length > 0).map(y => {
+    const detailSectionsHtml = yardsOrder.filter(y => (byYard[y] || []).length > 0).map(y => {
         const list = byYard[y];
         const vehGroups = {};
         list.forEach(e => {
-            const vc = window.resolveVehicleCategory(e);
-            if (!vehGroups[vc]) vehGroups[vc] = [];
-            vehGroups[vc].push(e);
+            if (!vehGroups[e._vehCat]) vehGroups[e._vehCat] = [];
+            vehGroups[e._vehCat].push(e);
         });
         const vehSummaryLine = Object.entries(vehGroups).sort((a, b) => b[1].length - a[1].length)
             .map(([k, arr]) => `<span class="badge bg-warning bg-opacity-10 text-warning border border-warning border-opacity-25 rounded-pill px-2 py-1">${k} (${arr.length})</span>`)
@@ -1090,11 +1151,15 @@ window.renderDailyReadiness = function() {
         const rowsHtml = list.map(e => `
             <tr>
                 <td class="ps-3 font-monospace text-success fw-bold">${e.id}</td>
-                <td class="fw-bold text-white">${e.name} ${e.nickname ? `<span class="text-secondary fw-normal">(${e.nickname})</span>` : ''}</td>
-                <td class="small text-info">${window.resolveVehicleCategory(e)}</td>
+                <td class="fw-bold text-white">
+                    ${e.name} ${e.nickname ? `<span class="text-secondary fw-normal">(${e.nickname})</span>` : ''}
+                    ${e._isFestReady ? '<span class="badge bg-info text-dark rounded-pill ms-1" style="font-size:0.68rem;">พร้อมรับงานเทศกาล</span>' : ''}
+                </td>
+                <td class="small text-info">${e._vehCat}</td>
                 <td class="small text-light">${e.position || '-'}</td>
                 <td class="small font-monospace text-warning">${e.truckPlate || '-'}</td>
                 <td class="small text-secondary">${e.employmentType || '-'}</td>
+                <td class="small text-muted">${e._yardSource}</td>
             </tr>`).join('');
 
         return `
@@ -1107,7 +1172,7 @@ window.renderDailyReadiness = function() {
                     <div class="d-flex flex-wrap gap-1">${vehSummaryLine}</div>
                 </div>
                 <div class="card-body p-0">
-                    <div class="table-responsive" style="min-height:auto; max-height:240px;">
+                    <div class="table-responsive" style="min-height:auto; max-height:320px;">
                         <table class="table table-dark table-hover table-sm mb-0 align-middle">
                             <thead>
                                 <tr>
@@ -1117,6 +1182,7 @@ window.renderDailyReadiness = function() {
                                     <th>ตำแหน่ง</th>
                                     <th>ทะเบียนรถ</th>
                                     <th>สังกัด</th>
+                                    <th>แหล่งข้อมูลลาน</th>
                                 </tr>
                             </thead>
                             <tbody>${rowsHtml}</tbody>
@@ -1127,6 +1193,55 @@ window.renderDailyReadiness = function() {
     }).join('') || `<div class="text-center py-5 text-muted">ไม่พบพนักงานพร้อมทำงานในวันที่ ${window.formatDate(dateStr)}</div>`;
 
     container.innerHTML = summaryCardsHtml + detailSectionsHtml;
+};
+
+window.exportDailyReadinessExcel = function() {
+    const list = window.currentReadinessList || [];
+    if (!list.length) {
+        return Swal.fire('แจ้งเตือน', 'ไม่มีข้อมูลพนักงานพร้อมทำงานสำหรับเงื่อนไขที่เลือก', 'warning');
+    }
+    const dateStr = document.getElementById('readyCheckDate')?.value || new Date().toISOString().slice(0, 10);
+    const esc = v => String(v ?? '').replace(/&/g, '&').replace(/</g, '<').replace(/>/g, '>');
+
+    const rowsHtml = list.map((e, idx) => `
+        <tr>
+            <td style="border:1px solid #333;padding:4px;text-align:center;">${idx + 1}</td>
+            <td style="border:1px solid #333;padding:4px;text-align:center;mso-number-format:'\\@';">${esc(e.id)}</td>
+            <td style="border:1px solid #333;padding:4px 6px;">${esc(e.name)}${e.nickname ? ` (${esc(e.nickname)})` : ''}</td>
+            <td style="border:1px solid #333;padding:4px 6px;">${esc(e._yard)}</td>
+            <td style="border:1px solid #333;padding:4px 6px;">${esc(e._vehCat)}</td>
+            <td style="border:1px solid #333;padding:4px 6px;">${esc(e.position || '-')}</td>
+            <td style="border:1px solid #333;padding:4px;text-align:center;mso-number-format:'\\@';">${esc(e.truckPlate || '-')}</td>
+            <td style="border:1px solid #333;padding:4px;text-align:center;">${esc(e.employmentType || '-')}</td>
+            <td style="border:1px solid #333;padding:4px;text-align:center;">${e._isFestReady ? 'พร้อมรับงานเทศกาล' : 'พร้อมทำงาน'}</td>
+            <td style="border:1px solid #333;padding:4px;text-align:center;">${esc(e._yardSource)}</td>
+        </tr>`).join('');
+
+    const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="UTF-8"><style>td,th{font-family:Sarabun,Tahoma,sans-serif;font-size:12px;}</style></head><body>
+        <div style="font-weight:bold;font-size:15px;margin-bottom:4px;">รายงานพนักงานพร้อมทำงาน วันที่ ${esc(window.formatDate(dateStr))} (${list.length} คน)</div>
+        <table style="width:100%;border-collapse:collapse;">
+            <thead>
+                <tr style="background:#d1e7dd;">
+                    <th style="border:1px solid #333;padding:5px;">ลำดับ</th>
+                    <th style="border:1px solid #333;padding:5px;">รหัส</th>
+                    <th style="border:1px solid #333;padding:5px;">ชื่อ-นามสกุล</th>
+                    <th style="border:1px solid #333;padding:5px;">ลานปฏิบัติงาน</th>
+                    <th style="border:1px solid #333;padding:5px;">ประเภทรถ/งาน</th>
+                    <th style="border:1px solid #333;padding:5px;">ตำแหน่ง</th>
+                    <th style="border:1px solid #333;padding:5px;">ทะเบียนรถ</th>
+                    <th style="border:1px solid #333;padding:5px;">สังกัด</th>
+                    <th style="border:1px solid #333;padding:5px;">สถานะ</th>
+                    <th style="border:1px solid #333;padding:5px;">แหล่งข้อมูลลาน</th>
+                </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+        </table>
+    </body></html>`;
+
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(['\ufeff', html], { type: 'application/vnd.ms-excel;charset=utf-8;' }));
+    a.download = `VKT_Ready_Staff_${dateStr}.xls`;
+    a.click();
 };
 
 window.getOshInjuryByDoc = function(docNo, record) {
