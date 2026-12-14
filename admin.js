@@ -515,20 +515,36 @@ window.isAltSatOffAdmin = function(dateObj) {
     return Math.abs(Math.floor(Math.round((t - base) / 86400000) / 7)) % 2 === 0;
 };
 
-window.calcLeaveDays = function(sDate, eDate, unit, type, isAltSat = false) {
+window.calcLeaveDaysForYear = function(sDate, eDate, unit, type, isAltSat = false, targetYear = null) {
     if (!sDate || !eDate) return 0;
     let d = 0;
-    const curr = new Date(sDate), end = new Date(eDate);
+    const curr = new Date(window.safeDate(sDate) + 'T00:00:00');
+    const end = new Date(window.safeDate(eDate) + 'T00:00:00');
+    if (isNaN(curr.getTime()) || isNaN(end.getTime())) return 0;
     const isEarn = type === 'แจ้งมาทำงานวันหยุด';
-    const hols = window.holidayDataMap.map(h => h.date);
+    const hols = window.holidayDataMap.map(h => String(h.date || '').slice(0, 10));
+    const yrFilter = targetYear ? String(targetYear) : null;
     while (curr <= end) {
-        const iso = curr.toISOString().split('T')[0];
-        const isHol = curr.getDay() === 0 || (isAltSat && window.isAltSatOffAdmin(curr)) || hols.includes(iso);
-        if (isEarn ? isHol : !isHol) d++;
+        const yStr = String(curr.getFullYear());
+        const mStr = String(curr.getMonth() + 1).padStart(2, '0');
+        const dStr = String(curr.getDate()).padStart(2, '0');
+        const iso = `${yStr}-${mStr}-${dStr}`;
+        if (!yrFilter || yStr === yrFilter) {
+            const isHol = curr.getDay() === 0 || (isAltSat && window.isAltSatOffAdmin(curr)) || hols.includes(iso);
+            if (isEarn ? isHol : !isHol) d++;
+        }
         curr.setDate(curr.getDate() + 1);
     }
-    if (d === 1 && unit && unit.startsWith('ครึ่งวัน')) d = 0.5;
+    if (d === 1 && unit && unit.startsWith('ครึ่งวัน')) {
+        if (!yrFilter || String(new Date(window.safeDate(sDate) + 'T00:00:00').getFullYear()) === yrFilter) {
+            d = 0.5;
+        }
+    }
     return d;
+};
+
+window.calcLeaveDays = function(sDate, eDate, unit, type, isAltSat = false) {
+    return window.calcLeaveDaysForYear(sDate, eDate, unit, type, isAltSat, null);
 };
 
 window.renderPendingLeave = function() {
@@ -579,9 +595,18 @@ window.loadLeaveHistoryTable = function() {
     const yr = document.getElementById('leaveReportYear')?.value || String(new Date().getFullYear());
     const mo = document.getElementById('leaveReportMonth')?.value || 'all';
     window.currentLeaveHistoryData = window.allLeaveRequests.filter(r => {
-        if (r.status === 'Pending' || !r.startdate) return false;
-        const d = new Date(r.startdate);
-        return String(d.getFullYear()) === String(yr) && (mo === 'all' || String(d.getMonth() + 1).padStart(2, '0') === mo);
+        if (r.status === 'Pending' || !r.startdate || !r.enddate) return false;
+        const sIso = window.safeDate(r.startdate);
+        const eIso = window.safeDate(r.enddate);
+        const sY = sIso.slice(0, 4);
+        const eY = eIso.slice(0, 4);
+        const spansYear = String(yr) >= sY && String(yr) <= eY;
+        if (!spansYear) return false;
+        if (mo === 'all') return true;
+        const sM = sIso.slice(0, 7);
+        const eM = eIso.slice(0, 7);
+        const targetYM = `${yr}-${mo}`;
+        return targetYM >= sM && targetYM <= eM;
     });
     window.filterLeaveHistoryTable();
 };
@@ -655,11 +680,16 @@ window.renderLeaveSummaryTable = function() {
     const yr = document.getElementById('leaveSummaryYear')?.value || String(new Date().getFullYear());
     const q = (document.getElementById('searchLeaveSummary')?.value || '').toLowerCase();
     const activeEmps = window.allEmpData.filter(e => e.status === 'Active' && (e.name + e.id).toLowerCase().includes(q));
-    const approved = window.allLeaveRequests.filter(r => r.status === 'Approved' && String(r.startdate || '').startsWith(yr));
+    const approved = window.allLeaveRequests.filter(r => {
+        if (r.status !== 'Approved' || !r.startdate || !r.enddate) return false;
+        const sY = window.safeDate(r.startdate).slice(0, 4);
+        const eY = window.safeDate(r.enddate).slice(0, 4);
+        return String(yr) >= sY && String(yr) <= eY;
+    });
 
     document.getElementById('leaveSummaryBody').innerHTML = activeEmps.map(e => {
         const my = approved.filter(r => r.userid === e.id);
-        const sumType = fn => my.filter(fn).reduce((s, r) => s + window.calcLeaveDays(r.startdate, r.enddate, r.leaveunit, r.leavetype, e.isAltSat), 0);
+        const sumType = fn => my.filter(fn).reduce((s, r) => s + window.calcLeaveDaysForYear(r.startdate, r.enddate, r.leaveunit, r.leavetype, e.isAltSat, yr), 0);
         return `<tr>
             <td class="text-start ps-4"><b>${e.name}</b> <small class="text-muted">${e.id}</small></td>
             <td>${sumType(r => r.leavetype === 'ลาพักร้อน') || '-'}</td>
