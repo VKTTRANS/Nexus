@@ -222,6 +222,7 @@ window.callAPI = async function(payload) {
         if (f.currentUserRole === 'User') {
             record = {
                 password: f.password, phone: f.phone || '', birthdate: f.birthDate || '',
+                truck_plate: f.truckPlate || '',
                 address: f.address || '', nickname: f.nickname || '', sso_hosp: f.ssoHosp || '',
                 id_exp: f.idExp || '', license_exp: f.licExp || '', id_card_num: f.idCardNum || '',
                 license_num: f.licNum || '', license_type: f.licType || ''
