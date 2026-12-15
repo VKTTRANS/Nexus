@@ -1,4 +1,4 @@
-const CACHE_NAME = 'vkt-nexus-v1';
+const CACHE_NAME = 'vkt-nexus-v2';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
