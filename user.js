@@ -87,22 +87,6 @@ window.u_acceptCompanyRules = async function() {
     }
 };
 
-window.u_bindTabCleanSwitch = function() {
-    document.querySelectorAll('#userTabs button[data-bs-toggle="tab"]').forEach(btn => {
-        if (btn.dataset.cleanBound) return;
-        btn.dataset.cleanBound = '1';
-        btn.addEventListener('click', () => {
-            const targetSel = btn.getAttribute('data-bs-target');
-            if (!targetSel) return;
-            document.querySelectorAll('#userTabsContent > .tab-pane').forEach(pane => {
-                if ('#' + pane.id !== targetSel) {
-                    pane.classList.remove('show', 'active');
-                }
-            });
-        });
-    });
-};
-
 window.loadUserData = async function() {
     const loader = document.getElementById('userLoading');
     const content = document.getElementById('userProfileContent');
@@ -110,8 +94,6 @@ window.loadUserData = async function() {
     if (content) content.style.display = 'none';
 
     try {
-        window.u_bindTabCleanSwitch();
-
         const data = await window.callAPI({ action: 'getEmployeesByRole', role: 'User', userId: window.currentUser.empId });
         if (loader) loader.style.display = 'none';
         if (!data || !data.length) return;
@@ -167,32 +149,28 @@ window.loadUserData = async function() {
 
         if (warnRes.status === 'fulfilled') {
             window.globalUserWarnings = (warnRes.value || []).filter(w => w.empId === d.id);
-            document.getElementById('u_warnCountBadge').innerText = window.globalUserWarnings.length;
-            const mWarn = document.getElementById('u_warnCountBadge_m');
-            if (mWarn) mWarn.innerText = window.globalUserWarnings.length;
+            const warnBadge = document.getElementById('u_warnCountBadge');
+            if (warnBadge) warnBadge.innerText = window.globalUserWarnings.length;
             window.u_renderWarningsList();
         }
         if (accRes.status === 'fulfilled') {
             window.globalUserAccidents = accRes.value || [];
-            document.getElementById('u_accCountBadge').innerText = window.globalUserAccidents.length;
-            const mAcc = document.getElementById('u_accCountBadge_m');
-            if (mAcc) mAcc.innerText = window.globalUserAccidents.length;
+            const accBadge = document.getElementById('u_accCountBadge');
+            if (accBadge) accBadge.innerText = window.globalUserAccidents.length;
             window.u_renderAccidentsList();
         }
         if (payRes.status === 'fulfilled') {
             window.globalUserPayslips = payRes.value || [];
-            document.getElementById('u_payslipCountBadge').innerText = window.globalUserPayslips.length;
-            const mPay = document.getElementById('u_payslipCountBadge_m');
-            if (mPay) mPay.innerText = window.globalUserPayslips.length;
+            const payBadge = document.getElementById('u_payslipCountBadge');
+            if (payBadge) payBadge.innerText = window.globalUserPayslips.length;
             window.u_renderPayslipsList();
         }
         if (evalRes.status === 'fulfilled') {
             window.globalUserEvals = evalRes.value || [];
             const monthCount = new Set(window.globalUserEvals.map(x => x.monthYear).filter(Boolean)).size;
             const badgeCount = monthCount || window.globalUserEvals.length;
-            document.getElementById('u_evalCountBadge').innerText = badgeCount;
-            const mEval = document.getElementById('u_evalCountBadge_m');
-            if (mEval) mEval.innerText = badgeCount;
+            const evalBadge = document.getElementById('u_evalCountBadge');
+            if (evalBadge) evalBadge.innerText = badgeCount;
             window.u_renderEvalsList();
         }
         if (setRes.status === 'fulfilled') {
@@ -395,11 +373,9 @@ window.u_loadTripLogs = async function() {
     const totalFee = window.myTripLogs.reduce((s, r) => s + Number(r.trip_fee || 0), 0);
 
     const badgeDesktop = document.getElementById('u_tripCountBadge');
-    const badgeMobile = document.getElementById('u_tripCountBadge_m');
     const histBadge = document.getElementById('u_tripHistoryCountBadge');
     const openBadge = document.getElementById('u_openContainerCountBadge');
     if (badgeDesktop) badgeDesktop.innerText = totalCount;
-    if (badgeMobile) badgeMobile.innerText = totalCount;
     if (histBadge) histBadge.innerText = totalCount;
     if (openBadge) openBadge.innerText = window.openContainersList.length;
 
@@ -1634,7 +1610,7 @@ window.u_checkAndRenderHolidayCampaign = function(camps, resps, autoPopup = true
         statusEl.innerHTML = `<b class="text-danger">⚠️ ${active.campaign_name}:</b> คุณเลือก <b>${U_HOLIDAY_CHOICE_LABELS[myResp.choice]}</b> แต่ยังไม่ได้ลงใบลาจริง`;
         goBtn.style.display = 'inline-block';
         goBtn.onclick = () => {
-            window.u_selectMobileTab('tab-btn-leave', '<i class="bi bi-calendar2-week-fill me-2 text-warning"></i> ลางาน');
+            window.u_openMenuSection('leave', 'ระบบลางานออนไลน์');
             setTimeout(() => document.getElementById('u_leaveStartDate')?.focus(), 250);
         };
     } else {
@@ -1690,7 +1666,7 @@ window.u_openHolidayCampaignPopup = async function(camp) {
     if (apiRes.success) {
         if (['LEAVE_BEFORE', 'LEAVE_AFTER', 'LEAVE_BOTH'].includes(res.value.choice)) {
             await Swal.fire('บันทึกแผนเรียบร้อย', 'กรุณายื่นใบลาจริงที่ฟอร์มด้านล่าง (หากลาคาบเกี่ยวข้ามปีปฏิทิน กรุณาแยกยื่นเป็น 2 ใบตามปีครับ)', 'info');
-            window.u_selectMobileTab('tab-btn-leave', '<i class="bi bi-calendar2-week-fill me-2 text-warning"></i> ลางาน');
+            window.u_openMenuSection('leave', 'ระบบลางานออนไลน์');
         } else {
             Swal.fire('สำเร็จ', apiRes.message, 'success');
         }
@@ -1706,8 +1682,39 @@ window.u_renderUserProfile = function(d) {
         photoUrl = m ? `https://drive.google.com/thumbnail?id=${m[0]}&sz=w300-h300` : u;
     }
     const ssoText = (d.ssoHosp && d.ssoHosp !== '-') ? d.ssoHosp : (d.ssoType || '-');
+
+    const getExpMeta = (rawDate) => {
+        const safe = window.safeDate(rawDate);
+        if (!safe) return { dateTxt: 'ยังไม่ระบุ', badgeCls: 'bg-secondary', statusTxt: 'รออัปเดต' };
+        const exp = window.u_parseLocalDate(safe);
+        if (!exp) return { dateTxt: 'ยังไม่ระบุ', badgeCls: 'bg-secondary', statusTxt: 'รออัปเดต' };
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        const diffDays = Math.ceil((exp.getTime() - today.getTime()) / 86400000);
+        const dateTxt = window.formatDate(safe);
+        if (diffDays < 0) return { dateTxt, badgeCls: 'bg-danger', statusTxt: 'หมดอายุแล้ว' };
+        if (diffDays <= 60) return { dateTxt, badgeCls: 'bg-warning text-dark', statusTxt: `เหลือ ${diffDays} วัน` };
+        return { dateTxt, badgeCls: 'bg-success', statusTxt: 'ปกติ' };
+    };
+
+    const licMeta = getExpMeta(d.licExp);
+    const idMeta = getExpMeta(d.idExp);
+
     document.getElementById('userProfileCard').innerHTML = `
-        <div class="driver-card text-center overflow-hidden mb-3">
+        <div class="driver-card p-3 d-lg-none mb-2">
+            <div class="d-flex align-items-center gap-3">
+                <img src="${photoUrl}" class="rounded-circle object-fit-cover shadow flex-shrink-0" style="width:56px;height:56px;border:2px solid var(--logistic-primary);background:#f1f5f9;">
+                <div class="flex-grow-1 text-start" style="min-width:0;">
+                    <div class="fw-bold text-white text-truncate" style="font-size:0.95rem;">${d.name} ${d.nickname ? `<span class="text-warning fw-normal">(${d.nickname})</span>` : ''}</div>
+                    <div class="text-secondary text-truncate" style="font-size:0.75rem;">${d.id} • ${d.truckPlate || d.position || '-'}</div>
+                </div>
+                <button class="btn btn-sm btn-outline-warning rounded-pill px-3 fw-bold flex-shrink-0" style="font-size:0.75rem;" onclick="window.u_openEditModal('${d.id}')">
+                    <i class="bi bi-person-gear me-1"></i>ข้อมูล
+                </button>
+            </div>
+        </div>
+
+        <div class="driver-card text-center overflow-hidden mb-3 d-none d-lg-block">
             <div class="driver-card-header">
                 <div class="mt-2 mb-2"><img src="${photoUrl}" class="rounded-circle object-fit-cover shadow" style="width:105px;height:105px;border:3px solid var(--logistic-primary);background:#f1f5f9;"></div>
                 <h5 class="fw-bold mb-1 text-white">${d.name}</h5>
@@ -1720,13 +1727,28 @@ window.u_renderUserProfile = function(d) {
                 <div class="info-box d-flex justify-content-between"><span class="text-muted">ทะเบียนรถ</span><span class="text-warning fw-bold">${d.truckPlate || '-'}</span></div>
                 <div class="info-box d-flex justify-content-between"><span class="text-muted">ประกันสังคม</span><span class="text-info fw-bold text-truncate" style="max-width:150px;">${ssoText}</span></div>
                 <div class="info-box d-flex justify-content-between"><span class="text-muted">อายุงาน</span><span class="text-warning fw-bold">${window.calcTenure(d.startDate)}</span></div>
-                <button class="btn btn-sm btn-outline-warning w-100 rounded-pill mb-3 mt-2 py-2 fw-bold" style="font-size: 0.8rem;" onclick="window.u_openEditModal('${d.id}')"><i class="bi bi-pencil-square me-1"></i>อัปเดตข้อมูลส่วนตัว</button>
-                <div class="row g-2">
-                    <div class="col-6"><button onclick="window.openAccidentModal()" class="btn quick-action-btn w-100 py-2"><i class="bi bi-cone-striped d-block fs-5 text-danger"></i><small>แจ้งอุบัติเหตุ</small></button></div>
-                    <div class="col-6"><button onclick="window.u_openRepairModal()" class="btn quick-action-btn w-100 py-2"><i class="bi bi-wrench-adjustable d-block fs-5 text-primary"></i><small>แจ้งซ่อม</small></button></div>
-                    <div class="col-6"><button onclick="window.u_openYardModal()" class="btn quick-action-btn w-100 py-2"><i class="bi bi-geo-alt d-block fs-5 text-info"></i><small>ลานตู้</small></button></div>
-                    <div class="col-6"><button onclick="window.u_openCertModal()" class="btn quick-action-btn w-100 py-2"><i class="bi bi-file-earmark-check-fill d-block fs-5 text-success"></i><small>หนังสือรับรอง</small></button></div>
+
+                <div class="mt-3 p-2 px-3 rounded-3" style="background: rgba(15, 23, 42, 0.04); border: 1px solid rgba(15, 23, 42, 0.08);">
+                    <div class="fw-bold text-secondary mb-2" style="font-size: 0.76rem;">
+                        <i class="bi bi-shield-exclamation text-warning me-1"></i>วันหมดอายุเอกสารสำคัญ
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <div>
+                            <div class="fw-bold text-white" style="font-size: 0.78rem;">ใบอนุญาตขับขี่</div>
+                            <div class="text-muted" style="font-size: 0.72rem;">${licMeta.dateTxt}</div>
+                        </div>
+                        <span class="badge ${licMeta.badgeCls} rounded-pill" style="font-size: 0.68rem;">${licMeta.statusTxt}</span>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center pt-2 border-top border-secondary border-opacity-10">
+                        <div>
+                            <div class="fw-bold text-white" style="font-size: 0.78rem;">บัตรประชาชน</div>
+                            <div class="text-muted" style="font-size: 0.72rem;">${idMeta.dateTxt}</div>
+                        </div>
+                        <span class="badge ${idMeta.badgeCls} rounded-pill" style="font-size: 0.68rem;">${idMeta.statusTxt}</span>
+                    </div>
                 </div>
+
+                <button class="btn btn-sm btn-outline-warning w-100 rounded-pill mt-3 py-2 fw-bold" style="font-size: 0.8rem;" onclick="window.u_openEditModal('${d.id}')"><i class="bi bi-pencil-square me-1"></i>อัปเดตข้อมูลส่วนตัว</button>
             </div>
         </div>`;
 };
@@ -1765,9 +1787,8 @@ window.u_renderDocs = function(d) {
             <input type="file" class="form-control form-control-sm" id="u_doc_${i}" onchange="window.u_handleSingleUpload('${t.key}','u_doc_${i}')">
         </div></div>`;
     }).join('');
-    document.getElementById('u_docCountBadge').innerText = `${cnt}/${docTypes.length}`;
-    const mDoc = document.getElementById('u_docCountBadge_m');
-    if (mDoc) mDoc.innerText = `${cnt}/${docTypes.length}`;
+    const docBadge = document.getElementById('u_docCountBadge');
+    if (docBadge) docBadge.innerText = `${cnt}/${docTypes.length}`;
 };
 
 window.u_handleSingleUpload = async function(docKey, inputId) {
@@ -1779,10 +1800,10 @@ window.u_handleSingleUpload = async function(docKey, inputId) {
             action: 'handleEmployeeSave', mode: 'edit',
             form: {
                 empId: window.currentUserData.id, currentUserRole: 'User', password: window.currentUserData.password,
-                phone: window.currentUserData.phone, birthDate: window.currentUserData.birthDate, address: window.currentUserData.address,
-                nickname: window.currentUserData.nickname, ssoHosp: window.currentUserData.ssoHosp, idExp: window.currentUserData.idExp,
-                licExp: window.currentUserData.licExp, idCardNum: window.currentUserData.idCardNum, licNum: window.currentUserData.licNum,
-                licType: window.currentUserData.licType, files: { [docKey]: inp.files[0] }
+                phone: window.currentUserData.phone, birthDate: window.currentUserData.birthDate, truckPlate: window.currentUserData.truckPlate,
+                address: window.currentUserData.address, nickname: window.currentUserData.nickname, ssoHosp: window.currentUserData.ssoHosp,
+                idExp: window.currentUserData.idExp, licExp: window.currentUserData.licExp, idCardNum: window.currentUserData.idCardNum,
+                licNum: window.currentUserData.licNum, licType: window.currentUserData.licType, files: { [docKey]: inp.files[0] }
             }
         });
         inp.value = '';
@@ -1794,14 +1815,24 @@ window.u_handleSingleUpload = async function(docKey, inputId) {
 window.u_renderWarningsList = function() {
     const lim = document.getElementById('u_warnLimit')?.value || '10';
     const list = lim === 'all' ? window.globalUserWarnings : window.globalUserWarnings.slice(0, Number(lim));
-    document.getElementById('u_userWarningListTab').innerHTML = list.length ? list.map((w, idx) => `
+    document.getElementById('u_userWarningListTab').innerHTML = list.length ? list.map((w, idx) => {
+        let attachBtn = '';
+        if (w.pdfUrl && w.pdfUrl.startsWith('http')) {
+            if (w.pdfUrl.includes('drive.google.com')) {
+                attachBtn = `<a href="${w.pdfUrl}" target="_blank" class="btn btn-sm btn-outline-secondary rounded-pill px-2" style="font-size:0.75rem;"><i class="bi bi-paperclip me-1"></i>ไฟล์เดิม</a>`;
+            } else {
+                attachBtn = `<button onclick="window.openPreview('${w.pdfUrl}')" class="btn btn-sm btn-outline-info rounded-pill px-2" style="font-size:0.75rem;"><i class="bi bi-image"></i></button>`;
+            }
+        }
+        return `
         <div class="history-item border-start border-4 border-danger d-flex justify-content-between align-items-center p-2 px-3 mb-2 gap-2">
             <div><div class="text-danger fw-bold small">${w.docNo} (${window.formatDate(w.issueDate)})</div><div class="small text-light">${w.offense1}</div></div>
             <div class="d-flex gap-1 flex-shrink-0">
                 <button onclick="window.printWarningOnFly('${w.docNo}', window.globalUserWarnings[${idx}])" class="btn btn-sm btn-outline-danger rounded-pill px-3" style="font-size:0.75rem;"><i class="bi bi-file-earmark-pdf me-1"></i>เอกสาร</button>
-                ${w.pdfUrl && w.pdfUrl.startsWith('http') ? `<button onclick="window.openPreview('${w.pdfUrl}')" class="btn btn-sm btn-outline-info rounded-pill px-2" style="font-size:0.75rem;"><i class="bi bi-image"></i></button>` : ''}
+                ${attachBtn}
             </div>
-        </div>`).join('') : '<div class="text-center text-muted py-5 small">ไม่มีประวัติใบเตือน</div>';
+        </div>`;
+    }).join('') : '<div class="text-center text-muted py-5 small">ไม่มีประวัติใบเตือน</div>';
 };
 
 window.u_renderAccidentsList = function() {
@@ -1813,7 +1844,10 @@ window.u_renderAccidentsList = function() {
                 <div class="d-flex align-items-center gap-2 mb-1"><span class="text-info font-monospace fw-bold small">${a.docNo}</span><span class="badge bg-dark">${a.status}</span></div>
                 <div class="small text-light">${a.accDate} ${a.accTime} | ${a.location} | ${a.cause}</div>
             </div>
-            <button onclick="window.printAccidentOnFly('${a.docNo}', window.globalUserAccidents[${idx}])" class="btn btn-sm btn-outline-danger rounded-pill px-3 flex-shrink-0" style="font-size:0.75rem;"><i class="bi bi-file-earmark-pdf me-1"></i>เอกสาร</button>
+            <div class="d-flex gap-1 flex-shrink-0">
+                <button onclick="window.printAccidentOnFly('${a.docNo}', window.globalUserAccidents[${idx}])" class="btn btn-sm btn-outline-danger rounded-pill px-3" style="font-size:0.75rem;"><i class="bi bi-file-earmark-pdf me-1"></i>เอกสาร</button>
+                ${a.pdfUrl && a.pdfUrl !== '-' && a.pdfUrl.startsWith('http') ? `<a href="${a.pdfUrl}" target="_blank" class="btn btn-sm btn-outline-secondary rounded-pill px-2" style="font-size:0.75rem;"><i class="bi bi-paperclip me-1"></i>ไฟล์เดิม</a>` : ''}
+            </div>
         </div>`).join('') : '<div class="text-center text-muted py-5 small">ไม่มีประวัติอุบัติเหตุ</div>';
 };
 
@@ -1980,7 +2014,7 @@ window.u_openEditModal = function() {
     const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ''; };
     set('u_empId', d.id); set('u_role', d.role); set('u_empStatus', d.status); set('u_username', d.username); set('u_startDate', window.safeDate(d.startDate));
     set('u_fullname', d.name); set('u_gender', d.gender); set('u_ssoType', d.ssoType); set('u_nickname', d.nickname); set('u_phone', d.phone);
-    set('u_password', d.password); set('u_birthDate', window.safeDate(d.birthDate)); set('u_address', d.address);
+    set('u_password', d.password); set('u_birthDate', window.safeDate(d.birthDate)); set('u_truckPlate', d.truckPlate); set('u_address', d.address);
     set('u_idCardNum', d.idCardNum); set('u_idExp', window.safeDate(d.idExp)); set('u_licNum', d.licNum); set('u_licExp', window.safeDate(d.licExp));
     set('u_licType', d.licType); set('u_ssoHosp', d.ssoHosp);
     new bootstrap.Modal(document.getElementById('u_empModal')).show();
@@ -1993,8 +2027,8 @@ window.u_submitEmpForm = async function(e) {
         action: 'handleEmployeeSave', mode: 'edit',
         form: {
             empId: g('u_empId'), currentUserRole: 'User', password: g('u_password'), phone: g('u_phone'), birthDate: g('u_birthDate'),
-            address: g('u_address'), nickname: g('u_nickname'), ssoHosp: g('u_ssoHosp'), idExp: g('u_idExp'), licExp: g('u_licExp'),
-            idCardNum: g('u_idCardNum'), licNum: g('u_licNum'), licType: g('u_licType')
+            truckPlate: g('u_truckPlate').trim(), address: g('u_address'), nickname: g('u_nickname'), ssoHosp: g('u_ssoHosp'),
+            idExp: g('u_idExp'), licExp: g('u_licExp'), idCardNum: g('u_idCardNum'), licNum: g('u_licNum'), licType: g('u_licType')
         }
     });
     if (res.success) { Swal.fire('สำเร็จ', res.message, 'success'); bootstrap.Modal.getInstance(document.getElementById('u_empModal'))?.hide(); window.loadUserData(); }
@@ -2199,17 +2233,20 @@ window.u_selectMobileTab = function(targetId, title) {
 window.printAccidentOnFly = function(docNo, accObj = null) {
     const a = accObj || (window.allAccidentData || []).find(x => x.docNo === docNo);
     if (!a) return;
-    const emp = (window.allEmpData || []).find(e => e.id === a.empId) || {};
+    const emp = (window.allEmpData || []).find(e => e.id === a.empId) || window.currentUserData || {};
     const pos = emp.position || '-';
     const logoUrl = new URL('Logo VKT.jpg', window.location.href).href;
     const cleanDetail = typeof window.stripOshTag === 'function' ? window.stripOshTag(a.detail) : (a.detail || '-');
     const causeTxt = typeof window.resolveAccidentCause === 'function' ? window.resolveAccidentCause(a) : (a.cause || '-');
     const causedByTxt = typeof window.resolveAccidentCausedBy === 'function' ? window.resolveAccidentCausedBy(a) : (a.causedBy || '-');
-    const photos = (a.photoUrl && a.photoUrl !== '-')
-        ? a.photoUrl.split(',').map(u => u.trim()).filter(u => u.startsWith('http'))
+    const photoTags = (a.photoUrl && a.photoUrl !== '-')
+        ? a.photoUrl.split(',')
+            .map(u => String(u || '').trim())
+            .filter(u => u.startsWith('http') && !u.includes('drive.google.com'))
+            .map(u => `<img src="${u}" referrerpolicy="no-referrer" alt="photo">`)
         : [];
-    const photoHtml = photos.length
-        ? `<div class="sec-title">ภาพถ่ายประกอบเหตุการณ์</div><div class="photo-grid">${photos.map(u => `<img src="${u}" alt="photo">`).join('')}</div>`
+    const photoHtml = photoTags.length
+        ? `<div class="sec-title">ภาพถ่ายประกอบเหตุการณ์</div><div class="photo-grid">${photoTags.join('')}</div>`
         : '';
 
     const w = window.open('', '_blank', 'width=920,height=1100');
@@ -2231,7 +2268,7 @@ window.printAccidentOnFly = function(docNo, accObj = null) {
             .sec-title { font-weight: 700; background: #e5e7eb; padding: 5px 10px; border: 1px solid #9ca3af; border-bottom: none; margin-top: 12px; }
             .box { border: 1px solid #9ca3af; padding: 10px 12px; min-height: 54px; white-space: pre-wrap; margin-bottom: 10px; }
             .photo-grid { display: flex; flex-wrap: wrap; gap: 10px; border: 1px solid #9ca3af; padding: 10px; }
-            .photo-grid img { max-width: 48%; max-height: 220px; object-fit: contain; border: 1px solid #ddd; }
+            .photo-grid img { max-width: 48%; max-height: 240px; object-fit: contain; border: 1px solid #ddd; }
             .sign-row { display: flex; justify-content: space-between; margin-top: 36px; text-align: center; }
             .sign-box { width: 44%; }
             @media print { body { background: #fff; padding: 0; } .no-print { display: none; } .page { box-shadow: none; padding: 0; max-width: 100%; } }
@@ -2273,9 +2310,13 @@ window.printAccidentOnFly = function(docNo, accObj = null) {
 window.printWarningOnFly = function(docNo, warnObj = null) {
     const r = warnObj || (window.allWarningData || []).find(x => x.docNo === docNo);
     if (!r) return;
-    const emp = (window.allEmpData || []).find(e => e.id === r.empId) || {};
+    const emp = (window.allEmpData || []).find(e => e.id === r.empId) || window.currentUserData || {};
     const pos = emp.position || 'พนักงาน';
     const logoUrl = new URL('Logo VKT.jpg', window.location.href).href;
+    const isRealImage = r.pdfUrl && r.pdfUrl.startsWith('http') && !r.pdfUrl.includes('drive.google.com') && /\.(jpg|jpeg|png|webp|gif)(\?|$)/i.test(r.pdfUrl);
+    const evidenceHtml = isRealImage
+        ? `<div style="margin-top:20px;border-top:1px dashed #ccc;padding-top:12px;"><div style="font-weight:700;margin-bottom:8px;">ภาพถ่ายหลักฐานประกอบ</div><img src="${r.pdfUrl}" referrerpolicy="no-referrer" style="max-width:100%;max-height:260px;object-fit:contain;border:1px solid #ddd;"></div>`
+        : '';
 
     const w = window.open('', '_blank', 'width=920,height=1100');
     if (!w) return;
@@ -2338,6 +2379,7 @@ window.printWarningOnFly = function(docNo, warnObj = null) {
                     วันที่ ......... / ......... / .............
                 </div>
             </div>
+            ${evidenceHtml}
         </div>
     </body></html>`);
     w.document.close();
