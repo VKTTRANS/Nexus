@@ -9,7 +9,10 @@
                 <span class="tab-group-label d-none d-xl-inline">หลัก</span>
                 <button class="tab-btn active" id="btnTabEmp" onclick="window.switchAdminTab('emp')"><i class="bi bi-people-fill me-1 text-success"></i>พนักงาน</button>
                 <button class="tab-btn" id="btnTabLeave" onclick="window.switchAdminTab('leave')"><i class="bi bi-calendar2-check-fill me-1 text-info"></i>ลางาน</button>
-                <button class="tab-btn" id="btnTabPayroll" onclick="window.switchAdminTab('payroll')"><i class="bi bi-cash-coin me-1 text-warning"></i>เงินเดือน</button>
+                <button class="tab-btn position-relative" id="btnTabPayroll" onclick="window.switchAdminTab('payroll')">
+                    <i class="bi bi-cash-coin me-1 text-warning"></i>เงินเดือน
+                    <span id="badgeTripPendingTop" class="badge bg-danger text-white rounded-pill ms-1 d-none" style="font-size: 0.65rem;">0</span>
+                </button>
                 <span class="vr bg-secondary opacity-25 mx-1" style="height:18px;"></span>
                 <span class="tab-group-label d-none d-xl-inline">กำกับ</span>
                 <button class="tab-btn" id="btnTabAcc" onclick="window.switchAdminTab('acc')"><i class="bi bi-cone-striped me-1 text-warning"></i>อุบัติเหตุ</button>
@@ -518,49 +521,103 @@
     </div>
 
     <div id="section-admin-payroll" class="d-none">
-        <div class="row g-2 mb-3 stagger-2">
-            <div class="col-md-4"><div class="stat-card" style="border-left: 3px solid #2dd4bf;"><div class="small text-secondary">รวมเงินเดือนสุทธิ</div><h3 class="fw-bold text-success mb-0" id="statPayrollNet">0.00</h3></div></div>
-            <div class="col-md-4"><div class="stat-card" style="border-left: 3px solid #7dd3fc;"><div class="small text-secondary">รวมประกันสังคม (นำส่ง)</div><h3 class="fw-bold text-info mb-0" id="statPayrollSSO">0.00</h3></div></div>
-            <div class="col-md-4"><div class="stat-card" style="border-left: 3px solid #fcd34d;"><div class="small text-secondary">จำนวนสลิปที่ออกแล้ว</div><h3 class="fw-bold text-warning mb-0"><span id="statPayrollCount">0</span> <span class="fs-6 fw-normal text-muted">ใบ</span></h3></div></div>
-        </div>
-        <div class="d-flex flex-wrap gap-2 mb-2 p-2 rounded-3 border border-secondary border-opacity-25 bg-black bg-opacity-25 stagger-3">
-            <select id="filterPayrollYear" class="form-select form-select-sm bg-dark text-light border-secondary rounded-pill w-auto" onchange="window.filterPayrollTable()"></select>
-            <select id="filterPayrollMonthSelect" class="form-select form-select-sm bg-dark text-light border-secondary rounded-pill w-auto" onchange="window.filterPayrollTable()">
-                <option value="all">ทุกเดือน</option>
-                <option value="01">มกราคม</option><option value="02">กุมภาพันธ์</option><option value="03">มีนาคม</option>
-                <option value="04">เมษายน</option><option value="05">พฤษภาคม</option><option value="06">มิถุนายน</option>
-                <option value="07">กรกฎาคม</option><option value="08">สิงหาคม</option><option value="09">กันยายน</option>
-                <option value="10">ตุลาคม</option><option value="11">พฤศจิกายน</option><option value="12">ธันวาคม</option>
-            </select>
-            <input type="text" class="form-control form-control-sm bg-dark text-white border-secondary rounded-pill" style="width:180px;" id="searchPayrollInput" onkeyup="window.filterPayrollTable()" placeholder="ค้นหาพนักงาน...">
-            <select id="filterPayrollPosition" class="form-select form-select-sm bg-dark text-light border-secondary rounded-pill w-auto" onchange="window.filterPayrollTable()"><option value="all">ทุกตำแหน่ง</option></select>
-            <select id="filterSlipStatus" class="form-select form-select-sm bg-dark text-light border-secondary rounded-pill w-auto" onchange="window.filterPayrollTable()">
-                <option value="all">ทุกสถานะ</option>
-                <option value="issued">ออกสลิปแล้ว</option>
-                <option value="pending">ยังไม่ออก</option>
-            </select>
-            <select id="filterPayrollEmpStatus" class="form-select form-select-sm bg-dark text-light border-secondary rounded-pill w-auto" onchange="window.filterPayrollTable()">
-                <option value="Active">เฉพาะทำงานอยู่</option>
-                <option value="all">รวมลาออก</option>
-            </select>
-        </div>
-        <div class="glass-container-table stagger-4">
-            <div class="table-responsive">
-                <table class="table table-hover table-custom mb-0 align-middle">
-                    <thead>
-                        <tr>
-                            <th class="ps-4">ID</th>
-                            <th>ชื่อ-นามสกุล</th>
-                            <th>ตำแหน่ง</th>
-                            <th class="text-end">ฐานเงินเดือน</th>
-                            <th class="text-end text-success">ยอดรับสุทธิ</th>
-                            <th class="text-end text-info">ประกันสังคม</th>
-                            <th class="text-center">ประวัติสลิป</th>
-                            <th class="text-end pe-4">จัดการ</th>
-                        </tr>
-                    </thead>
-                    <tbody id="adminPayrollTableBody"></tbody>
-                </table>
+        <ul class="nav nav-pills custom-nav-pills sub-tabs-bar mb-3 stagger-2" id="payrollAdminTabs" role="tablist">
+            <li class="nav-item">
+                <button class="nav-link active" id="btnSubTabPayrollSlips" data-bs-toggle="tab" data-bs-target="#payroll-slips-pane" type="button">
+                    <i class="bi bi-cash-coin me-1 text-warning"></i>สลิปเงินเดือน
+                </button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link" id="btnSubTabTripReview" data-bs-toggle="tab" data-bs-target="#payroll-trips-pane" type="button" onclick="window.loadAdminTripReview()">
+                    <i class="bi bi-truck-front-fill me-1 text-success"></i>ตรวจเที่ยววิ่ง
+                    <span class="badge bg-danger ms-1 d-none" id="badgeTripReviewPending">0</span>
+                </button>
+            </li>
+        </ul>
+
+        <div class="tab-content">
+            <div class="tab-pane fade show active" id="payroll-slips-pane">
+                <div class="row g-2 mb-3 stagger-2">
+                    <div class="col-md-4"><div class="stat-card" style="border-left: 3px solid #2dd4bf;"><div class="small text-secondary">รวมเงินเดือนสุทธิ</div><h3 class="fw-bold text-success mb-0" id="statPayrollNet">0.00</h3></div></div>
+                    <div class="col-md-4"><div class="stat-card" style="border-left: 3px solid #7dd3fc;"><div class="small text-secondary">รวมประกันสังคม (นำส่ง)</div><h3 class="fw-bold text-info mb-0" id="statPayrollSSO">0.00</h3></div></div>
+                    <div class="col-md-4"><div class="stat-card" style="border-left: 3px solid #fcd34d;"><div class="small text-secondary">จำนวนสลิปที่ออกแล้ว</div><h3 class="fw-bold text-warning mb-0"><span id="statPayrollCount">0</span> <span class="fs-6 fw-normal text-muted">ใบ</span></h3></div></div>
+                </div>
+                <div id="payrollFilterRow" class="d-flex flex-wrap gap-2 mb-2 p-2 rounded-3 border border-secondary border-opacity-25 bg-black bg-opacity-25 stagger-3">
+                    <select id="filterPayrollYear" class="form-select form-select-sm bg-dark text-light border-secondary rounded-pill w-auto" onchange="window.filterPayrollTable()"></select>
+                    <select id="filterPayrollMonthSelect" class="form-select form-select-sm bg-dark text-light border-secondary rounded-pill w-auto" onchange="window.filterPayrollTable()">
+                        <option value="all">ทุกเดือน</option>
+                        <option value="01">มกราคม</option><option value="02">กุมภาพันธ์</option><option value="03">มีนาคม</option>
+                        <option value="04">เมษายน</option><option value="05">พฤษภาคม</option><option value="06">มิถุนายน</option>
+                        <option value="07">กรกฎาคม</option><option value="08">สิงหาคม</option><option value="09">กันยายน</option>
+                        <option value="10">ตุลาคม</option><option value="11">พฤศจิกายน</option><option value="12">ธันวาคม</option>
+                    </select>
+                    <input type="text" class="form-control form-control-sm bg-dark text-white border-secondary rounded-pill" style="width:180px;" id="searchPayrollInput" onkeyup="window.filterPayrollTable()" placeholder="ค้นหาพนักงาน...">
+                    <select id="filterPayrollPosition" class="form-select form-select-sm bg-dark text-light border-secondary rounded-pill w-auto" onchange="window.filterPayrollTable()"><option value="all">ทุกตำแหน่ง</option></select>
+                    <select id="filterSlipStatus" class="form-select form-select-sm bg-dark text-light border-secondary rounded-pill w-auto" onchange="window.filterPayrollTable()">
+                        <option value="all">ทุกสถานะ</option>
+                        <option value="issued">ออกสลิปแล้ว</option>
+                        <option value="pending">ยังไม่ออก</option>
+                    </select>
+                    <select id="filterPayrollEmpStatus" class="form-select form-select-sm bg-dark text-light border-secondary rounded-pill w-auto" onchange="window.filterPayrollTable()">
+                        <option value="Active">เฉพาะทำงานอยู่</option>
+                        <option value="all">รวมลาออก</option>
+                    </select>
+                </div>
+                <div class="glass-container-table stagger-4">
+                    <div class="table-responsive">
+                        <table class="table table-hover table-custom mb-0 align-middle">
+                            <thead>
+                                <tr>
+                                    <th class="ps-4">ID</th>
+                                    <th>ชื่อ-นามสกุล</th>
+                                    <th>ตำแหน่ง</th>
+                                    <th class="text-end">ฐานเงินเดือน</th>
+                                    <th class="text-end text-success">ยอดรับสุทธิ</th>
+                                    <th class="text-end text-info">ประกันสังคม</th>
+                                    <th class="text-center">ประวัติสลิป</th>
+                                    <th class="text-end pe-4">จัดการ</th>
+                                </tr>
+                            </thead>
+                            <tbody id="adminPayrollTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="tab-pane fade" id="payroll-trips-pane">
+                <div class="d-flex flex-wrap gap-2 mb-2 p-2 rounded-3 border border-secondary border-opacity-25 bg-black bg-opacity-25 align-items-center">
+                    <div class="d-flex align-items-center gap-2">
+                        <label class="small text-muted mb-0">งวดเดือน:</label>
+                        <input type="month" id="filterTripReviewMonth" class="form-control form-control-sm w-auto rounded-pill px-3" onchange="window.loadAdminTripReview()">
+                    </div>
+                    <select id="filterTripReviewStatus" class="form-select form-select-sm w-auto rounded-pill px-3" onchange="window.renderAdminTripReviewTable()">
+                        <option value="ALL">ทุกสถานะ</option>
+                        <option value="Submitted">รอตรวจสอบ (Submitted)</option>
+                        <option value="Approved">อนุมัติแล้ว (Approved)</option>
+                        <option value="Rejected">ตีกลับแก้ไข (Rejected)</option>
+                        <option value="Draft">กำลังบันทึก (Draft)</option>
+                    </select>
+                    <input type="text" id="searchTripReviewInput" class="form-control form-control-sm rounded-pill ms-auto" style="width:220px;" placeholder="ค้นหาชื่อ, รหัส..." onkeyup="window.renderAdminTripReviewTable()">
+                </div>
+                <div class="glass-container-table">
+                    <div class="table-responsive">
+                        <table class="table table-hover table-custom mb-0 align-middle">
+                            <thead>
+                                <tr>
+                                    <th class="ps-4">รหัส</th>
+                                    <th>พนักงาน</th>
+                                    <th class="text-center">จำนวนเที่ยว</th>
+                                    <th class="text-end">ยอดค่าเที่ยวรวม</th>
+                                    <th class="text-center">สถานะ</th>
+                                    <th class="text-end pe-4">ตรวจสอบ</th>
+                                </tr>
+                            </thead>
+                            <tbody id="adminTripReviewBody">
+                                <tr><td colspan="6" class="text-center py-5 text-muted">กำลังโหลด...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
@@ -693,6 +750,50 @@
         </div>
     </div>
 
+    <div class="modal fade admin-popup-modal" id="adminTripReviewModal" tabindex="-1">
+        <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content border-neon-success">
+                <div class="modal-header d-flex justify-content-between align-items-center">
+                    <div>
+                        <h5 class="modal-title fw-bold text-success mb-0"><i class="bi bi-truck-front-fill me-2"></i>ตรวจสอบเที่ยววิ่ง: <span id="tr_empName">...</span></h5>
+                        <small class="text-secondary">งวดเดือน <span id="tr_monthText">-</span> | ทั้งหมด <b id="tr_totalCount">0</b> เที่ยว | รวม <b class="text-success" id="tr_totalFee">0.00</b> บาท</small>
+                    </div>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-3">
+                    <input type="hidden" id="tr_empId">
+                    <input type="hidden" id="tr_payMonth">
+                    <div class="table-responsive" style="min-height: auto;">
+                        <table class="table table-hover table-custom align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>วันที่</th>
+                                    <th>ประเภท / ขนาดตู้ / ขั้นตอน</th>
+                                    <th>เส้นทาง / ลูกค้า / หมายเหตุ</th>
+                                    <th class="text-center">ทะเบียน</th>
+                                    <th class="text-center">ใบงาน</th>
+                                    <th class="text-end" style="width:160px;">ค่าเที่ยว (บาท)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tr_tripListBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="modal-footer d-flex justify-content-between flex-wrap gap-2">
+                    <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-4 fw-bold" onclick="window.adminReviewTrips('Rejected')">
+                        <i class="bi bi-arrow-return-left me-1"></i>ตีกลับให้แก้ไข
+                    </button>
+                    <div class="d-flex gap-2">
+                        <button type="button" class="btn btn-sm btn-secondary rounded-pill px-4" data-bs-dismiss="modal">ปิด</button>
+                        <button type="button" class="btn btn-sm btn-success rounded-pill px-4 fw-bold" style="color:#fff;" onclick="window.adminReviewTrips('Approved')">
+                            <i class="bi bi-check-circle-fill me-1"></i>อนุมัติยอดค่าเที่ยว
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <div class="modal fade admin-popup-modal" id="safetyDoc2Modal" tabindex="-1">
         <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
             <div class="modal-content border-neon-success">
@@ -797,8 +898,9 @@
                                 <label class="form-check-label text-warning small" for="keepPrevData">ดึงข้อมูลเดือนล่าสุด</label>
                             </div>
                         </div>
+                        <div id="pr_tripAutoNote" class="alert alert-success small p-2 px-3 mb-2 d-none"></div>
                         <div class="row g-2 mb-2">
-                            <div class="col-md-6"><label class="small text-muted">วันที่จ่ายเงิน *</label><input type="date" class="form-control form-control-sm" id="pr_payDate" required onchange="window.calcPayrollTotals()"></div>
+                            <div class="col-md-6"><label class="small text-muted">วันที่จ่ายเงิน *</label><input type="date" class="form-control form-control-sm" id="pr_payDate" required onchange="window.syncApprovedTripFeeToPayroll(); window.calcPayrollTotals();"></div>
                             <div class="col-md-6"><label class="small text-muted">ฐานเงินเดือน *</label><input type="number" class="form-control form-control-sm text-end" id="pr_baseSalary" required onkeyup="window.calcPayrollTotals()" onchange="window.calcPayrollTotals()"></div>
                         </div>
                         <div class="row g-2">

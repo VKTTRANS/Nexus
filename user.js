@@ -8,6 +8,8 @@ window.u_evaluatedDriverIds = [];
 window.globalYardData = [];
 window.myLeaveHistory = [];
 window.myCertRequests = [];
+window.myTripLogs = [];
+window.openContainersList = [];
 window.u_holidayDataMap = [];
 window.u_annualHolidays = [];
 window.u_baseSaturdayOff = '';
@@ -131,6 +133,11 @@ window.loadUserData = async function() {
         window.u_renderUserProfile(d);
         window.u_renderDocs(d);
 
+        const now = new Date();
+        const curYM = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+        const tripMonthEl = document.getElementById('u_tripMonth');
+        if (tripMonthEl && !tripMonthEl.value) tripMonthEl.value = curYM;
+
         const pos = d.position || '';
         const isDriver = pos.includes('พนักงานขับรถ') && !pos.includes('รถร่วม');
         const isOffice = pos.includes('ประสานงาน') || pos.includes('ธุรการ') || pos.includes('ความปลอดภัย');
@@ -221,6 +228,7 @@ window.loadUserData = async function() {
         window.u_initLeaveSystem(d);
         window.u_renderLeaveBalance();
         window.u_renderLeaveHistory();
+        window.u_loadTripLogs();
 
         const camps = campRes.status === 'fulfilled' ? (campRes.value || []) : [];
         const resps = respRes.status === 'fulfilled' ? (respRes.value || []) : [];
@@ -228,6 +236,466 @@ window.loadUserData = async function() {
     } catch (err) {
         if (loader) loader.innerHTML = `<div class="text-danger">โหลดข้อมูลไม่สำเร็จ: ${err.message}</div>`;
     }
+};
+
+window.u_calcDwellTimeText = function(isoStr) {
+    if (!isoStr) return 'เพิ่งดรอป';
+    const ts = new Date(isoStr).getTime();
+    if (isNaN(ts)) return '-';
+    const diffMs = Math.max(0, Date.now() - ts);
+    const totalHours = Math.floor(diffMs / 3600000);
+    const days = Math.floor(totalHours / 24);
+    const hours = totalHours % 24;
+    if (days > 0) return `ค้างลาน ${days} วัน ${hours} ชม.`;
+    if (hours > 0) return `ค้างลาน ${hours} ชม.`;
+    const mins = Math.max(1, Math.floor(diffMs / 60000));
+    return `ค้างลาน ${mins} นาที`;
+};
+
+window.u_populateOpenContainerSelects = function() {
+    const sel1 = document.getElementById('u_selectOpenContainer1');
+    const sel2 = document.getElementById('u_selectOpenContainer2');
+    const list = window.openContainersList || [];
+    const opts = list.map(c => `<option value="${c.container_no}">${c.container_no} (${c.container_size || '-'}) — ${c.current_location || 'ไม่ระบุลาน'} | ${c.job_detail || '-'}</option>`).join('');
+    if (sel1) {
+        const prev = sel1.value;
+        sel1.innerHTML = '<option value="">-- เลือกเบอร์ตู้จากรายการค้างลาน --</option>' + opts;
+        if (prev && list.some(c => c.container_no === prev)) sel1.value = prev;
+    }
+    if (sel2) {
+        const prev2 = sel2.value;
+        sel2.innerHTML = '<option value="">-- ไม่เลือก (วิ่ง 1 ใบ) --</option>' + opts;
+        if (prev2 && list.some(c => c.container_no === prev2)) sel2.value = prev2;
+    }
+};
+
+window.u_onSelectOpenContainer = function() {
+    const c1 = document.getElementById('u_selectOpenContainer1')?.value || '';
+    const c2 = document.getElementById('u_selectOpenContainer2')?.value || '';
+    const item = (window.openContainersList || []).find(x => x.container_no === c1);
+    if (item) {
+        const sizeSel = document.getElementById('u_tripContainerSize');
+        if (sizeSel && item.container_size) sizeSel.value = item.container_size;
+        const routeEl = document.getElementById('u_tripRoute');
+        if (routeEl && !routeEl.value.trim()) routeEl.value = item.job_detail || '';
+        const noteEl = document.getElementById('u_tripNote');
+        if (noteEl && !noteEl.value.trim() && item.current_location) {
+            noteEl.value = `รับตู้จาก ${item.current_location}`;
+        }
+    }
+    const sel2 = document.getElementById('u_selectOpenContainer2');
+    if (sel2 && c1 && c2 === c1) {
+        sel2.value = '';
+    }
+};
+
+window.u_toggleContainerSizeFields = function() {
+    const size = document.getElementById('u_tripContainerSize')?.value || '';
+    const isShort = size.includes('ตู้สั้น');
+    const wrap2 = document.getElementById('u_tripContainerNo2Wrapper');
+    if (wrap2) wrap2.style.display = isShort ? 'block' : 'none';
+    if (!isShort) {
+        const c2 = document.getElementById('u_tripContainerNo2');
+        if (c2) c2.value = '';
+    }
+};
+
+window.u_updateContainerFormFlow = function() {
+    const isCont = (document.getElementById('u_tripJobType')?.value || '') === 'งานตู้คอนเทนเนอร์';
+    const contBox = document.getElementById('u_tripContainerFields');
+    if (contBox) contBox.style.display = isCont ? 'block' : 'none';
+    if (!isCont) return;
+
+    const editId = document.getElementById('u_tripEditId')?.value || '';
+    const hasPickup = !!document.getElementById('u_scopePickup')?.checked;
+    const hasReturn = !!document.getElementById('u_scopeReturn')?.checked;
+
+    const useExistingSelect = !editId && !hasPickup;
+    const existingBox = document.getElementById('u_existingContainerSelects');
+    const newBox = document.getElementById('u_newContainerInputs');
+    const dropWrap = document.getElementById('u_tripDropLocWrapper');
+    const retWrap = document.getElementById('u_tripReturnLocWrapper');
+
+    if (existingBox) existingBox.style.display = useExistingSelect ? 'block' : 'none';
+    if (newBox) newBox.style.display = useExistingSelect ? 'none' : 'block';
+    if (dropWrap) dropWrap.style.display = !hasReturn ? 'block' : 'none';
+    if (retWrap) retWrap.style.display = hasReturn ? 'block' : 'none';
+
+    if (useExistingSelect) {
+        window.u_populateOpenContainerSelects();
+    } else {
+        window.u_toggleContainerSizeFields();
+    }
+};
+
+window.u_resetTripForm = function() {
+    const form = document.getElementById('u_tripForm');
+    if (form) form.reset();
+    document.getElementById('u_tripEditId').value = '';
+    document.getElementById('u_tripExistingProof').value = '';
+    document.getElementById('u_tripDate').value = new Date().toISOString().slice(0, 10);
+    document.getElementById('u_tripPlate').value = window.currentUserData?.truckPlate || '';
+    document.getElementById('u_tripFormTitle').innerText = 'เพิ่มเที่ยววิ่งใหม่';
+    ['u_scopePickup', 'u_scopeDeliver', 'u_scopeReturn'].forEach(id => {
+        const cb = document.getElementById(id);
+        if (cb) cb.checked = true;
+    });
+    window.u_populateOpenContainerSelects();
+    window.u_updateContainerFormFlow();
+};
+
+window.u_openTripModal = function() {
+    window.u_resetTripForm();
+    const modalEl = document.getElementById('u_tripModal');
+    if (modalEl) (bootstrap.Modal.getInstance(modalEl) || new bootstrap.Modal(modalEl)).show();
+};
+
+window.u_returnContainerFromList = function(trackId) {
+    const item = (window.openContainersList || []).find(x => Number(x.id) === Number(trackId));
+    if (!item) return;
+    window.u_resetTripForm();
+    document.getElementById('u_tripFormTitle').innerText = `วิ่งงานต่อ / คืนตู้ ${item.container_no}`;
+    document.getElementById('u_tripJobType').value = 'งานตู้คอนเทนเนอร์';
+    document.getElementById('u_scopePickup').checked = false;
+    document.getElementById('u_scopeDeliver').checked = false;
+    document.getElementById('u_scopeReturn').checked = true;
+    window.u_updateContainerFormFlow();
+    const sel1 = document.getElementById('u_selectOpenContainer1');
+    if (sel1) sel1.value = item.container_no || '';
+    document.getElementById('u_tripRoute').value = item.job_detail || '';
+    document.getElementById('u_tripNote').value = item.current_location ? `รับตู้จาก ${item.current_location}` : '';
+    window.u_onSelectOpenContainer();
+    const modalEl = document.getElementById('u_tripModal');
+    if (modalEl) (bootstrap.Modal.getInstance(modalEl) || new bootstrap.Modal(modalEl)).show();
+};
+
+window.u_loadTripLogs = async function() {
+    if (!window.currentUserData?.id) return;
+    const now = new Date();
+    const curYM = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    const monthEl = document.getElementById('u_tripMonth');
+    const payMonth = (monthEl && monthEl.value) ? monthEl.value : curYM;
+    if (monthEl && !monthEl.value) monthEl.value = payMonth;
+
+    const listEl = document.getElementById('u_tripListContainer');
+    const openEl = document.getElementById('u_openContainersList');
+    if (listEl) listEl.innerHTML = '<div class="text-center py-4 text-muted small"><div class="spinner-border spinner-border-sm text-success mb-2"></div><br>กำลังโหลดประวัติเที่ยววิ่ง...</div>';
+    if (openEl) openEl.innerHTML = '<div class="text-center py-4 text-muted small"><div class="spinner-border spinner-border-sm text-warning mb-2"></div><br>กำลังโหลดรายการตู้ค้างลาน...</div>';
+
+    const [logsRes, openRes] = await Promise.allSettled([
+        window.callAPI({ action: 'getTripLogs', empId: window.currentUserData.id, payMonth }),
+        window.callAPI({ action: 'getOpenContainers' })
+    ]);
+
+    window.myTripLogs = logsRes.status === 'fulfilled' && Array.isArray(logsRes.value) ? logsRes.value : [];
+    window.openContainersList = openRes.status === 'fulfilled' && Array.isArray(openRes.value) ? openRes.value : [];
+    window.u_populateOpenContainerSelects();
+
+    const totalCount = window.myTripLogs.length;
+    const totalFee = window.myTripLogs.reduce((s, r) => s + Number(r.trip_fee || 0), 0);
+
+    const badgeDesktop = document.getElementById('u_tripCountBadge');
+    const badgeMobile = document.getElementById('u_tripCountBadge_m');
+    const histBadge = document.getElementById('u_tripHistoryCountBadge');
+    const openBadge = document.getElementById('u_openContainerCountBadge');
+    if (badgeDesktop) badgeDesktop.innerText = totalCount;
+    if (badgeMobile) badgeMobile.innerText = totalCount;
+    if (histBadge) histBadge.innerText = totalCount;
+    if (openBadge) openBadge.innerText = window.openContainersList.length;
+
+    const cntEl = document.getElementById('u_tripTotalCount');
+    const feeEl = document.getElementById('u_tripTotalFee');
+    if (cntEl) cntEl.innerText = totalCount;
+    if (feeEl) feeEl.innerText = window.numberWithCommas(totalFee);
+
+    const hasApproved = window.myTripLogs.some(r => r.status === 'Approved');
+    const hasSubmitted = window.myTripLogs.some(r => r.status === 'Submitted');
+    const hasRejected = window.myTripLogs.some(r => r.status === 'Rejected');
+    const rejectedItem = window.myTripLogs.find(r => r.status === 'Rejected' && r.admin_note);
+
+    const statusBadge = document.getElementById('u_tripMonthStatusBadge');
+    const noteBanner = document.getElementById('u_tripAdminNoteBanner');
+    const addBtn = document.getElementById('btnOpenAddTripModal');
+    const submitBtn = document.getElementById('btnSubmitMonthlyTrips');
+
+    const isLocked = hasApproved || hasSubmitted;
+
+    if (statusBadge) {
+        if (hasApproved) {
+            statusBadge.className = 'badge bg-success rounded-pill px-3';
+            statusBadge.innerText = 'อนุมัติแล้ว';
+        } else if (hasSubmitted) {
+            statusBadge.className = 'badge bg-info rounded-pill px-3';
+            statusBadge.innerText = 'ส่งตรวจแล้ว';
+        } else if (hasRejected) {
+            statusBadge.className = 'badge bg-danger rounded-pill px-3';
+            statusBadge.innerText = 'ตีกลับแก้ไข';
+        } else {
+            statusBadge.className = 'badge bg-secondary rounded-pill px-3';
+            statusBadge.innerText = 'กำลังบันทึก';
+        }
+    }
+
+    if (noteBanner) {
+        if (hasRejected && rejectedItem) {
+            noteBanner.classList.remove('d-none');
+            noteBanner.innerHTML = `<i class="bi bi-exclamation-triangle-fill me-2"></i><b>ออฟฟิศตีกลับให้แก้ไข:</b> ${rejectedItem.admin_note}`;
+        } else {
+            noteBanner.classList.add('d-none');
+            noteBanner.innerHTML = '';
+        }
+    }
+
+    if (addBtn) addBtn.style.display = isLocked ? 'none' : 'inline-block';
+    if (submitBtn) submitBtn.style.display = (!isLocked && totalCount > 0) ? 'inline-block' : 'none';
+
+    if (openEl) {
+        if (!window.openContainersList.length) {
+            openEl.innerHTML = '<div class="text-center py-4 text-muted small rounded-3" style="background:rgba(255,255,255,0.65); border:1px solid rgba(15,23,42,0.08);">ไม่มีตู้ค้างลาน (คืนตู้ครบแล้ว)</div>';
+        } else {
+            openEl.innerHTML = window.openContainersList.map(c => {
+                const dwellText = window.u_calcDwellTimeText(c.updated_at || c.created_at);
+                const diffDays = Math.floor((Date.now() - new Date(c.updated_at || c.created_at).getTime()) / 86400000);
+                const dwellCls = diffDays >= 2 ? 'bg-danger' : 'bg-warning text-dark';
+                return `
+                <div class="history-item p-3 border-start border-4 border-warning">
+                    <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                        <div>
+                            <span class="fw-bold text-white font-monospace me-2">${c.container_no}</span>
+                            <span class="badge bg-info">${c.container_size || '-'}</span>
+                        </div>
+                        <span class="badge ${dwellCls} rounded-pill px-2">${dwellText}</span>
+                    </div>
+                    <div class="small text-light fw-semibold mb-1"><i class="bi bi-briefcase me-1 text-success"></i>${c.job_detail || '-'}</div>
+                    <div class="small text-warning mb-2"><i class="bi bi-geo-alt-fill me-1"></i>ดรอปอยู่ที่: <b>${c.current_location || 'ไม่ระบุลาน'}</b> <span class="text-secondary">(${c.last_driver_name || '-'})</span></div>
+                    ${!isLocked ? `<div class="text-end">
+                        <button type="button" class="btn btn-sm btn-success rounded-pill px-3 fw-bold" style="color:#fff;" onclick="window.u_returnContainerFromList(${c.id})">
+                            <i class="bi bi-arrow-return-left me-1"></i>นำตู้นี้ไปวิ่งต่อ / คืนตู้
+                        </button>
+                    </div>` : ''}
+                </div>`;
+            }).join('');
+        }
+    }
+
+    if (!listEl) return;
+    if (!totalCount) {
+        listEl.innerHTML = '<div class="text-center py-4 text-muted small rounded-3" style="background:rgba(255,255,255,0.65); border:1px solid rgba(15,23,42,0.08);">ยังไม่มีประวัติเที่ยววิ่งในเดือนนี้</div>';
+        return;
+    }
+
+    listEl.innerHTML = window.myTripLogs.map(t => {
+        const isCont = t.job_type === 'งานตู้คอนเทนเนอร์' || t.job_type === 'Container';
+        const typeBadge = isCont
+            ? `<span class="badge bg-info me-1">${t.container_size || 'งานตู้'}</span><span class="badge bg-warning text-dark me-1">${t.work_scope || '-'}</span>`
+            : `<span class="badge bg-primary me-1">งานส่งตรง</span>`;
+        const cNoHtml = t.container_no ? `<div class="small font-monospace text-info fw-bold mt-1"><i class="bi bi-box-seam me-1"></i>เบอร์ตู้: ${t.container_no}</div>` : '';
+        const locHtml = t.return_location
+            ? `<div class="small text-success"><i class="bi bi-check-circle-fill me-1"></i>คืนตู้ที่: ${t.return_location}</div>`
+            : (t.drop_location ? `<div class="small text-warning"><i class="bi bi-geo-alt-fill me-1"></i>ดรอปตู้ที่: ${t.drop_location}</div>` : '');
+        const proofBtn = t.proof_url
+            ? `<button type="button" onclick="window.openPreview('${t.proof_url}')" class="btn btn-sm btn-outline-info rounded-pill py-0 px-2" style="font-size:0.74rem;"><i class="bi bi-image me-1"></i>ดูใบงาน</button>`
+            : '';
+        const actionBtns = !isLocked
+            ? `<button type="button" onclick="window.u_editTripLog(${t.id})" class="btn btn-sm btn-outline-warning rounded-pill px-3 me-1"><i class="bi bi-pencil me-1"></i>แก้ไข</button>
+               <button type="button" onclick="window.u_deleteTripLog(${t.id})" class="btn btn-sm btn-outline-danger rounded-circle" title="ลบ"><i class="bi bi-trash"></i></button>`
+            : '';
+        return `
+        <div class="history-item p-3 border-start border-4 ${isCont ? 'border-success' : 'border-info'}">
+            <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                <div>
+                    <span class="fw-bold text-white small me-2"><i class="bi bi-calendar3 text-warning me-1"></i>${window.formatDate(t.trip_date)}</span>
+                    ${t.truck_plate ? `<span class="small text-secondary font-monospace"><i class="bi bi-truck me-1"></i>${t.truck_plate}</span>` : ''}
+                </div>
+                <div class="fw-bold text-success fs-6 text-nowrap">${window.numberWithCommas(t.trip_fee)} ฿</div>
+            </div>
+            <div class="mb-1">${typeBadge}</div>
+            ${cNoHtml}
+            <div class="small text-light fw-semibold mt-1">${t.route_detail || '-'}</div>
+            ${locHtml}
+            ${t.note ? `<div class="small text-secondary mt-1">หมายเหตุ: ${t.note}</div>` : ''}
+            <div class="d-flex justify-content-between align-items-center mt-2 pt-2 border-top border-secondary border-opacity-25">
+                <div>${proofBtn}</div>
+                <div>${actionBtns}</div>
+            </div>
+        </div>`;
+    }).join('');
+};
+
+window.u_editTripLog = function(id) {
+    const t = window.myTripLogs.find(x => Number(x.id) === Number(id));
+    if (!t) return;
+    window.u_resetTripForm();
+    document.getElementById('u_tripEditId').value = t.id;
+    document.getElementById('u_tripExistingProof').value = t.proof_url || '';
+    document.getElementById('u_tripDate').value = window.safeDate(t.trip_date);
+    document.getElementById('u_tripPlate').value = t.truck_plate || '';
+    const isCont = t.job_type === 'งานตู้คอนเทนเนอร์' || t.job_type === 'Container';
+    document.getElementById('u_tripJobType').value = isCont ? 'งานตู้คอนเทนเนอร์' : 'งานส่งตรง (ไม่ใช้ตู้)';
+    if (isCont) {
+        const sizeSel = document.getElementById('u_tripContainerSize');
+        if (sizeSel && Array.from(sizeSel.options).some(o => o.value === t.container_size)) {
+            sizeSel.value = t.container_size;
+        }
+        const cParts = String(t.container_no || '').split(',').map(s => s.trim()).filter(Boolean);
+        document.getElementById('u_tripContainerNo1').value = cParts[0] || '';
+        document.getElementById('u_tripContainerNo2').value = cParts[1] || '';
+        const scope = String(t.work_scope || '');
+        document.getElementById('u_scopePickup').checked = scope.includes('รับตู้');
+        document.getElementById('u_scopeDeliver').checked = scope.includes('เข้าเปิด');
+        document.getElementById('u_scopeReturn').checked = scope.includes('คืนตู้');
+        document.getElementById('u_tripDropLocation').value = t.drop_location || '';
+        document.getElementById('u_tripReturnLocation').value = t.return_location || '';
+    }
+    document.getElementById('u_tripRoute').value = t.route_detail || '';
+    document.getElementById('u_tripFee').value = t.trip_fee || 0;
+    document.getElementById('u_tripNote').value = t.note || '';
+    document.getElementById('u_tripFormTitle').innerText = 'แก้ไขรายการเที่ยววิ่ง';
+    window.u_updateContainerFormFlow();
+    const modalEl = document.getElementById('u_tripModal');
+    if (modalEl) (bootstrap.Modal.getInstance(modalEl) || new bootstrap.Modal(modalEl)).show();
+};
+
+window.u_saveTripLog = async function(e) {
+    e.preventDefault();
+    const editId = document.getElementById('u_tripEditId').value || null;
+    const jobType = document.getElementById('u_tripJobType').value;
+    const isCont = jobType === 'งานตู้คอนเทนเนอร์';
+    let workScope = 'งานส่งตรง';
+    let containerSize = '-';
+    let containerNo1 = '';
+    let containerNo2 = '';
+    let dropLocation = '';
+    let returnLocation = '';
+
+    if (isCont) {
+        const hasPickup = !!document.getElementById('u_scopePickup').checked;
+        const hasDeliver = !!document.getElementById('u_scopeDeliver').checked;
+        const hasReturn = !!document.getElementById('u_scopeReturn').checked;
+        const scopes = [];
+        if (hasPickup) scopes.push('รับตู้');
+        if (hasDeliver) scopes.push('เข้าเปิด/บรรจุ/ส่ง');
+        if (hasReturn) scopes.push('คืนตู้');
+        if (!scopes.length) {
+            return Swal.fire('ข้อมูลไม่ครบ', 'กรุณาติ๊กเลือกขั้นตอนที่วิ่งอย่างน้อย 1 ข้อ', 'warning');
+        }
+        workScope = scopes.join(' + ');
+
+        if (!editId && !hasPickup) {
+            containerNo1 = (document.getElementById('u_selectOpenContainer1')?.value || '').trim().toUpperCase();
+            containerNo2 = (document.getElementById('u_selectOpenContainer2')?.value || '').trim().toUpperCase();
+            if (!containerNo1) {
+                return Swal.fire('ข้อมูลไม่ครบ', 'กรุณาเลือกเบอร์ตู้จากรายการค้างลานอย่างน้อย 1 ใบ', 'warning');
+            }
+            const refItem = (window.openContainersList || []).find(x => x.container_no === containerNo1);
+            containerSize = refItem?.container_size || document.getElementById('u_tripContainerSize').value;
+        } else {
+            containerSize = document.getElementById('u_tripContainerSize').value;
+            containerNo1 = document.getElementById('u_tripContainerNo1').value.trim().toUpperCase();
+            containerNo2 = document.getElementById('u_tripContainerNo2').value.trim().toUpperCase();
+            if (!containerNo1) {
+                return Swal.fire('ข้อมูลไม่ครบ', 'กรุณากรอกเบอร์ตู้ใบที่ 1', 'warning');
+            }
+        }
+
+        if (hasReturn) {
+            returnLocation = document.getElementById('u_tripReturnLocation').value.trim();
+            if (!returnLocation) {
+                return Swal.fire('ข้อมูลไม่ครบ', 'กรุณาระบุลานที่คืนตู้', 'warning');
+            }
+        } else {
+            dropLocation = document.getElementById('u_tripDropLocation').value.trim();
+            if (!dropLocation) {
+                return Swal.fire('ข้อมูลไม่ครบ', 'กรุณาระบุลานที่ดรอปตู้ไว้ (เนื่องจากยังไม่ได้คืนตู้)', 'warning');
+            }
+        }
+    }
+
+    const tripDate = document.getElementById('u_tripDate').value;
+    const routeDetail = document.getElementById('u_tripRoute').value.trim();
+    const tripFee = Number(document.getElementById('u_tripFee').value || 0);
+    if (!tripDate || !routeDetail) {
+        return Swal.fire('ข้อมูลไม่ครบ', 'กรุณากรอกวันที่และรายละเอียดงาน', 'warning');
+    }
+
+    const btn = document.getElementById('btnSaveTripLog');
+    btn.disabled = true;
+    btn.innerHTML = 'กำลังบันทึก...';
+    try {
+        const res = await window.callAPI({
+            action: 'saveTripLog',
+            data: {
+                id: editId,
+                empId: window.currentUserData.id,
+                empName: window.currentUserData.name,
+                payMonth: tripDate.slice(0, 7),
+                tripDate,
+                truckPlate: document.getElementById('u_tripPlate').value.trim(),
+                jobType,
+                containerSize,
+                containerNo1,
+                containerNo2,
+                workScope,
+                dropLocation,
+                returnLocation,
+                routeDetail,
+                tripFee,
+                note: document.getElementById('u_tripNote').value.trim(),
+                proofUrl: document.getElementById('u_tripExistingProof').value || '',
+                proofFile: document.getElementById('u_tripProof')?.files[0] || null
+            }
+        });
+        if (res.success) {
+            bootstrap.Modal.getInstance(document.getElementById('u_tripModal'))?.hide();
+            const monthEl = document.getElementById('u_tripMonth');
+            if (monthEl) monthEl.value = tripDate.slice(0, 7);
+            await window.u_loadTripLogs();
+            Swal.fire({ icon: 'success', title: res.message, timer: 1300, showConfirmButton: false });
+        } else {
+            Swal.fire('ไม่สามารถบันทึกได้', res.message, 'warning');
+        }
+    } catch (err) {
+        Swal.fire('ผิดพลาด', err.message, 'error');
+    } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="bi bi-save me-1"></i>บันทึกเที่ยววิ่ง';
+    }
+};
+
+window.u_deleteTripLog = function(id) {
+    Swal.fire({ title: 'ลบรายการเที่ยววิ่งนี้?', icon: 'warning', showCancelButton: true, confirmButtonColor: '#d33', confirmButtonText: 'ลบรายการ', cancelButtonText: 'ยกเลิก' }).then(async r => {
+        if (!r.isConfirmed) return;
+        const res = await window.callAPI({ action: 'deleteTripLog', id });
+        if (res.success) {
+            await window.u_loadTripLogs();
+        } else {
+            Swal.fire('ผิดพลาด', res.message, 'error');
+        }
+    });
+};
+
+window.u_submitMonthlyTrips = function() {
+    const payMonth = document.getElementById('u_tripMonth')?.value;
+    if (!payMonth || !window.myTripLogs.length) return;
+    const totalFee = window.myTripLogs.reduce((s, r) => s + Number(r.trip_fee || 0), 0);
+    Swal.fire({
+        title: `ยืนยันส่งสรุปเดือน ${window.u_formatMonthThai(payMonth)}?`,
+        html: `<div class="small">จำนวนทั้งหมด <b>${window.myTripLogs.length} เที่ยว</b><br>ยอดค่าเที่ยวรวม <b class="text-success">${window.numberWithCommas(totalFee)} บาท</b><br><br><span class="text-danger">เมื่อกดส่งแล้วจะไม่สามารถแก้ไขได้จนกว่าออฟฟิศจะตรวจสอบ</span></div>`,
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonColor: '#059669',
+        confirmButtonText: 'ยืนยันส่งตรวจ',
+        cancelButtonText: 'ยกเลิก'
+    }).then(async r => {
+        if (!r.isConfirmed) return;
+        const res = await window.callAPI({ action: 'submitMonthlyTrips', empId: window.currentUserData.id, payMonth });
+        if (res.success) {
+            Swal.fire('สำเร็จ', res.message, 'success');
+            window.u_loadTripLogs();
+        } else {
+            Swal.fire('ผิดพลาด', res.message, 'error');
+        }
+    });
 };
 
 window.u_openCertModal = function() {
@@ -890,11 +1358,45 @@ window.u_reDownloadLeavePass = function(requestId) {
     });
 };
 
-window.u_renderLeaveBalance = function() {
+window.u_populateBalanceYearSelect = function() {
+    const sel = document.getElementById('u_balanceYearSelect');
+    if (!sel) return;
+    const curY = new Date().getFullYear();
+    const yearsSet = new Set([String(curY), String(curY + 1)]);
+    (window.myLeaveHistory || []).forEach(h => {
+        const y = String(h.startdate || '').slice(0, 4);
+        if (/^\d{4}$/.test(y)) yearsSet.add(y);
+    });
+    const prevY = sel.dataset.init ? sel.value : String(curY);
+    const sortedYears = Array.from(yearsSet).sort((a, b) => b.localeCompare(a));
+    sel.innerHTML = sortedYears.map(y => `<option value="${y}">ปี ${y} (พ.ศ. ${Number(y) + 543})</option>`).join('');
+    sel.value = yearsSet.has(prevY) ? prevY : String(curY);
+    sel.dataset.init = '1';
+};
+
+window.u_onBalanceYearChange = function() {
+    const yVal = document.getElementById('u_balanceYearSelect')?.value || String(new Date().getFullYear());
+    window.u_renderLeaveBalance(yVal);
+    const histYearSel = document.getElementById('u_leaveHistYear');
+    if (histYearSel && Array.from(histYearSel.options).some(o => o.value === yVal)) {
+        histYearSel.value = yVal;
+        window.u_renderLeaveHistory(true);
+    }
+};
+
+window.u_renderLeaveBalance = function(targetYear = null) {
     const cont = document.getElementById('u_balanceContainer');
     if (!cont) return;
+    window.u_populateBalanceYearSelect();
+
+    const sel = document.getElementById('u_balanceYearSelect');
+    const yr = targetYear || sel?.value || String(new Date().getFullYear());
+    if (sel && Array.from(sel.options).some(o => o.value === String(yr))) {
+        sel.value = String(yr);
+    }
+
     const d = window.currentUserData || {};
-    const qStat = window.u_getQuotaStatusByYear(new Date().getFullYear());
+    const qStat = window.u_getQuotaStatusByYear(Number(yr));
     const rem = qStat.remaining;
 
     const bal = {
@@ -927,14 +1429,64 @@ window.u_renderLeaveBalance = function() {
     }).join('');
 };
 
-window.u_renderLeaveHistory = function() {
+window.u_populateLeaveHistoryFilters = function() {
+    const curY = String(new Date().getFullYear());
+    const yearsSet = new Set([curY]);
+    const typesSet = new Set();
+
+    (window.myLeaveHistory || []).forEach(h => {
+        const y = String(h.startdate || '').slice(0, 4);
+        if (/^\d{4}$/.test(y)) yearsSet.add(y);
+        if (h.leavetype) typesSet.add(h.leavetype);
+    });
+
+    const ySel = document.getElementById('u_leaveHistYear');
+    if (ySel) {
+        const prevY = ySel.dataset.init ? ySel.value : curY;
+        const sortedYears = Array.from(yearsSet).sort((a, b) => b.localeCompare(a));
+        ySel.innerHTML = '<option value="all">ทุกปี</option>' +
+            sortedYears.map(y => `<option value="${y}">ปี ${y} (พ.ศ. ${Number(y) + 543})</option>`).join('');
+        ySel.value = (prevY === 'all' || yearsSet.has(prevY)) ? prevY : curY;
+        ySel.dataset.init = '1';
+    }
+
+    const tSel = document.getElementById('u_leaveHistType');
+    if (tSel) {
+        const prevT = tSel.value || 'all';
+        const sortedTypes = Array.from(typesSet).sort((a, b) => a.localeCompare(b, 'th'));
+        tSel.innerHTML = '<option value="all">ทุกประเภท</option>' +
+            sortedTypes.map(t => `<option value="${t}">${t}</option>`).join('');
+        tSel.value = (prevT === 'all' || typesSet.has(prevT)) ? prevT : 'all';
+    }
+};
+
+window.u_renderLeaveHistory = function(skipSyncBalance = false) {
+    window.u_populateLeaveHistoryFilters();
+
     const tbody = document.getElementById('u_leaveHistoryTbody');
     const mobileList = document.getElementById('u_leaveHistoryMobileList');
-    const items = (window.myLeaveHistory || []).slice(0, 50);
+    const countBadge = document.getElementById('u_leaveHistCountBadge');
+
+    const yF = document.getElementById('u_leaveHistYear')?.value || 'all';
+    const sF = document.getElementById('u_leaveHistStatus')?.value || 'all';
+    const tF = document.getElementById('u_leaveHistType')?.value || 'all';
+
+    if (!skipSyncBalance && yF !== 'all') {
+        window.u_renderLeaveBalance(yF);
+    }
+
+    const items = (window.myLeaveHistory || []).filter(h => {
+        if (yF !== 'all' && !String(h.startdate || '').startsWith(yF)) return false;
+        if (sF !== 'all' && h.status !== sF) return false;
+        if (tF !== 'all' && h.leavetype !== tF) return false;
+        return true;
+    });
+
+    if (countBadge) countBadge.innerText = items.length;
 
     if (!items.length) {
-        if (tbody) tbody.innerHTML = '<tr><td colspan="5" class="text-center py-4 text-muted">ยังไม่มีประวัติการลา</td></tr>';
-        if (mobileList) mobileList.innerHTML = '<div class="text-center py-4 text-muted small rounded-3" style="background:rgba(255,255,255,0.65); border:1px solid rgba(15,23,42,0.08);">ยังไม่มีประวัติการลา</div>';
+        if (tbody) tbody.innerHTML = '<tr><td colspan="5" class="text-center py-4 text-muted">ไม่พบประวัติการลาตามเงื่อนไขที่เลือก</td></tr>';
+        if (mobileList) mobileList.innerHTML = '<div class="text-center py-4 text-muted small rounded-3" style="background:rgba(255,255,255,0.65); border:1px solid rgba(15,23,42,0.08);">ไม่พบประวัติการลาตามเงื่อนไขที่เลือก</div>';
         return;
     }
 
@@ -1170,11 +1722,10 @@ window.u_renderUserProfile = function(d) {
                 <div class="info-box d-flex justify-content-between"><span class="text-muted">อายุงาน</span><span class="text-warning fw-bold">${window.calcTenure(d.startDate)}</span></div>
                 <button class="btn btn-sm btn-outline-warning w-100 rounded-pill mb-3 mt-2 py-2 fw-bold" style="font-size: 0.8rem;" onclick="window.u_openEditModal('${d.id}')"><i class="bi bi-pencil-square me-1"></i>อัปเดตข้อมูลส่วนตัว</button>
                 <div class="row g-2">
-                    <div class="col-6"><button onclick="window.u_selectMobileTab('tab-btn-leave','<i class=\\'bi bi-calendar2-week-fill me-2 text-warning\\'></i> ลางาน')" class="btn quick-action-btn w-100 py-2"><i class="bi bi-calendar2-week d-block fs-5 text-warning"></i><small>ลางาน</small></button></div>
-                    <div class="col-6"><button onclick="window.openAccidentModal()" class="btn quick-action-btn w-100 py-2"><i class="bi bi-cone-striped d-block fs-5 text-danger"></i><small>อุบัติเหตุ</small></button></div>
+                    <div class="col-6"><button onclick="window.openAccidentModal()" class="btn quick-action-btn w-100 py-2"><i class="bi bi-cone-striped d-block fs-5 text-danger"></i><small>แจ้งอุบัติเหตุ</small></button></div>
                     <div class="col-6"><button onclick="window.u_openRepairModal()" class="btn quick-action-btn w-100 py-2"><i class="bi bi-wrench-adjustable d-block fs-5 text-primary"></i><small>แจ้งซ่อม</small></button></div>
                     <div class="col-6"><button onclick="window.u_openYardModal()" class="btn quick-action-btn w-100 py-2"><i class="bi bi-geo-alt d-block fs-5 text-info"></i><small>ลานตู้</small></button></div>
-                    <div class="col-12 mt-2"><button onclick="window.u_openCertModal()" class="btn quick-action-btn w-100 py-2" style="border-color: rgba(5,150,105,0.35) !important;"><i class="bi bi-file-earmark-check-fill text-success me-1"></i><small class="fw-bold text-light">ขอหนังสือรับรองการทำงาน</small></button></div>
+                    <div class="col-6"><button onclick="window.u_openCertModal()" class="btn quick-action-btn w-100 py-2"><i class="bi bi-file-earmark-check-fill d-block fs-5 text-success"></i><small>หนังสือรับรอง</small></button></div>
                 </div>
             </div>
         </div>`;
@@ -1243,20 +1794,26 @@ window.u_handleSingleUpload = async function(docKey, inputId) {
 window.u_renderWarningsList = function() {
     const lim = document.getElementById('u_warnLimit')?.value || '10';
     const list = lim === 'all' ? window.globalUserWarnings : window.globalUserWarnings.slice(0, Number(lim));
-    document.getElementById('u_userWarningListTab').innerHTML = list.length ? list.map(w => `
-        <div class="history-item border-start border-4 border-danger d-flex justify-content-between align-items-center p-2 px-3 mb-2">
+    document.getElementById('u_userWarningListTab').innerHTML = list.length ? list.map((w, idx) => `
+        <div class="history-item border-start border-4 border-danger d-flex justify-content-between align-items-center p-2 px-3 mb-2 gap-2">
             <div><div class="text-danger fw-bold small">${w.docNo} (${window.formatDate(w.issueDate)})</div><div class="small text-light">${w.offense1}</div></div>
-            ${w.pdfUrl && w.pdfUrl.startsWith('http') ? `<button onclick="window.openPreview('${w.pdfUrl}')" class="btn btn-sm btn-outline-danger rounded-pill px-3" style="font-size:0.75rem;">ดูเอกสาร</button>` : ''}
+            <div class="d-flex gap-1 flex-shrink-0">
+                <button onclick="window.printWarningOnFly('${w.docNo}', window.globalUserWarnings[${idx}])" class="btn btn-sm btn-outline-danger rounded-pill px-3" style="font-size:0.75rem;"><i class="bi bi-file-earmark-pdf me-1"></i>เอกสาร</button>
+                ${w.pdfUrl && w.pdfUrl.startsWith('http') ? `<button onclick="window.openPreview('${w.pdfUrl}')" class="btn btn-sm btn-outline-info rounded-pill px-2" style="font-size:0.75rem;"><i class="bi bi-image"></i></button>` : ''}
+            </div>
         </div>`).join('') : '<div class="text-center text-muted py-5 small">ไม่มีประวัติใบเตือน</div>';
 };
 
 window.u_renderAccidentsList = function() {
     const lim = document.getElementById('u_accLimit')?.value || '10';
     const list = lim === 'all' ? window.globalUserAccidents : window.globalUserAccidents.slice(0, Number(lim));
-    document.getElementById('u_userAccidentListTab').innerHTML = list.length ? list.map(a => `
-        <div class="history-item border-start border-4 border-info p-2 px-3 mb-2">
-            <div class="d-flex justify-content-between mb-1"><span class="text-info font-monospace fw-bold small">${a.docNo}</span><span class="badge bg-dark">${a.status}</span></div>
-            <div class="small text-light">${a.accDate} ${a.accTime} | ${a.location} | ${a.cause}</div>
+    document.getElementById('u_userAccidentListTab').innerHTML = list.length ? list.map((a, idx) => `
+        <div class="history-item border-start border-4 border-info d-flex justify-content-between align-items-center p-2 px-3 mb-2 gap-2">
+            <div>
+                <div class="d-flex align-items-center gap-2 mb-1"><span class="text-info font-monospace fw-bold small">${a.docNo}</span><span class="badge bg-dark">${a.status}</span></div>
+                <div class="small text-light">${a.accDate} ${a.accTime} | ${a.location} | ${a.cause}</div>
+            </div>
+            <button onclick="window.printAccidentOnFly('${a.docNo}', window.globalUserAccidents[${idx}])" class="btn btn-sm btn-outline-danger rounded-pill px-3 flex-shrink-0" style="font-size:0.75rem;"><i class="bi bi-file-earmark-pdf me-1"></i>เอกสาร</button>
         </div>`).join('') : '<div class="text-center text-muted py-5 small">ไม่มีประวัติอุบัติเหตุ</div>';
 };
 
@@ -1578,41 +2135,210 @@ window.u_submitRepair = async function(e) {
     else Swal.fire('ผิดพลาด', d.message, 'error');
 };
 
-window.u_selectMobileTab = function(targetId, title) {
-    const tEl = document.getElementById('mobileTabTitle');
-    if (tEl && title) tEl.innerHTML = title;
+window.u_openMenuSection = function(key, title = '') {
+    const grid = document.getElementById('u_menuGridHome');
+    const subHeader = document.getElementById('u_subPageHeader');
+    const subTitle = document.getElementById('u_subPageTitle');
+    const tabsContent = document.getElementById('userTabsContent');
 
-    let targetPane = null;
-    const btn = document.getElementById(targetId);
-    if (btn) {
-        const targetSel = btn.getAttribute('data-bs-target');
-        if (targetSel) targetPane = document.querySelector(targetSel);
-        document.querySelectorAll('#userTabsContent > .tab-pane').forEach(pane => {
-            if ('#' + pane.id !== targetSel) pane.classList.remove('show', 'active');
-        });
-        document.querySelectorAll('#userTabs .nav-link').forEach(b => {
-            if (b !== btn) b.classList.remove('active');
-        });
-        (bootstrap.Tab.getInstance(btn) || new bootstrap.Tab(btn)).show();
-    } else if (targetId === 'tab-btn-leave') {
-        targetPane = document.getElementById('tab-content-leave');
-        if (targetPane) {
-            document.querySelectorAll('#userTabsContent > .tab-pane').forEach(p => p.classList.remove('show', 'active'));
-            document.querySelectorAll('#userTabs .nav-link').forEach(b => b.classList.remove('active'));
-            targetPane.classList.add('show', 'active');
-        }
+    if (grid) grid.style.display = 'none';
+    if (subHeader) {
+        subHeader.classList.remove('d-none');
+        subHeader.classList.add('d-flex');
     }
+    if (subTitle) subTitle.innerText = title || '';
+    if (tabsContent) tabsContent.style.display = 'block';
 
-    if (targetId === 'tab-btn-contacts') window.u_loadContacts();
+    document.querySelectorAll('#userTabsContent > .tab-pane').forEach(p => {
+        p.classList.remove('show', 'active');
+    });
+
+    const targetPane = document.getElementById(`tab-content-${key}`);
+    if (targetPane) targetPane.classList.add('show', 'active');
+
+    if (key === 'contacts') window.u_loadContacts();
+    if (key === 'trips') window.u_loadTripLogs();
 
     setTimeout(() => {
-        const mobileDropdown = document.getElementById('mobileTabBtn');
-        const isMobileView = mobileDropdown && mobileDropdown.offsetParent !== null;
-        const scrollAnchor = isMobileView ? mobileDropdown : (targetPane || document.getElementById('userTabsContent'));
-
-        if (scrollAnchor && (isMobileView || targetId === 'tab-btn-leave')) {
-            const y = scrollAnchor.getBoundingClientRect().top + window.scrollY - 16;
+        const anchor = subHeader || tabsContent;
+        if (anchor) {
+            const y = anchor.getBoundingClientRect().top + window.scrollY - 16;
             window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
         }
-    }, 120);
+    }, 80);
+};
+
+window.u_backToMenuGrid = function() {
+    const grid = document.getElementById('u_menuGridHome');
+    const subHeader = document.getElementById('u_subPageHeader');
+    const tabsContent = document.getElementById('userTabsContent');
+
+    if (grid) grid.style.display = 'block';
+    if (subHeader) {
+        subHeader.classList.add('d-none');
+        subHeader.classList.remove('d-flex');
+    }
+    if (tabsContent) tabsContent.style.display = 'none';
+};
+
+window.u_selectMobileTab = function(targetId, title) {
+    const map = {
+        'tab-btn-leave': ['leave', 'ระบบลางานออนไลน์'],
+        'tab-btn-trips': ['trips', 'บันทึกเที่ยววิ่ง'],
+        'tab-btn-payslips': ['payslips', 'สลิปเงินเดือน'],
+        'tab-btn-docs': ['docs', 'เอกสารประจำตัว'],
+        'tab-btn-warns': ['warns', 'ใบเตือน'],
+        'tab-btn-accs': ['accs', 'ประวัติอุบัติเหตุ'],
+        'tab-btn-evals': ['evals', 'ผลประเมินการทำงาน'],
+        'tab-btn-contacts': ['contacts', 'ติดต่อศูนย์']
+    };
+    const item = map[targetId];
+    if (item) window.u_openMenuSection(item[0], item[1]);
+};
+
+window.printAccidentOnFly = function(docNo, accObj = null) {
+    const a = accObj || (window.allAccidentData || []).find(x => x.docNo === docNo);
+    if (!a) return;
+    const emp = (window.allEmpData || []).find(e => e.id === a.empId) || {};
+    const pos = emp.position || '-';
+    const logoUrl = new URL('Logo VKT.jpg', window.location.href).href;
+    const cleanDetail = typeof window.stripOshTag === 'function' ? window.stripOshTag(a.detail) : (a.detail || '-');
+    const causeTxt = typeof window.resolveAccidentCause === 'function' ? window.resolveAccidentCause(a) : (a.cause || '-');
+    const causedByTxt = typeof window.resolveAccidentCausedBy === 'function' ? window.resolveAccidentCausedBy(a) : (a.causedBy || '-');
+    const photos = (a.photoUrl && a.photoUrl !== '-')
+        ? a.photoUrl.split(',').map(u => u.trim()).filter(u => u.startsWith('http'))
+        : [];
+    const photoHtml = photos.length
+        ? `<div class="sec-title">ภาพถ่ายประกอบเหตุการณ์</div><div class="photo-grid">${photos.map(u => `<img src="${u}" alt="photo">`).join('')}</div>`
+        : '';
+
+    const w = window.open('', '_blank', 'width=920,height=1100');
+    if (!w) return;
+    w.document.write(`<!DOCTYPE html><html lang="th"><head><meta charset="UTF-8"><title>รายงานอุบัติเหตุ_${a.docNo}</title>
+        <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+        <style>
+            @page { size: A4 portrait; margin: 14mm; }
+            body { font-family: 'Sarabun', sans-serif; color: #111; font-size: 14px; line-height: 1.6; margin: 0; background: #f3f4f6; padding: 16px 0; }
+            .toolbar { max-width: 780px; margin: 0 auto 10px; text-align: right; }
+            .btn-print { background: #dc2626; color: #fff; border: none; padding: 8px 20px; border-radius: 6px; font-family: 'Sarabun'; font-weight: 700; cursor: pointer; }
+            .page { max-width: 780px; margin: 0 auto; background: #fff; padding: 26px 32px; box-shadow: 0 6px 20px rgba(0,0,0,0.08); }
+            .header { display: flex; align-items: center; gap: 16px; border-bottom: 2px solid #111; padding-bottom: 12px; margin-bottom: 16px; }
+            .header img { width: 76px; height: 76px; object-fit: cover; border: 1px solid #ccc; }
+            .title { text-align: center; font-size: 19px; font-weight: 700; margin: 12px 0; }
+            table { width: 100%; border-collapse: collapse; margin-bottom: 14px; }
+            td, th { border: 1px solid #9ca3af; padding: 6px 10px; vertical-align: top; }
+            th { background: #f3f4f6; text-align: left; width: 24%; font-weight: 700; }
+            .sec-title { font-weight: 700; background: #e5e7eb; padding: 5px 10px; border: 1px solid #9ca3af; border-bottom: none; margin-top: 12px; }
+            .box { border: 1px solid #9ca3af; padding: 10px 12px; min-height: 54px; white-space: pre-wrap; margin-bottom: 10px; }
+            .photo-grid { display: flex; flex-wrap: wrap; gap: 10px; border: 1px solid #9ca3af; padding: 10px; }
+            .photo-grid img { max-width: 48%; max-height: 220px; object-fit: contain; border: 1px solid #ddd; }
+            .sign-row { display: flex; justify-content: space-between; margin-top: 36px; text-align: center; }
+            .sign-box { width: 44%; }
+            @media print { body { background: #fff; padding: 0; } .no-print { display: none; } .page { box-shadow: none; padding: 0; max-width: 100%; } }
+        </style>
+    </head><body>
+        <div class="toolbar no-print"><button class="btn-print" onclick="window.print()">พิมพ์ / บันทึกเป็น PDF</button></div>
+        <div class="page">
+            <div class="header">
+                <img src="${logoUrl}" onerror="this.style.display='none'">
+                <div>
+                    <div style="font-size:16px;font-weight:700;">ห้างหุ้นส่วนจำกัด วีเคที แอนด์ ทรานสปอร์ต</div>
+                    <div style="font-size:13px;">VKT & TRANSPORT LIMITED PARTNERSHIP</div>
+                    <div style="font-size:12px;color:#444;">เลขที่เอกสาร: <b>${a.docNo}</b> | สถานะ: <b>${a.status || '-'}</b></div>
+                </div>
+            </div>
+            <div class="title">รายงานการเกิดอุบัติเหตุ (ACCIDENT REPORT)</div>
+            <table>
+                <tr><th>ชื่อผู้ขับขี่ / พนักงาน</th><td>${a.empName || '-'} (${a.empId || '-'})</td><th>ตำแหน่ง</th><td>${pos}</td></tr>
+                <tr><th>วันที่เกิดเหตุ</th><td>${a.accDate || '-'}</td><th>เวลาโดยประมาณ</th><td>${a.accTime || '-'}</td></tr>
+                <tr><th>ประเภทรถ</th><td>${a.vehType || '-'}</td><th>ทะเบียนหัว / หาง</th><td>${a.truckPlate || '-'} / ${a.trailerPlate || '-'}</td></tr>
+                <tr><th>สถานที่เกิดเหตุ</th><td colspan="3">${a.location || '-'}</td></tr>
+                <tr><th>สาเหตุหลัก</th><td>${causeTxt}</td><th>เกิดจาก</th><td>${causedByTxt}</td></tr>
+                <tr><th>ความเสียหายเบื้องต้น</th><td colspan="3">${a.damage || '-'}</td></tr>
+            </table>
+            <div class="sec-title">รายละเอียดเหตุการณ์</div>
+            <div class="box">${cleanDetail || '-'}</div>
+            <div class="sec-title">แนวทางการแก้ไขและป้องกัน</div>
+            <div class="box"><b>แนวทางการแก้ไข:</b> ${a.fixText || '-'}\n<b>มาตรการป้องกัน:</b> ${a.preventText || '-'}</div>
+            ${photoHtml}
+            <div class="sign-row">
+                <div class="sign-box">ลงชื่อ .......................................................<br>( ${a.empName || '........................................'} )<br>พนักงานผู้รายงานเหตุ</div>
+                <div class="sign-box">ลงชื่อ .......................................................<br>( ....................................................... )<br>หัวหน้างาน / เจ้าหน้าที่ความปลอดภัย</div>
+            </div>
+        </div>
+    </body></html>`);
+    w.document.close();
+};
+
+window.printWarningOnFly = function(docNo, warnObj = null) {
+    const r = warnObj || (window.allWarningData || []).find(x => x.docNo === docNo);
+    if (!r) return;
+    const emp = (window.allEmpData || []).find(e => e.id === r.empId) || {};
+    const pos = emp.position || 'พนักงาน';
+    const logoUrl = new URL('Logo VKT.jpg', window.location.href).href;
+
+    const w = window.open('', '_blank', 'width=920,height=1100');
+    if (!w) return;
+    w.document.write(`<!DOCTYPE html><html lang="th"><head><meta charset="UTF-8"><title>หนังสือเตือน_${r.docNo}</title>
+        <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+        <style>
+            @page { size: A4 portrait; margin: 18mm; }
+            body { font-family: 'Sarabun', sans-serif; color: #111; font-size: 15px; line-height: 1.8; margin: 0; background: #f3f4f6; padding: 16px 0; }
+            .toolbar { max-width: 780px; margin: 0 auto 10px; text-align: right; }
+            .btn-print { background: #dc2626; color: #fff; border: none; padding: 8px 20px; border-radius: 6px; font-family: 'Sarabun'; font-weight: 700; cursor: pointer; }
+            .page { max-width: 780px; margin: 0 auto; background: #fff; padding: 30px 38px; box-shadow: 0 6px 20px rgba(0,0,0,0.08); }
+            .header { display: flex; align-items: center; gap: 16px; border-bottom: 2px solid #111; padding-bottom: 12px; margin-bottom: 18px; }
+            .header img { width: 76px; height: 76px; object-fit: cover; border: 1px solid #ccc; }
+            .title { text-align: center; font-size: 21px; font-weight: 700; margin: 14px 0 20px; text-decoration: underline; text-underline-offset: 5px; }
+            .meta { display: flex; justify-content: space-between; margin-bottom: 14px; }
+            .box { border: 1px solid #9ca3af; padding: 12px 16px; margin: 12px 0; background: #fafafa; }
+            .indent { text-indent: 48px; text-align: justify; }
+            .sign-grid { display: flex; justify-content: space-between; margin-top: 48px; text-align: center; gap: 20px; }
+            .sign-col { width: 46%; }
+            @media print { body { background: #fff; padding: 0; } .no-print { display: none; } .page { box-shadow: none; padding: 0; max-width: 100%; } }
+        </style>
+    </head><body>
+        <div class="toolbar no-print"><button class="btn-print" onclick="window.print()">พิมพ์ / บันทึกเป็น PDF</button></div>
+        <div class="page">
+            <div class="header">
+                <img src="${logoUrl}" onerror="this.style.display='none'">
+                <div>
+                    <div style="font-size:17px;font-weight:700;">ห้างหุ้นส่วนจำกัด วีเคที แอนด์ ทรานสปอร์ต</div>
+                    <div style="font-size:13px;">5/12 หมู่ 15 ต.คลองสอง อ.คลองหลวง จ.ปทุมธานี 12120</div>
+                </div>
+            </div>
+            <div class="title">หนังสือตักเตือนเป็นลายลักษณ์อักษร</div>
+            <div class="meta">
+                <div><b>เลขที่เอกสาร:</b> ${r.docNo}</div>
+                <div><b>วันที่ออกหนังสือ:</b> ${window.formatDate(r.issueDate)}</div>
+            </div>
+            <div><b>เรียน:</b> ${r.empName || '-'} (รหัสพนักงาน: ${r.empId || '-'})</div>
+            <div><b>ตำแหน่ง:</b> ${pos}</div>
+            <div><b>สิ่งที่แนบมาด้วย:</b> ${r.attachments || '-'}</div>
+
+            <p class="indent" style="margin-top:16px;">เนื่องจากเมื่อวันที่ <b>${window.formatDate(r.incidentDate)}</b> ท่านได้กระทำความผิดระเบียบข้อบังคับเกี่ยวกับการทำงานของห้างหุ้นส่วนจำกัด วีเคที แอนด์ ทรานสปอร์ต ดังรายละเอียดต่อไปนี้</p>
+            <div class="box">
+                <div><b>1.</b> ${r.offense1 || '-'}</div>
+                ${r.offense2 && r.offense2 !== '-' ? `<div style="margin-top:6px;"><b>2.</b> ${r.offense2}</div>` : ''}
+                ${r.notes ? `<div style="margin-top:8px;color:#444;"><b>หมายเหตุ:</b> ${r.notes}</div>` : ''}
+            </div>
+            <p class="indent">ห้างฯ จึงขอออกหนังสือตักเตือนฉบับนี้เพื่อให้ท่านปรับปรุงแก้ไขพฤติกรรมและปฏิบัติตามระเบียบข้อบังคับอย่างเคร่งครัด หากท่านยังคงกระทำความผิดซ้ำในลักษณะเดียวกันหรือฝ่าฝืนระเบียบอื่นอีก ห้างฯ มีความจำเป็นต้องพิจารณาลงโทษทางวินัยขั้นสูงขึ้นจนถึงขั้นเลิกจ้างโดยไม่จ่ายค่าชดเชยตามกฎหมายต่อไป (หนังสือเตือนฉบับนี้มีผลบังคับใช้ 1 ปี นับแต่วันที่กระทำผิด)</p>
+
+            <div class="sign-grid">
+                <div class="sign-col">
+                    <br>ลงชื่อ .......................................................<br>
+                    ( ${r.empName || '........................................'} )<br>
+                    พนักงานผู้รับทราบความผิด<br>
+                    วันที่ ......... / ......... / .............
+                </div>
+                <div class="sign-col">
+                    <br>ลงชื่อ .......................................................<br>
+                    ( ${r.issuedBy || '........................................'} )<br>
+                    ผู้ออกหนังสือเตือน<br>
+                    วันที่ ......... / ......... / .............
+                </div>
+            </div>
+        </div>
+    </body></html>`);
+    w.document.close();
 };

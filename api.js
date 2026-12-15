@@ -165,7 +165,7 @@ window.callAPI = async function(payload) {
             }
         });
 
-        const viewerAllowed = ['รถบรรทุก', 'รถบัส', 'รถโฟร์คลิฟ', 'รถร่วมบริการ', 'พนักงานฝึกงาน'];
+        const viewerAllowed = ['รถบรรทุก', 'รถบัส', 'รถโฟร์คลิฟ', 'โฟล์คลิฟท์', 'รถร่วมบริการ', 'พนักงานฝึกงาน'];
         return (empData || [])
             .filter(d => {
                 const eid = String(d.empid || '').trim().toUpperCase();
@@ -283,6 +283,170 @@ window.callAPI = async function(payload) {
             if (r.license_types && r.license_types.trim() && !licenseTypes.includes(r.license_types.trim())) licenseTypes.push(r.license_types.trim());
         });
         return { success: true, positions, hospitals, licenseTypes };
+    }
+
+    if (action === 'getOpenContainers') {
+        const { data, error } = await supabaseClient.from('container_tracking')
+            .select('*')
+            .eq('status', 'Open')
+            .order('updated_at', { ascending: true });
+        if (error) return [];
+        return data || [];
+    }
+
+    if (action === 'getTripLogs') {
+        let q = supabaseClient.from('trip_logs').select('*').order('trip_date', { ascending: false }).order('id', { ascending: false });
+        if (payload.empId && payload.empId !== 'ALL') q = q.eq('empid', payload.empId);
+        if (payload.payMonth && payload.payMonth !== 'ALL') q = q.eq('pay_month', payload.payMonth);
+        const { data, error } = await q;
+        if (error) return [];
+        return data || [];
+    }
+
+    if (action === 'saveTripLog') {
+        const d = payload.data || {};
+        const nowIso = new Date().toISOString();
+        const isContainer = d.jobType === 'งานตู้คอนเทนเนอร์';
+        const c1 = isContainer ? String(d.containerNo1 || '').trim().toUpperCase() : '';
+        const c2 = isContainer ? String(d.containerNo2 || '').trim().toUpperCase() : '';
+        const containerNos = [...new Set([c1, c2].filter(Boolean))];
+        const containerNoJoined = containerNos.join(', ');
+        const workScope = isContainer ? (d.workScope || '-') : 'งานส่งตรง';
+        const hasPickup = workScope.includes('รับตู้');
+        const hasReturn = workScope.includes('คืนตู้');
+
+        if (isContainer && containerNos.length && !d.id && hasPickup) {
+            const { data: openList } = await supabaseClient.from('container_tracking')
+                .select('*')
+                .in('container_no', containerNos)
+                .eq('status', 'Open');
+            if (openList && openList.length > 0) {
+                const dup = openList[0];
+                return {
+                    success: false,
+                    message: `เบอร์ตู้ ${dup.container_no} มีอยู่ในรายการรอคืนแล้ว (ค้างอยู่ที่: ${dup.current_location || '-'}) กรุณาเลือกจากแท็บตู้รอคืนแทนการลงรับซ้ำ`
+                };
+            }
+        }
+
+        let proofUrl = d.proofUrl || '';
+        if (d.proofFile) {
+            proofUrl = await window.uploadToSupabase('employee_docs', d.proofFile, `TRIP_${d.empId}`);
+        }
+        const payMonth = String(d.tripDate || '').slice(0, 7) || d.payMonth;
+        const empId = String(d.empId || '').trim().toUpperCase();
+        const empName = String(d.empName || empId).trim();
+
+        const row = {
+            empid: empId,
+            pay_month: payMonth,
+            trip_date: d.tripDate,
+            job_type: d.jobType || 'งานตู้คอนเทนเนอร์',
+            container_size: isContainer ? (d.containerSize || '-') : '-',
+            work_scope: workScope,
+            container_no: containerNoJoined,
+            drop_location: (isContainer && !hasReturn) ? String(d.dropLocation || '').trim() : '',
+            return_location: (isContainer && hasReturn) ? String(d.returnLocation || '').trim() : '',
+            route_detail: String(d.routeDetail || '').trim(),
+            truck_plate: String(d.truckPlate || '').trim(),
+            trip_fee: Number(d.tripFee || 0),
+            note: String(d.note || '').trim(),
+            proof_url: proofUrl,
+            updated_at: nowIso
+        };
+
+        if (d.id) {
+            const { error } = await supabaseClient.from('trip_logs').update(row).eq('id', d.id);
+            if (error) return { success: false, message: error.message };
+        } else {
+            row.status = 'Draft';
+            const { error } = await supabaseClient.from('trip_logs').insert([row]);
+            if (error) return { success: false, message: error.message };
+        }
+
+        if (isContainer && containerNos.length) {
+            for (const cNo of containerNos) {
+                const { data: existTrack } = await supabaseClient.from('container_tracking')
+                    .select('*')
+                    .eq('container_no', cNo)
+                    .order('id', { ascending: false })
+                    .limit(1);
+
+                const trackPayload = hasReturn ? {
+                    container_no: cNo,
+                    container_size: row.container_size,
+                    job_detail: row.route_detail,
+                    current_location: row.return_location,
+                    last_driver_id: empId,
+                    last_driver_name: empName,
+                    status: 'Returned',
+                    return_location: row.return_location,
+                    returned_by: empName,
+                    returned_at: nowIso,
+                    updated_at: nowIso
+                } : {
+                    container_no: cNo,
+                    container_size: row.container_size,
+                    job_detail: row.route_detail,
+                    current_location: row.drop_location,
+                    last_driver_id: empId,
+                    last_driver_name: empName,
+                    status: 'Open',
+                    return_location: '',
+                    returned_by: '',
+                    returned_at: null,
+                    updated_at: nowIso
+                };
+
+                if (existTrack && existTrack.length > 0) {
+                    await supabaseClient.from('container_tracking').update(trackPayload).eq('id', existTrack[0].id);
+                } else {
+                    await supabaseClient.from('container_tracking').insert([trackPayload]);
+                }
+            }
+        }
+
+        return { success: true, message: d.id ? 'อัปเดตรายการเที่ยววิ่งเรียบร้อยแล้ว' : 'บันทึกเที่ยววิ่งเรียบร้อยแล้ว' };
+    }
+
+    if (action === 'deleteTripLog') {
+        const { error } = await supabaseClient.from('trip_logs').delete().eq('id', payload.id);
+        if (error) return { success: false, message: error.message };
+        return { success: true, message: 'ลบรายการเที่ยววิ่งเรียบร้อยแล้ว' };
+    }
+
+    if (action === 'submitMonthlyTrips') {
+        const { error } = await supabaseClient.from('trip_logs')
+            .update({ status: 'Submitted', admin_note: '', updated_at: new Date().toISOString() })
+            .eq('empid', payload.empId)
+            .eq('pay_month', payload.payMonth)
+            .in('status', ['Draft', 'Rejected']);
+        if (error) return { success: false, message: error.message };
+        return { success: true, message: 'ส่งสรุปเที่ยววิ่งให้ออฟฟิศตรวจสอบเรียบร้อยแล้ว' };
+    }
+
+    if (action === 'reviewMonthlyTrips') {
+        const { error } = await supabaseClient.from('trip_logs')
+            .update({
+                status: payload.status,
+                admin_note: payload.adminNote || '',
+                updated_at: new Date().toISOString()
+            })
+            .eq('empid', payload.empId)
+            .eq('pay_month', payload.payMonth);
+        if (error) return { success: false, message: error.message };
+        return {
+            success: true,
+            message: payload.status === 'Approved' ? 'อนุมัติยอดเที่ยววิ่งเรียบร้อยแล้ว' : 'ตีกลับให้พนักงานแก้ไขเรียบร้อยแล้ว'
+        };
+    }
+
+    if (action === 'updateTripFeeAdmin') {
+        const { error } = await supabaseClient.from('trip_logs')
+            .update({ trip_fee: Number(payload.tripFee || 0), updated_at: new Date().toISOString() })
+            .eq('id', payload.id);
+        if (error) return { success: false, message: error.message };
+        return { success: true, message: 'แก้ไขค่าเที่ยวเรียบร้อยแล้ว' };
     }
 
     if (action === 'getCertRequests') {
@@ -905,7 +1069,7 @@ window.callAPI = async function(payload) {
             license_type: app.driver_type || '',
             license_num: app.driver_no || '',
             license_exp: app.driver_exp || '',
-            emp_group: p.empGroup || (String(app.position || '').includes('ขับรถ') ? 'พขร.' : (String(app.position || '').includes('เด็กรถ') || String(app.position || '').includes('โฟร์คลิฟ') ? 'เด็กรถ,โฟร์คลิฟ' : 'ออฟฟิศ')),
+            emp_group: p.empGroup || (String(app.position || '').includes('ขับรถ') ? 'พขร.' : (String(app.position || '').includes('เด็กรถ') || String(app.position || '').includes('โฟร์คลิฟ') || String(app.position || '').includes('โฟล์คลิฟท์') ? 'เด็กรถ,โฟร์คลิฟ' : 'ออฟฟิศ')),
             employment_type: p.employmentType || (String(app.position || '').includes('รถร่วม') ? 'รถร่วม' : 'VKT'),
             sso_type: p.ssoType || 'มาตรา 33',
             vacationquota: Number(p.vacationQuota ?? 0),
