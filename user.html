@@ -332,12 +332,14 @@
                     </div>
                 </div>
 
-                <div id="u_subPageHeader" class="d-none align-items-center justify-content-between gap-2 mb-3 p-2 rounded-3" style="background: rgba(5, 150, 105, 0.08); border: 1px solid rgba(5, 150, 105, 0.25);">
-                    <button type="button" class="btn btn-sm rounded-pill px-3 py-1 fw-bold shadow-sm d-flex align-items-center gap-1" style="background: linear-gradient(135deg, #059669, #10b981); color: #ffffff; border: none; font-size: 13px;" onclick="window.u_backToMenuGrid()">
-                        <i class="bi bi-arrow-left-circle-fill"></i>
+                <div id="u_subPageHeader" class="d-none align-items-center justify-content-between gap-2 mb-3 pb-2 border-bottom border-secondary border-opacity-25">
+                    <div id="u_subPageTitle" class="fw-bold text-success" style="font-size: 15px;"></div>
+                    <button type="button" class="btn rounded-pill px-3 py-2 fw-bold shadow-lg d-flex align-items-center gap-2"
+                        style="position: fixed; bottom: 20px; right: 16px; z-index: 1040; background: #0f172a; color: #ffffff; border: 2px solid #10b981; font-size: 13px;"
+                        onclick="window.u_backToMenuGrid()">
+                        <i class="bi bi-grid-fill text-warning"></i>
                         <span>กลับหน้าเมนู</span>
                     </button>
-                    <div id="u_subPageTitle" class="fw-bold text-success small text-truncate pe-2"></div>
                 </div>
 
                 <div class="tab-content" id="userTabsContent" style="display:none;">
