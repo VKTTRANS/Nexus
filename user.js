@@ -1705,10 +1705,11 @@ window.u_renderUserProfile = function(d) {
             <div class="d-flex align-items-center gap-3">
                 <img src="${photoUrl}" class="rounded-circle object-fit-cover shadow flex-shrink-0" style="width:56px;height:56px;border:2px solid var(--logistic-primary);background:#f1f5f9;">
                 <div class="flex-grow-1 text-start" style="min-width:0;">
-                    <div class="fw-bold text-white text-truncate" style="font-size:0.95rem;">${d.name} ${d.nickname ? `<span class="text-warning fw-normal">(${d.nickname})</span>` : ''}</div>
-                    <div class="text-secondary text-truncate" style="font-size:0.75rem;">${d.id} • ${d.truckPlate || d.position || '-'}</div>
+                    <div class="fw-bold text-white text-truncate" style="font-size:15px;">${d.name} ${d.nickname ? `<span class="text-warning fw-normal">(${d.nickname})</span>` : ''}</div>
+                    <div class="text-secondary text-truncate" style="font-size:12px;">${d.id} • ${d.truckPlate || d.position || '-'}</div>
+                    <div class="text-warning fw-bold text-truncate mt-1" style="font-size:12px;"><i class="bi bi-clock-history me-1"></i>อายุงาน: ${window.calcTenure(d.startDate)}</div>
                 </div>
-                <button class="btn btn-sm btn-outline-warning rounded-pill px-3 fw-bold flex-shrink-0" style="font-size:0.75rem;" onclick="window.u_openEditModal('${d.id}')">
+                <button class="btn btn-sm btn-outline-warning rounded-pill px-3 fw-bold flex-shrink-0" style="font-size:12px;" onclick="window.u_openEditModal('${d.id}')">
                     <i class="bi bi-person-gear me-1"></i>ข้อมูล
                 </button>
             </div>
