@@ -2186,6 +2186,38 @@ window.u_submitRepair = async function(e) {
     else Swal.fire('ผิดพลาด', d.message, 'error');
 };
 
+window.u_syncFloatingBackBtn = function(show) {
+    let floatBtn = document.getElementById('u_floatingBackMenuBtn');
+    if (!floatBtn) {
+        const candidates = Array.from(document.querySelectorAll('button, a')).filter(el => {
+            if (el.closest('#u_subPageHeader')) return false;
+            const oc = el.getAttribute('onclick') || '';
+            const txt = (el.innerText || '').trim();
+            return oc.includes('u_backToMenuGrid') || txt.includes('กลับหน้าเมนู');
+        });
+        if (candidates.length > 0) {
+            floatBtn = candidates[0];
+            floatBtn.id = 'u_floatingBackMenuBtn';
+        }
+    }
+
+    if (floatBtn) {
+        if (floatBtn.parentElement !== document.body) {
+            document.body.appendChild(floatBtn);
+        }
+        Object.assign(floatBtn.style, {
+            position: 'fixed',
+            right: '16px',
+            bottom: '20px',
+            zIndex: '1045',
+            display: show ? 'inline-flex' : 'none',
+            alignItems: 'center',
+            gap: '6px',
+            boxShadow: '0 6px 20px rgba(15, 23, 42, 0.35)'
+        });
+    }
+};
+
 window.u_openMenuSection = function(key, title = '') {
     const grid = document.getElementById('u_menuGridHome');
     const subHeader = document.getElementById('u_subPageHeader');
@@ -2196,6 +2228,7 @@ window.u_openMenuSection = function(key, title = '') {
     if (subHeader) {
         subHeader.classList.remove('d-none');
         subHeader.classList.add('d-flex');
+        subHeader.removeAttribute('style');
     }
     if (subTitle) subTitle.innerText = title || '';
     if (tabsContent) tabsContent.style.display = 'block';
@@ -2206,6 +2239,8 @@ window.u_openMenuSection = function(key, title = '') {
 
     const targetPane = document.getElementById(`tab-content-${key}`);
     if (targetPane) targetPane.classList.add('show', 'active');
+
+    window.u_syncFloatingBackBtn(true);
 
     if (key === 'contacts') window.u_loadContacts();
     if (key === 'trips') window.u_loadTripLogs();
@@ -2230,6 +2265,9 @@ window.u_backToMenuGrid = function() {
         subHeader.classList.remove('d-flex');
     }
     if (tabsContent) tabsContent.style.display = 'none';
+
+    window.u_syncFloatingBackBtn(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
 };
 
 window.u_selectMobileTab = function(targetId, title) {

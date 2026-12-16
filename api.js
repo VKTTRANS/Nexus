@@ -1671,15 +1671,67 @@ window.submitAccident = async function(e) {
 };
 
 window.onload = async function() {
+    if ('serviceWorker' in navigator) {
+        try {
+            const regs = await navigator.serviceWorker.getRegistrations();
+            for (const reg of regs) await reg.unregister();
+            if (window.caches) {
+                const keys = await caches.keys();
+                for (const k of keys) await caches.delete(k);
+            }
+        } catch (e) {}
+    }
+
     for (const file of ['admin.html', 'user.html', 'recruit.html']) {
         try {
-            const res = await fetch(file);
+            const res = await fetch(`${file}?t=${Date.now()}`, { cache: 'no-store' });
             if (!res.ok) continue;
             const div = document.createElement('div');
             div.innerHTML = await res.text();
             while (div.firstChild) document.body.appendChild(div.firstChild);
         } catch (e) {}
     }
+
+    const fixBackMenuHeader = () => {
+        const subHeader = document.getElementById('u_subPageHeader');
+        if (!subHeader) return;
+        Object.assign(subHeader.style, {
+            position: 'sticky',
+            top: '10px',
+            zIndex: '1040',
+            background: 'rgba(255, 255, 255, 0.96)',
+            border: '1.5px solid #10b981',
+            borderRadius: '999px',
+            padding: '8px 14px',
+            boxShadow: '0 6px 18px rgba(15, 23, 42, 0.12)'
+        });
+        const btn = subHeader.querySelector('button');
+        if (btn) {
+            Object.assign(btn.style, {
+                position: 'static',
+                bottom: 'auto',
+                right: 'auto',
+                padding: '6px 14px',
+                fontSize: '13px'
+            });
+        }
+    };
+    fixBackMenuHeader();
+
+    const origOpenMenu = window.u_openMenuSection;
+    if (typeof origOpenMenu === 'function') {
+        window.u_openMenuSection = function(key, title = '') {
+            origOpenMenu(key, title);
+            fixBackMenuHeader();
+            const floatBtn = document.getElementById('u_floatingBackMenuBtn');
+            const subHeader = document.getElementById('u_subPageHeader');
+            if (floatBtn && subHeader && floatBtn.parentElement === document.body) {
+                subHeader.appendChild(floatBtn);
+                fixBackMenuHeader();
+            }
+        };
+    }
+
     window.bindThaiIdInputs();
     document.getElementById('globalLoader').style.display = 'none';
     const params = new URLSearchParams(window.location.search);
