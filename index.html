@@ -598,7 +598,10 @@
                             <div class="fw-bold text-success mb-3 pb-2 border-bottom border-secondary border-opacity-25 small">สร้างคำขอใหม่ (เอกสารมีอายุ 30 วัน นับจากวันอนุมัติ)</div>
                             <div class="row g-3">
                                 <div class="col-md-6"><label class="small text-muted mb-1">ชื่อ-นามสกุล</label><input type="text" class="form-control form-control-sm" id="u_cert_fullname" readonly></div>
-                                <div class="col-md-6"><label class="small text-muted mb-1">ตำแหน่งปัจจุบัน</label><input type="text" class="form-control form-control-sm" id="u_cert_position" readonly></div>
+                                <div class="col-md-6">
+                                    <label class="small text-muted mb-1">ตำแหน่งปัจจุบัน</label>
+                                    <input type="text" class="form-control form-control-sm" id="u_cert_position" readonly>
+                                </div>
                                 <div class="col-12">
                                     <label class="small text-muted mb-1">วัตถุประสงค์ในการนำไปใช้ *</label>
                                     <select class="form-select form-select-sm mb-2" id="u_cert_purpose_select" onchange="window.u_toggleCertPurposeOther()" required>
@@ -643,7 +646,10 @@
                         <input type="hidden" id="adm_cert_reqId"><input type="hidden" id="adm_cert_empId">
                         <div class="mb-2"><label class="small text-muted">รหัสเอกสารอ้างอิง</label><input type="text" class="form-control form-control-sm font-monospace text-warning" id="adm_cert_reqId_show" readonly></div>
                         <div class="mb-2"><label class="small text-muted">ชื่อ-นามสกุล พนักงาน *</label><input type="text" class="form-control form-control-sm fw-bold" id="adm_cert_fullname" required></div>
-                        <div class="mb-2"><label class="small text-muted">ตำแหน่ง *</label><input type="text" class="form-control form-control-sm text-info" id="adm_cert_position" required></div>
+                        <div class="mb-2">
+                            <label class="small text-muted">ตำแหน่ง *</label>
+                            <select class="form-select form-select-sm text-info" id="adm_cert_position" required></select>
+                        </div>
                         <div class="row g-2 mb-2">
                             <div class="col-6"><label class="small text-muted">วันที่เริ่มงาน *</label><input type="text" class="form-control form-control-sm" id="adm_cert_startDate" required></div>
                             <div class="col-6"><label class="small text-muted">วันที่ออกเอกสาร *</label><input type="date" class="form-control form-control-sm border-success" id="adm_cert_issueDate" onchange="window.updateCertExpPreview()" required></div>
@@ -651,7 +657,10 @@
                         <div class="p-2 rounded mb-2 small" style="background: rgba(254, 243, 199, 0.75); border: 1px dashed rgba(217, 119, 6, 0.45);">
                             <span class="text-warning fw-bold">วันหมดอายุ (+30 วัน):</span> <span class="text-white fw-bold" id="adm_cert_expPreview">-</span>
                         </div>
-                        <div class="mb-3"><label class="small text-muted">วัตถุประสงค์</label><input type="text" class="form-control form-control-sm" id="adm_cert_purpose" readonly></div>
+                        <div class="mb-3">
+                            <label class="small text-muted">วัตถุประสงค์ *</label>
+                            <input type="text" class="form-control form-control-sm" id="adm_cert_purpose" placeholder="ระบุวัตถุประสงค์..." required>
+                        </div>
                         <div class="text-end pt-2 border-top border-secondary border-opacity-25">
                             <button type="button" class="btn btn-secondary btn-sm rounded-pill px-4 me-2" data-bs-dismiss="modal">ยกเลิก</button>
                             <button type="submit" class="btn btn-success btn-sm rounded-pill px-4 fw-bold" id="btnAdminApproveCert">อนุมัติและบันทึก</button>

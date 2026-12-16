@@ -175,6 +175,7 @@ window.loadUserData = async function() {
         }
         if (setRes.status === 'fulfilled') {
             const s = setRes.value;
+            window.u_systemPositions = s.positions || [];
             const lSel = document.getElementById('u_licType');
             if (lSel) lSel.innerHTML = '<option value="">- เลือก -</option>' + (s.licenseTypes || []).map(t => `<option value="${t}">${t}</option>`).join('');
             const hSel = document.getElementById('u_ssoHosp');
@@ -680,6 +681,14 @@ window.u_openCertModal = function() {
     if (d.status && d.status !== 'Active') {
         return Swal.fire('ไม่สามารถขอเอกสารได้', 'สงวนสิทธิ์เฉพาะพนักงานที่ทำงานปกติ (Active) เท่านั้น', 'warning');
     }
+
+    const dl = document.getElementById('u_cert_position_list');
+    if (dl) {
+        const myPosList = String(d.position || '').split(',').map(p => p.trim()).filter(Boolean);
+        const allPos = [...new Set([...myPosList, ...(window.u_systemPositions || [])])];
+        dl.innerHTML = allPos.map(p => `<option value="${p}">`).join('');
+    }
+
     document.getElementById('certRequestForm')?.reset();
     document.getElementById('u_cert_fullname').value = d.name || '';
     document.getElementById('u_cert_position').value = d.position || 'พนักงาน';
@@ -703,9 +712,11 @@ window.u_toggleCertPurposeOther = function() {
 window.u_submitCertRequest = async function(e) {
     e.preventDefault();
     const d = window.currentUserData;
+    const position = document.getElementById('u_cert_position').value.trim();
     const selVal = document.getElementById('u_cert_purpose_select').value;
     const otherVal = document.getElementById('u_cert_purpose_other').value.trim();
     const purpose = selVal === 'อื่นๆ' ? otherVal : selVal;
+    if (!position) return Swal.fire('แจ้งเตือน', 'กรุณาระบุตำแหน่ง', 'warning');
     if (!purpose) return Swal.fire('แจ้งเตือน', 'กรุณาระบุวัตถุประสงค์', 'warning');
 
     const btn = document.getElementById('btnUserSubmitCert');
@@ -713,7 +724,7 @@ window.u_submitCertRequest = async function(e) {
     try {
         const res = await window.callAPI({
             action: 'requestWorkCert',
-            payload: { empId: d.id, empName: d.name, position: d.position || 'พนักงาน', startDate: window.formatDate(d.startDate), purpose }
+            payload: { empId: d.id, empName: d.name, position, startDate: window.formatDate(d.startDate), purpose }
         });
         if (res.success) {
             Swal.fire('ส่งคำขอสำเร็จ', 'คำขอถูกส่งไปยังฝ่ายบุคคลเพื่อพิจารณาแล้ว', 'success');
@@ -1675,12 +1686,22 @@ window.u_openHolidayCampaignPopup = async function(camp) {
 };
 
 window.u_renderUserProfile = function(d) {
-    let photoUrl = 'https://cdn-icons-png.flaticon.com/512/3135/3135715.png';
+    const defaultAvatar = 'https://cdn-icons-png.flaticon.com/512/3135/3135715.png';
+    let photoUrl = defaultAvatar;
+    let fallbackUrl = defaultAvatar;
+
     if (d.docs?.PHOTO?.url) {
-        const u = d.docs.PHOTO.url;
+        const u = String(d.docs.PHOTO.url).trim();
         const m = u.includes('drive.google.com') ? u.match(/[-\w]{25,}/) : null;
-        photoUrl = m ? `https://drive.google.com/thumbnail?id=${m[0]}&sz=w300-h300` : u;
+        if (m) {
+            photoUrl = `https://lh3.googleusercontent.com/d/${m[0]}`;
+            fallbackUrl = `https://drive.google.com/thumbnail?id=${m[0]}&sz=w300-h300`;
+        } else if (u.startsWith('http')) {
+            photoUrl = u;
+        }
     }
+
+    const imgFallbackAttr = `referrerpolicy="no-referrer" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='${fallbackUrl}';}else{this.onerror=null;this.src='${defaultAvatar}';}"`;
     const ssoText = (d.ssoHosp && d.ssoHosp !== '-') ? d.ssoHosp : (d.ssoType || '-');
 
     const getExpMeta = (rawDate) => {
@@ -1703,7 +1724,7 @@ window.u_renderUserProfile = function(d) {
     document.getElementById('userProfileCard').innerHTML = `
         <div class="driver-card p-3 d-lg-none mb-2">
             <div class="d-flex align-items-center gap-3">
-                <img src="${photoUrl}" class="rounded-circle object-fit-cover shadow flex-shrink-0" style="width:56px;height:56px;border:2px solid var(--logistic-primary);background:#f1f5f9;">
+                <img src="${photoUrl}" ${imgFallbackAttr} class="rounded-circle object-fit-cover shadow flex-shrink-0" style="width:56px;height:56px;border:2px solid var(--logistic-primary);background:#f1f5f9;">
                 <div class="flex-grow-1 text-start" style="min-width:0;">
                     <div class="fw-bold text-white text-truncate" style="font-size:15px;">${d.name} ${d.nickname ? `<span class="text-warning fw-normal">(${d.nickname})</span>` : ''}</div>
                     <div class="text-secondary text-truncate" style="font-size:12px;">${d.id} • ${d.truckPlate || d.position || '-'}</div>
@@ -1717,7 +1738,7 @@ window.u_renderUserProfile = function(d) {
 
         <div class="driver-card text-center overflow-hidden mb-3 d-none d-lg-block">
             <div class="driver-card-header">
-                <div class="mt-2 mb-2"><img src="${photoUrl}" class="rounded-circle object-fit-cover shadow" style="width:105px;height:105px;border:3px solid var(--logistic-primary);background:#f1f5f9;"></div>
+                <div class="mt-2 mb-2"><img src="${photoUrl}" ${imgFallbackAttr} class="rounded-circle object-fit-cover shadow" style="width:105px;height:105px;border:3px solid var(--logistic-primary);background:#f1f5f9;"></div>
                 <h5 class="fw-bold mb-1 text-white">${d.name}</h5>
                 <div class="text-warning small fw-bold mb-2">${d.nickname ? `(${d.nickname})` : ''}</div>
                 <span class="badge bg-dark border border-secondary text-light px-3 py-1 rounded-pill" style="font-size: 0.75rem;">${d.position || '-'}</span>
@@ -2274,7 +2295,7 @@ window.printAccidentOnFly = function(docNo, accObj = null) {
                 const url = String(u || '').trim();
                 if (!url.startsWith('http')) return '';
                 if (typeof window.buildPrintableImgTag === 'function') return window.buildPrintableImgTag(url);
-                return `<img src="${url}" referrerpolicy="no-referrer" alt="photo">`;
+                return `<img src="${url}" referrerpolicy="no-referrer" crossorigin="anonymous" alt="photo">`;
             })
             .filter(Boolean)
         : [];
@@ -2284,7 +2305,7 @@ window.printAccidentOnFly = function(docNo, accObj = null) {
 
     const w = window.open('', '_blank', 'width=920,height=1100');
     if (!w) return;
-    w.document.write(`<!DOCTYPE html><html lang="th"><head><meta charset="UTF-8"><title>รายงานอุบัติเหตุ_${a.docNo}</title>
+    w.document.write(`<!DOCTYPE html><html lang="th"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>รายงานอุบัติเหตุ_${a.docNo}</title>
         <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
         <style>
             @page { size: A4 portrait; margin: 8mm 10mm; }
@@ -2318,10 +2339,13 @@ window.printAccidentOnFly = function(docNo, accObj = null) {
             @media print { body { background: #fff; padding: 0; } .no-print { display: none; } .page { box-shadow: none; padding: 0; max-width: 100%; } }
         </style>
     </head><body>
-        <div class="toolbar no-print"><button class="btn-print" onclick="window.print()">พิมพ์ / บันทึกเป็น PDF</button></div>
-        <div class="page">
+        <div class="toolbar no-print">
+            <button id="btnDownloadPdf" class="btn-dl" onclick="downloadDocPdf()">ดาวน์โหลด PDF ลงเครื่อง</button>
+            <button class="btn-print" onclick="window.print()">พิมพ์ / บันทึกเป็น PDF</button>
+        </div>
+        <div class="page" id="accPage">
             <div class="header">
-                <img src="${logoUrl}" onerror="this.style.display='none'">
+                <img src="${logoUrl}" crossorigin="anonymous" onerror="this.style.display='none'">
                 <div class="comp-info">
                     <div style="font-size:14px;font-weight:700;">ห้างหุ้นส่วนจำกัด วีเคที แอนด์ ทรานสปอร์ต</div>
                     <div style="font-weight:600;">VKT & TRANSPORT LIMITED PARTNERSHIP</div>
@@ -2362,216 +2386,7 @@ window.printAccidentOnFly = function(docNo, accObj = null) {
             </div>
             <div class="doc-footer">วันที่ออกเอกสาร : ${issueDateTxt}</div>
         </div>
-    </body></html>`);
-    w.document.close();
-};
-
-window.printWarningOnFly = function(docNo, warnObj = null) {
-    const r = warnObj || (window.allWarningData || []).find(x => x.docNo === docNo);
-    if (!r) return;
-
-    const emp = (window.allEmpData || []).find(e => e.id === r.empId) || window.currentUserData || {};
-    const pos = emp.position || '-';
-    const logoUrl = new URL('Logo VKT.jpg', window.location.href).href;
-
-    const issueDateTxt = (typeof window.formatThaiDateFull === 'function' && r.issueDate)
-        ? window.formatThaiDateFull(r.issueDate)
-        : (window.formatDate ? window.formatDate(r.issueDate) : (r.issueDate || '-'));
-    const incidentDateTxt = (typeof window.formatThaiDateFull === 'function' && r.incidentDate)
-        ? window.formatThaiDateFull(r.incidentDate)
-        : (window.formatDate ? window.formatDate(r.incidentDate) : (r.incidentDate || '-'));
-
-    const rawPhotoStr = [r.photoUrl, r.photo_url, r.picture_link, r.pdfUrl]
-        .filter(v => v && v !== '-' && v !== 'PRINT_ON_FLY')
-        .join(',');
-
-    const photoTags = rawPhotoStr
-        ? rawPhotoStr.split(',')
-            .map(u => {
-                const url = String(u || '').trim();
-                if (!url.startsWith('http')) return '';
-                if (url.includes('drive.google.com') || /\.pdf(\?|$)/i.test(url)) return '';
-                return `<img src="${url}" referrerpolicy="no-referrer" alt="evidence">`;
-            })
-            .filter(Boolean)
-        : [];
-    const photoHtml = photoTags.length
-        ? `<div class="sec-title">ภาพถ่าย / หลักฐานประกอบ</div><div class="photo-grid">${photoTags.join('')}</div>`
-        : '';
-
-    const w = window.open('', '_blank', 'width=920,height=1100');
-    if (!w) return;
-    w.document.write(`<!DOCTYPE html><html lang="th"><head><meta charset="UTF-8"><title>หนังสือเตือน_${r.docNo}</title>
-        <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
-        <style>
-            @page { size: A4 portrait; margin: 10mm 12mm; }
-            * { box-sizing: border-box; }
-            body { font-family: 'Sarabun', sans-serif; color: #111; font-size: 13.5px; line-height: 1.5; margin: 0; background: #f3f4f6; padding: 12px 0; }
-            .toolbar { max-width: 780px; margin: 0 auto 10px; text-align: right; }
-            .btn-print { background: #dc2626; color: #fff; border: none; padding: 8px 20px; border-radius: 6px; font-family: 'Sarabun'; font-weight: 700; cursor: pointer; }
-            .page { max-width: 780px; margin: 0 auto; background: #fff; padding: 18px 28px; box-shadow: 0 6px 20px rgba(0,0,0,0.08); }
-            .header { display: flex; align-items: center; gap: 14px; border-bottom: 2px solid #111; padding-bottom: 8px; margin-bottom: 10px; }
-            .header img { width: 60px; height: 60px; object-fit: cover; border: 1px solid #ccc; flex-shrink: 0; }
-            .comp-info { font-size: 11.5px; line-height: 1.38; }
-            .title { text-align: center; font-size: 18px; font-weight: 700; text-decoration: underline; margin: 8px 0 12px; }
-            .meta-row { display: flex; justify-content: space-between; margin-bottom: 8px; }
-            .info-block { margin-bottom: 10px; }
-            .indent { text-indent: 40px; text-align: justify; margin: 8px 0; }
-            .offense-box { border: 1px solid #9ca3af; padding: 10px 14px; margin: 10px 0; background: #fafafa; }
-            .sec-title { font-weight: 700; background: #e5e7eb; padding: 3px 8px; border: 1px solid #9ca3af; border-bottom: none; margin-top: 10px; font-size: 12.5px; }
-            .photo-grid { display: flex; flex-wrap: wrap; gap: 8px; border: 1px solid #9ca3af; padding: 8px; justify-content: center; margin-bottom: 10px; }
-            .photo-grid img { max-width: 48%; max-height: 170px; object-fit: contain; border: 1px solid #ddd; }
-            .sign-row { display: flex; justify-content: space-between; margin-top: 24px; text-align: center; page-break-inside: avoid; }
-            .sign-box { width: 45%; line-height: 1.6; }
-            @media print { body { background: #fff; padding: 0; } .no-print { display: none; } .page { box-shadow: none; padding: 0; max-width: 100%; } }
-        </style>
-    </head><body>
-        <div class="toolbar no-print"><button class="btn-print" onclick="window.print()">พิมพ์ / บันทึกเป็น PDF</button></div>
-        <div class="page">
-            <div class="header">
-                <img src="${logoUrl}" onerror="this.style.display='none'">
-                <div class="comp-info">
-                    <div style="font-size:14.5px;font-weight:700;">ห้างหุ้นส่วนจำกัด วีเคที แอนด์ ทรานสปอร์ต</div>
-                    <div style="font-weight:600;">VKT & TRANSPORT LIMITED PARTNERSHIP</div>
-                    <div>เลขที่ 5/12 หมู่ 15 ตำบลคลองสอง อำเภอคลองหลวง จังหวัดปทุมธานี 12120</div>
-                    <div>Tel : 0-2102-1303, Mobile : 081-906-2079, 086-401-8534 | เลขประจำตัวผู้เสียภาษีอากร 0-1335-5400-1057</div>
-                </div>
-            </div>
-            <div class="title">หนังสือตักเตือนเป็นลายลักษณ์อักษร</div>
-            <div class="meta-row">
-                <div><b>เลขที่เอกสาร:</b> ${r.docNo || '-'}</div>
-                <div><b>วันที่ออกหนังสือ:</b> ${issueDateTxt}</div>
-            </div>
-            <div class="info-block">
-                <div><b>เรียน:</b> ${r.empName || '-'} (รหัสพนักงาน: ${r.empId || '-'})</div>
-                <div><b>ตำแหน่ง:</b> ${pos}</div>
-                <div><b>สิ่งที่แนบมาด้วย:</b> ${r.attachments || '-'}</div>
-            </div>
-            <p class="indent">เนื่องจากเมื่อวันที่ <b>${incidentDateTxt}</b> ท่านได้กระทำความผิดระเบียบข้อบังคับเกี่ยวกับการทำงานของห้างหุ้นส่วนจำกัด วีเคที แอนด์ ทรานสปอร์ต ดังรายละเอียดต่อไปนี้</p>
-            <div class="offense-box">
-                <div><b>1.</b> ${r.offense1 || '-'}</div>
-                ${(r.offense2 && r.offense2 !== '-') ? `<div style="margin-top:6px;"><b>2.</b> ${r.offense2}</div>` : ''}
-                <div style="margin-top:8px;font-size:12.5px;color:#444;"><b>หมายเหตุ:</b> ${r.notes || '-'}</div>
-            </div>
-            ${photoHtml}
-            <p class="indent">ห้างฯ จึงขอออกหนังสือตักเตือนฉบับนี้เพื่อให้ท่านปรับปรุงแก้ไขพฤติกรรมและปฏิบัติตามระเบียบข้อบังคับอย่างเคร่งครัด หากท่านยังคงกระทำความผิดซ้ำในลักษณะเดียวกันหรือฝ่าฝืนระเบียบอื่นอีก ห้างฯ มีความจำเป็นต้องพิจารณาลงโทษทางวินัยขั้นสูงขึ้นจนถึงขั้นเลิกจ้างโดยไม่จ่ายค่าชดเชยตามกฎหมายต่อไป (หนังสือเตือนฉบับนี้มีผลบังคับใช้ 1 ปี นับแต่วันที่กระทำผิด)</p>
-            <div class="sign-row">
-                <div class="sign-box">ลงชื่อ .......................................................<br>( ${r.empName || '........................................'} )<br>พนักงานผู้รับทราบความผิด<br>วันที่ ........... / ........... / .................</div>
-                <div class="sign-box">ลงชื่อ .......................................................<br>( ${r.issuedBy || '........................................'} )<br>ผู้ออกหนังสือเตือน<br>วันที่ ........... / ........... / .................</div>
-            </div>
-        </div>
-    </body></html>`);
-    w.document.close();
-};
-
-window.printWarningOnFly = function(docNo, warnObj = null) {
-    const r = warnObj || (window.allWarningData || []).find(x => x.docNo === docNo);
-    if (!r) return;
-
-    const emp = (window.allEmpData || []).find(e => e.id === r.empId) || window.currentUserData || {};
-    const pos = emp.position || '-';
-    const logoUrl = new URL('Logo VKT.jpg', window.location.href).href;
-
-    const issueDateTxt = (typeof window.formatThaiDateFull === 'function' && r.issueDate)
-        ? window.formatThaiDateFull(r.issueDate)
-        : (window.formatDate ? window.formatDate(r.issueDate) : (r.issueDate || '-'));
-    const incidentDateTxt = (typeof window.formatThaiDateFull === 'function' && r.incidentDate)
-        ? window.formatThaiDateFull(r.incidentDate)
-        : (window.formatDate ? window.formatDate(r.incidentDate) : (r.incidentDate || '-'));
-
-    const photoTags = (r.pdfUrl && r.pdfUrl !== '-' && r.pdfUrl !== 'PRINT_ON_FLY')
-        ? String(r.pdfUrl).split(',')
-            .map(u => {
-                const url = String(u || '').trim();
-                if (!url.startsWith('http')) return '';
-                if (typeof window.buildPrintableImgTag === 'function') return window.buildPrintableImgTag(url);
-                return `<img src="${url}" referrerpolicy="no-referrer" alt="evidence">`;
-            })
-            .filter(Boolean)
-        : [];
-    const photoHtml = photoTags.length
-        ? `<div class="sec-title">ภาพถ่าย / หลักฐานประกอบ</div><div class="photo-grid">${photoTags.join('')}</div>`
-        : '';
-
-    const w = window.open('', '_blank', 'width=920,height=1100');
-    if (!w) return;
-    w.document.write(`<!DOCTYPE html><html lang="th"><head><meta charset="UTF-8"><title>หนังสือเตือน_${r.docNo}</title>
-        <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
-        <style>
-            @page { size: A4 portrait; margin: 10mm 12mm; }
-            * { box-sizing: border-box; }
-            body { font-family: 'Sarabun', sans-serif; color: #111; font-size: 13.5px; line-height: 1.5; margin: 0; background: #f3f4f6; padding: 12px 0; }
-            .toolbar { max-width: 780px; margin: 0 auto 10px; text-align: right; }
-            .btn-print { background: #dc2626; color: #fff; border: none; padding: 8px 20px; border-radius: 6px; font-family: 'Sarabun'; font-weight: 700; cursor: pointer; }
-            .page { max-width: 780px; margin: 0 auto; background: #fff; padding: 18px 28px; box-shadow: 0 6px 20px rgba(0,0,0,0.08); }
-            .header { display: flex; align-items: center; gap: 14px; border-bottom: 2px solid #111; padding-bottom: 8px; margin-bottom: 10px; }
-            .header img { width: 60px; height: 60px; object-fit: cover; border: 1px solid #ccc; flex-shrink: 0; }
-            .comp-info { font-size: 11.5px; line-height: 1.38; }
-            .title { text-align: center; font-size: 18px; font-weight: 700; text-decoration: underline; margin: 8px 0 12px; }
-            .meta-row { display: flex; justify-content: space-between; margin-bottom: 8px; }
-            .info-block { margin-bottom: 10px; }
-            .indent { text-indent: 40px; text-align: justify; margin: 8px 0; }
-            .offense-box { border: 1px solid #9ca3af; padding: 10px 14px; margin: 10px 0; background: #fafafa; }
-            .sec-title { font-weight: 700; background: #e5e7eb; padding: 3px 8px; border: 1px solid #9ca3af; border-bottom: none; margin-top: 10px; font-size: 12.5px; }
-            .photo-grid { display: flex; flex-wrap: wrap; gap: 8px; border: 1px solid #9ca3af; padding: 8px; justify-content: center; margin-bottom: 10px; }
-            .photo-grid img { max-width: 48%; max-height: 170px; object-fit: contain; border: 1px solid #ddd; }
-            .sign-row { display: flex; justify-content: space-between; margin-top: 24px; text-align: center; page-break-inside: avoid; }
-            .sign-box { width: 45%; line-height: 1.6; }
-            @media print { body { background: #fff; padding: 0; } .no-print { display: none; } .page { box-shadow: none; padding: 0; max-width: 100%; } }
-        </style>
-    </head><body>
-        <div class="toolbar no-print"><button class="btn-print" onclick="window.print()">พิมพ์ / บันทึกเป็น PDF</button></div>
-        <div class="page">
-            <div class="header">
-                <img src="${logoUrl}" onerror="this.style.display='none'">
-                <div class="comp-info">
-                    <div style="font-size:14.5px;font-weight:700;">ห้างหุ้นส่วนจำกัด วีเคที แอนด์ ทรานสปอร์ต</div>
-                    <div style="font-weight:600;">VKT & TRANSPORT LIMITED PARTNERSHIP</div>
-                    <div>เลขที่ 5/12 หมู่ 15 ตำบลคลองสอง อำเภอคลองหลวง จังหวัดปทุมธานี 12120</div>
-                    <div>Tel : 0-2102-1303, Mobile : 081-906-2079, 086-401-8534 | เลขประจำตัวผู้เสียภาษีอากร 0-1335-5400-1057</div>
-                </div>
-            </div>
-
-            <div class="title">หนังสือตักเตือนเป็นลายลักษณ์อักษร</div>
-
-            <div class="meta-row">
-                <div><b>เลขที่เอกสาร:</b> ${r.docNo || '-'}</div>
-                <div><b>วันที่ออกหนังสือ:</b> ${issueDateTxt}</div>
-            </div>
-
-            <div class="info-block">
-                <div><b>เรียน:</b> ${r.empName || '-'} (รหัสพนักงาน: ${r.empId || '-'})</div>
-                <div><b>ตำแหน่ง:</b> ${pos}</div>
-                <div><b>สิ่งที่แนบมาด้วย:</b> ${r.attachments || '-'}</div>
-            </div>
-
-            <p class="indent">เนื่องจากเมื่อวันที่ <b>${incidentDateTxt}</b> ท่านได้กระทำความผิดระเบียบข้อบังคับเกี่ยวกับการทำงานของห้างหุ้นส่วนจำกัด วีเคที แอนด์ ทรานสปอร์ต ดังรายละเอียดต่อไปนี้</p>
-
-            <div class="offense-box">
-                <div><b>1.</b> ${r.offense1 || '-'}</div>
-                ${(r.offense2 && r.offense2 !== '-') ? `<div style="margin-top:6px;"><b>2.</b> ${r.offense2}</div>` : ''}
-                <div style="margin-top:8px;font-size:12.5px;color:#444;"><b>หมายเหตุ:</b> ${r.notes || '-'}</div>
-            </div>
-
-            ${photoHtml}
-
-            <p class="indent">ห้างฯ จึงขอออกหนังสือตักเตือนฉบับนี้เพื่อให้ท่านปรับปรุงแก้ไขพฤติกรรมและปฏิบัติตามระเบียบข้อบังคับอย่างเคร่งครัด หากท่านยังคงกระทำความผิดซ้ำในลักษณะเดียวกันหรือฝ่าฝืนระเบียบอื่นอีก ห้างฯ มีความจำเป็นต้องพิจารณาลงโทษทางวินัยขั้นสูงขึ้นจนถึงขั้นเลิกจ้างโดยไม่จ่ายค่าชดเชยตามกฎหมายต่อไป (หนังสือเตือนฉบับนี้มีผลบังคับใช้ 1 ปี นับแต่วันที่กระทำผิด)</p>
-
-            <div class="sign-row">
-                <div class="sign-box">
-                    ลงชื่อ .......................................................<br>
-                    ( ${r.empName || '........................................'} )<br>
-                    พนักงานผู้รับทราบความผิด<br>
-                    วันที่ ........... / ........... / .................
-                </div>
-                <div class="sign-box">
-                    ลงชื่อ .......................................................<br>
-                    ( ${r.issuedBy || '........................................'} )<br>
-                    ผู้ออกหนังสือเตือน<br>
-                    วันที่ ........... / ........... / .................
-                </div>
-            </div>
-        </div>
+        ${typeof window.getPdfDownloadSnippet === 'function' ? window.getPdfDownloadSnippet('accPage', `รายงานอุบัติเหตุ_${a.docNo}.pdf`) : ''}
     </body></html>`);
     w.document.close();
 };
