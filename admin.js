@@ -517,13 +517,16 @@ window.renderTable = function(data) {
                 `<li><a class="dropdown-item small py-1" href="${emp.docs[c.key].url}" target="_blank">${c.name}</a></li>`
             ).join('');
             if (items) {
-                docHtml = `<div class="dropdown" onclick="event.stopPropagation()"><button class="btn btn-sm btn-link text-success p-0" data-bs-toggle="dropdown"><i class="bi bi-folder2-open fs-5"></i></button><ul class="dropdown-menu dropdown-menu-dark">${items}</ul></div>`;
+                docHtml = `<div class="dropdown"><button class="btn btn-sm btn-link text-success p-0" data-bs-toggle="dropdown"><i class="bi bi-folder2-open fs-5"></i></button><ul class="dropdown-menu dropdown-menu-dark">${items}</ul></div>`;
             }
         }
 
         const tr = document.createElement('tr');
         tr.style.cursor = 'pointer';
-        tr.onclick = () => window.openModal('view', emp.id, emp);
+        tr.onclick = (e) => {
+            if (e.target.closest('.dropdown, button, a')) return;
+            window.openModal('view', emp.id, emp);
+        };
         tr.innerHTML = `
             <td class="ps-4"><span class="font-monospace text-success fw-bold">${emp.id}</span></td>
             <td><div class="fw-bold text-white">${emp.name}</div><div class="small text-secondary">${emp.nickname || '-'} | ${window.calcAge(emp.birthDate)}</div>${yardBadge}</td>
