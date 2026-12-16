@@ -535,6 +535,33 @@
                                 <label class="small text-muted mb-1 fw-bold">ความเสียหาย *</label>
                                 <input type="text" class="form-control bg-dark text-light border-secondary" id="accDamage" required>
                             </div>
+                            <div class="col-md-4">
+                                <label class="small text-muted mb-1 fw-bold">มีผู้ได้รับบาดเจ็บหรือไม่? *</label>
+                                <select class="form-select bg-dark text-light border-secondary" id="accHasInjury" onchange="window.calcAccSeverityPreview()" required>
+                                    <option value="NO" selected>ไม่มีผู้ได้รับบาดเจ็บ</option>
+                                    <option value="YES">มีผู้ได้รับบาดเจ็บ</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4" id="divUserAccSeverity" style="display:none;">
+                                <label class="small text-muted mb-1 fw-bold">ลักษณะการบาดเจ็บ *</label>
+                                <select class="form-select bg-dark text-light border-warning" id="accInjurySeverity" onchange="window.calcAccSeverityPreview()">
+                                    <option value="บาดเจ็บเล็กน้อย (ไม่หยุดงาน)">บาดเจ็บเล็กน้อย (ไม่หยุดงาน)</option>
+                                    <option value="หยุดงานไม่เกิน 3 วัน">หยุดงานไม่เกิน 3 วัน</option>
+                                    <option value="หยุดงานเกิน 3 วัน">หยุดงานเกิน 3 วัน / นอน รพ.</option>
+                                    <option value="สูญเสียอวัยวะ/ทุพพลภาพ">สูญเสียอวัยวะ / ทุพพลภาพ</option>
+                                    <option value="เสียชีวิต">เสียชีวิต</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4" id="divUserAccBodyPart" style="display:none;">
+                                <label class="small text-muted mb-1 fw-bold">อวัยวะที่บาดเจ็บ / อาการ</label>
+                                <input type="text" class="form-control bg-dark text-light border-warning" id="accBodyPart" placeholder="เช่น แขนถลอก, ขาแพลง">
+                            </div>
+                            <div class="col-12">
+                                <div id="accSeverityPreviewBox" class="p-2 px-3 rounded-3 small fw-bold d-flex justify-content-between align-items-center" style="background: rgba(5,150,105,0.1); border: 1px solid rgba(5,150,105,0.3); color: #047857;">
+                                    <span><i class="bi bi-speedometer2 me-1"></i>ระดับความร้ายแรง (คำนวณอัตโนมัติ):</span>
+                                    <span id="accSeverityBadge">ระดับ 1 : เล็กน้อย (ทรัพย์สิน)</span>
+                                </div>
+                            </div>
                             <div class="col-12">
                                 <label class="small text-muted mb-1 fw-bold">รายละเอียดเหตุการณ์ *</label>
                                 <textarea class="form-control bg-dark text-light border-secondary" id="accDetail" rows="3" required></textarea>
@@ -656,10 +683,10 @@
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-    <script src="api.js"></script>
-    <script src="admin.js"></script>
-    <script src="user.js?v=2"></script>
-    <script src="recruit.js"></script>
+    <script src="api.js?v=4"></script>
+    <script src="admin.js?v=4"></script>
+    <script src="user.js?v=4"></script>
+    <script src="recruit.js?v=4"></script>
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {

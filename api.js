@@ -605,7 +605,7 @@ window.callAPI = async function(payload) {
             timestamp: now.toISOString(), docno: docNo, empid: f.empId, empname: f.empName,
             issuedate: f.issueDate, incidentdate: f.incidentDate, offense1: f.offense1,
             offense2: f.offense2 || '-', attachments: f.attachments || '-', notes: f.notes || '',
-            issuedby: f.issuedBy, pdfurl: urls.length ? urls[0] : '-'
+            issuedby: f.issuedBy, pdfurl: urls.length ? urls.join(', ') : '-'
         }]);
         if (error) return { success: false, message: error.message };
         return { success: true, docNo, message: 'บันทึกใบเตือนเรียบร้อยแล้ว' };
@@ -1505,6 +1505,40 @@ window.toggleAccOther = function(selectId, divId) {
     if (val !== 'อื่นๆ ระบุ') input.value = '';
 };
 
+window.getAccidentSeverityMeta = function(hasInjury, injurySeverity) {
+    if (hasInjury !== 'YES') {
+        return { level: 1, label: 'ระดับ 1 : เล็กน้อย (ทรัพย์สิน)', bg: 'rgba(5,150,105,0.1)', border: 'rgba(5,150,105,0.3)', color: '#047857' };
+    }
+    const sev = String(injurySeverity || '');
+    if (sev.includes('เสียชีวิต') || sev.includes('สูญเสีย') || sev.includes('ทุพพลภาพ')) {
+        return { level: 4, label: 'ระดับ 4 : ร้ายแรงมาก (วิกฤต)', bg: 'rgba(185,28,28,0.15)', border: 'rgba(185,28,28,0.45)', color: '#991b1b' };
+    }
+    if (sev.includes('เกิน 3 วัน')) {
+        return { level: 3, label: 'ระดับ 3 : ร้ายแรง (สูง)', bg: 'rgba(220,38,38,0.12)', border: 'rgba(220,38,38,0.35)', color: '#dc2626' };
+    }
+    return { level: 2, label: 'ระดับ 2 : ปานกลาง (บาดเจ็บ)', bg: 'rgba(217,119,6,0.14)', border: 'rgba(217,119,6,0.38)', color: '#b45309' };
+};
+
+window.calcAccSeverityPreview = function() {
+    const hasInj = document.getElementById('accHasInjury')?.value || 'NO';
+    const sevSel = document.getElementById('accInjurySeverity');
+    const divSev = document.getElementById('divUserAccSeverity');
+    const divBody = document.getElementById('divUserAccBodyPart');
+    const box = document.getElementById('accSeverityPreviewBox');
+    const badge = document.getElementById('accSeverityBadge');
+
+    if (divSev) divSev.style.display = hasInj === 'YES' ? 'block' : 'none';
+    if (divBody) divBody.style.display = hasInj === 'YES' ? 'block' : 'none';
+
+    const meta = window.getAccidentSeverityMeta(hasInj, sevSel?.value);
+    if (box) {
+        box.style.background = meta.bg;
+        box.style.borderColor = meta.border;
+        box.style.color = meta.color;
+    }
+    if (badge) badge.innerText = meta.label;
+};
+
 window.openAccidentModal = function() {
     document.getElementById('accidentForm')?.reset();
     const timeSelect = document.getElementById('accTime');
@@ -1517,6 +1551,7 @@ window.openAccidentModal = function() {
     }
     document.getElementById('divCauseOther').style.display = 'none';
     document.getElementById('divCausedByOther').style.display = 'none';
+    window.calcAccSeverityPreview();
     new bootstrap.Modal(document.getElementById('accidentModal')).show();
 };
 
@@ -1526,6 +1561,14 @@ window.submitAccident = async function(e) {
     btn.disabled = true; btn.innerHTML = 'กำลังบันทึก...';
     try {
         const emp = window.currentUserData || window.currentUser || {};
+        const hasInj = document.getElementById('accHasInjury')?.value || 'NO';
+        const injSev = document.getElementById('accInjurySeverity')?.value || '-';
+        const bodyPart = document.getElementById('accBodyPart')?.value.trim() || '-';
+        const rawDetail = document.getElementById('accDetail').value.trim();
+        const finalDetail = hasInj === 'YES'
+            ? `${rawDetail} [OSH:YES|${injSev}|0|${bodyPart}|ฝ่ายขนส่ง]`
+            : rawDetail;
+
         const form = {
             empId: emp.id || emp.empId || '-', empName: emp.name || '-',
             accDate: document.getElementById('accDate').value, accTime: document.getElementById('accTime').value,
@@ -1533,7 +1576,7 @@ window.submitAccident = async function(e) {
             truckPlate: document.getElementById('accTruckPlate').value, trailerPlate: document.getElementById('accTrailerPlate').value || '-',
             cause: document.getElementById('accCause').value, causeOther: document.getElementById('accCauseOther').value,
             causedBy: document.getElementById('accCausedBy').value, causedByOther: document.getElementById('accCausedByOther').value,
-            damage: document.getElementById('accDamage').value, detail: document.getElementById('accDetail').value,
+            damage: document.getElementById('accDamage').value, detail: finalDetail,
             photoFile1: document.getElementById('accPhoto1')?.files[0] || null,
             photoFile2: document.getElementById('accPhoto2')?.files[0] || null
         };
