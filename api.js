@@ -1818,12 +1818,13 @@ window.getPdfDownloadSnippet = function(elementId, fileName) {
                     }
                     window.scrollTo(0, 0);
 
-                    const exactWidth = el.offsetWidth || 750;
+                    // ล็อกความกว้าง 730px ให้พอดีกระดาษ A4 แนวตั้ง (หัก margin 8mm ซ้าย-ขวาแล้วไม่กินขอบขวา)
+                    const pdfSafeWidth = 730;
                     stage = document.createElement('div');
                     stage.style.position = 'fixed';
                     stage.style.left = '0';
                     stage.style.top = '0';
-                    stage.style.width = exactWidth + 'px';
+                    stage.style.width = pdfSafeWidth + 'px';
                     stage.style.background = '#ffffff';
                     stage.style.zIndex = '-9999';
                     stage.style.pointerEvents = 'none';
@@ -1831,8 +1832,10 @@ window.getPdfDownloadSnippet = function(elementId, fileName) {
                     const clone = el.cloneNode(true);
                     clone.style.margin = '0';
                     clone.style.boxShadow = 'none';
-                    clone.style.width = exactWidth + 'px';
-                    clone.style.maxWidth = exactWidth + 'px';
+                    clone.style.width = pdfSafeWidth + 'px';
+                    clone.style.maxWidth = pdfSafeWidth + 'px';
+                    clone.style.padding = '12px 16px';
+                    clone.style.boxSizing = 'border-box';
 
                     segmentThaiDomForPdf(clone);
                     stage.appendChild(clone);
@@ -1841,7 +1844,7 @@ window.getPdfDownloadSnippet = function(elementId, fileName) {
                     await new Promise(r => setTimeout(r, 150));
 
                     const opt = {
-                        margin: [8, 8, 8, 8],
+                        margin: [7, 7, 7, 7],
                         filename: '${safeName}',
                         image: { type: 'jpeg', quality: 0.98 },
                         html2canvas: {
@@ -1853,8 +1856,8 @@ window.getPdfDownloadSnippet = function(elementId, fileName) {
                             scrollY: 0,
                             x: 0,
                             y: 0,
-                            width: exactWidth,
-                            windowWidth: exactWidth
+                            width: pdfSafeWidth,
+                            windowWidth: pdfSafeWidth
                         },
                         jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
                     };
