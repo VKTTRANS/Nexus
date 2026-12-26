@@ -1480,52 +1480,624 @@ window.renderDailyReadiness = function() {
     container.innerHTML = summaryCardsHtml + detailSectionsHtml;
 };
 
-window.exportDailyReadinessExcel = function() {
-    const list = window.currentReadinessList || [];
-    if (!list.length) {
-        return Swal.fire('แจ้งเตือน', 'ไม่มีข้อมูลพนักงานพร้อมทำงานสำหรับเงื่อนไขที่เลือก', 'warning');
+window._toLocalIsoDate = function(dateObj) {
+    const y = dateObj.getFullYear();
+    const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+    const d = String(dateObj.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+};
+
+window.getEmployeeOffDetailOnDate = function(emp, dateStr) {
+    if (!emp || emp.status !== 'Active') {
+        return { isOff: true, category: 'inactive', reasonLabel: emp?.status || 'ไม่ปกติ' };
     }
-    const dateStr = document.getElementById('readyCheckDate')?.value || new Date().toISOString().slice(0, 10);
+    const dObj = new Date(dateStr + 'T00:00:00');
+    if (isNaN(dObj.getTime())) return { isOff: false };
+
+    if (emp.startDate) {
+        const sObj = new Date(window.safeDate(emp.startDate) + 'T00:00:00');
+        if (!isNaN(sObj.getTime()) && dObj < sObj) {
+            return { isOff: true, category: 'holiday', reasonLabel: 'ยังไม่เริ่มงาน' };
+        }
+    }
+
+    const normId = String(emp.id || '').trim().toUpperCase();
+    const leaves = (window.allLeaveRequests || []).filter(l =>
+        String(l.userid || '').trim().toUpperCase() === normId &&
+        ['Approved', 'Pending'].includes(l.status) &&
+        dateStr >= window.safeDate(l.startdate) &&
+        dateStr <= window.safeDate(l.enddate)
+    );
+
+    const leaveOff = leaves.find(l => l.leavetype !== 'แจ้งมาทำงานวันหยุด');
+    if (leaveOff) {
+        return {
+            isOff: true,
+            category: 'leave',
+            reasonLabel: leaveOff.leavetype || 'ลางาน',
+            unit: leaveOff.leaveunit || 'เต็มวัน',
+            status: leaveOff.status,
+            startDate: window.safeDate(leaveOff.startdate),
+            endDate: window.safeDate(leaveOff.enddate)
+        };
+    }
+
+    if (window.hasFestivalReadyWorkOnDate(emp, dateStr)) {
+        return { isOff: false, isFestReady: true };
+    }
+
+    const holObj = (window.holidayDataMap || []).find(h => String(h.date || '').slice(0, 10) === dateStr);
+    const isSunday = dObj.getDay() === 0;
+    const isAltSat = emp.isAltSat && window.isAltSatOffAdmin(dObj);
+
+    const hasWorkEarn = leaves.some(l => l.leavetype === 'แจ้งมาทำงานวันหยุด');
+    if (hasWorkEarn && (isSunday || isAltSat || holObj)) {
+        return { isOff: false, isWorkEarn: true };
+    }
+
+    if (holObj) return { isOff: true, category: 'holiday', reasonLabel: `หยุดบริษัท (${holObj.name})` };
+    if (isSunday) return { isOff: true, category: 'holiday', reasonLabel: 'หยุดวันอาทิตย์' };
+    if (isAltSat) return { isOff: true, category: 'holiday', reasonLabel: 'หยุดเสาร์เว้นเสาร์' };
+
+    return { isOff: false };
+};
+
+window.calcReturnToWorkDate = function(emp, dateStr, offDetail) {
+    if (!emp || !dateStr) return '-';
+    if (offDetail?.category === 'leave' && offDetail.unit === 'ครึ่งวันเช้า' && offDetail.endDate === dateStr) {
+        return `${window.formatDate(dateStr)} (บ่าย)`;
+    }
+
+    let startCheckStr = dateStr;
+    if (offDetail?.endDate && offDetail.endDate > dateStr) {
+        startCheckStr = offDetail.endDate;
+    }
+
+    const cur = new Date(startCheckStr + 'T00:00:00');
+    if (isNaN(cur.getTime())) return '-';
+
+    const dayNames = ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'];
+    for (let i = 1; i <= 60; i++) {
+        cur.setDate(cur.getDate() + 1);
+        const iso = window._toLocalIsoDate(cur);
+        if (!window.isEmployeeOffOnDate(emp, iso)) {
+            return `${dayNames[cur.getDay()]} ${window.formatDate(iso)}`;
+        }
+    }
+    return 'เกิน 60 วัน';
+};
+
+window.toggleRdPdfCheckAll = function(cbName) {
+    const boxes = Array.from(document.querySelectorAll(`input[name="${cbName}"]`));
+    const allChecked = boxes.every(b => b.checked);
+    boxes.forEach(b => { b.checked = !allChecked; });
+    window.renderReadinessPdfReport();
+};
+
+window._getRdPdfCheckedState = function(cbName) {
+    const boxes = Array.from(document.querySelectorAll(`input[name="${cbName}"]`));
+    const values = boxes.filter(b => b.checked).map(b => b.value);
+    return { isAll: values.length === boxes.length, values };
+};
+
+window.openReadinessPdfModal = function() {
+    document.getElementById('rdPdfDate').value = document.getElementById('readyCheckDate')?.value || window._toLocalIsoDate(new Date());
+    const syncChecks = (cbName, val) => {
+        document.querySelectorAll(`input[name="${cbName}"]`).forEach(cb => {
+            cb.checked = (!val || val === 'ALL') ? true : (cb.value === val);
+        });
+    };
+    syncChecks('rdPdfYardCb', document.getElementById('readyYardFilter')?.value || 'ALL');
+    syncChecks('rdPdfGroupCb', document.getElementById('readyGroupFilter')?.value || 'ALL');
+    syncChecks('rdPdfTypeCb', document.getElementById('readyTypeFilter')?.value || 'ALL');
+    window.renderReadinessPdfReport();
+    window.showModalSafe('readinessPdfModal');
+};
+
+window.renderReadinessPdfReport = function() {
+    const container = document.getElementById('readinessPdfPrintArea');
+    if (!container) return;
+
+    const dateStr = document.getElementById('rdPdfDate')?.value || window._toLocalIsoDate(new Date());
+    const yardState = window._getRdPdfCheckedState('rdPdfYardCb');
+    const grpState = window._getRdPdfCheckedState('rdPdfGroupCb');
+    const typState = window._getRdPdfCheckedState('rdPdfTypeCb');
     const esc = v => String(v ?? '').replace(/&/g, '&').replace(/</g, '<').replace(/>/g, '>');
 
-    const rowsHtml = list.map((e, idx) => `
-        <tr>
-            <td style="border:1px solid #333;padding:4px;text-align:center;">${idx + 1}</td>
-            <td style="border:1px solid #333;padding:4px;text-align:center;mso-number-format:'\\@';">${esc(e.id)}</td>
-            <td style="border:1px solid #333;padding:4px 6px;">${esc(e.name)}${e.nickname ? ` (${esc(e.nickname)})` : ''}</td>
-            <td style="border:1px solid #333;padding:4px 6px;">${esc(e._yard)}</td>
-            <td style="border:1px solid #333;padding:4px 6px;">${esc(e._vehCat)}</td>
-            <td style="border:1px solid #333;padding:4px 6px;">${esc(e.position || '-')}</td>
-            <td style="border:1px solid #333;padding:4px;text-align:center;mso-number-format:'\\@';">${esc(e.truckPlate || '-')}</td>
-            <td style="border:1px solid #333;padding:4px;text-align:center;">${esc(e.employmentType || '-')}</td>
-            <td style="border:1px solid #333;padding:4px;text-align:center;">${e._isFestReady ? 'พร้อมรับงานเทศกาล' : 'พร้อมทำงาน'}</td>
-            <td style="border:1px solid #333;padding:4px;text-align:center;">${esc(e._yardSource)}</td>
-        </tr>`).join('');
+    const allYards = ['คลองหลวง ปทุมธานี', 'กิ่งแก้ว สมุทรปราการ', 'แหลมฉบัง ชลบุรี', 'ไม่ระบุลาน / ส่วนกลาง'];
+    const yardsOrder = yardState.isAll ? allYards : allYards.filter(y => yardState.values.includes(y));
 
-    const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="UTF-8"><style>td,th{font-family:Sarabun,Tahoma,sans-serif;font-size:12px;}</style></head><body>
-        <div style="font-weight:bold;font-size:15px;margin-bottom:4px;">รายงานพนักงานพร้อมทำงาน วันที่ ${esc(window.formatDate(dateStr))} (${list.length} คน)</div>
-        <table style="width:100%;border-collapse:collapse;">
+    const activeEmps = (window.allEmpData || [])
+        .filter(e => {
+            if (window.isSystemDummyAccount(e) || e.status !== 'Active') return false;
+            if (!grpState.isAll && !grpState.values.includes(e.empGroup)) return false;
+            if (!typState.isAll && !typState.values.includes(e.employmentType)) return false;
+            return true;
+        })
+        .map(emp => {
+            const zInfo = window.resolveYardZoneInfo(emp);
+            const offInfo = window.getEmployeeOffDetailOnDate(emp, dateStr);
+            return {
+                ...emp,
+                _yard: zInfo.yard,
+                _vehCat: window.resolveVehicleCategory(emp),
+                _off: offInfo,
+                _returnDate: offInfo.isOff ? window.calcReturnToWorkDate(emp, dateStr, offInfo) : '-'
+            };
+        })
+        .filter(emp => yardsOrder.includes(emp._yard));
+
+    const sortById = (a, b) => String(a.id || '').localeCompare(String(b.id || ''), 'th', { numeric: true });
+
+    let sumTotal = 0, sumReady = 0, sumLeave = 0, sumHol = 0;
+    const summaryRowsHtml = yardsOrder.map((y, idx) => {
+        const inYard = activeEmps.filter(e => e._yard === y);
+        const readyCnt = inYard.filter(e => !e._off.isOff).length;
+        const leaveCnt = inYard.filter(e => e._off.isOff && e._off.category === 'leave').length;
+        const holCnt = inYard.filter(e => e._off.isOff && e._off.category !== 'leave').length;
+        const offCnt = leaveCnt + holCnt;
+        const pct = inYard.length ? ((readyCnt / inYard.length) * 100).toFixed(1) : '0.0';
+        sumTotal += inYard.length;
+        sumReady += readyCnt;
+        sumLeave += leaveCnt;
+        sumHol += holCnt;
+        return `<tr>
+            <td style="border:1px solid #333;padding:3px;text-align:center;">${idx + 1}</td>
+            <td style="border:1px solid #333;padding:3px 6px;font-weight:bold;">${esc(y)}</td>
+            <td style="border:1px solid #333;padding:3px;text-align:center;font-weight:bold;">${inYard.length}</td>
+            <td style="border:1px solid #333;padding:3px;text-align:center;font-weight:bold;color:#0f5132;background:#eefaf3;">${readyCnt}</td>
+            <td style="border:1px solid #333;padding:3px;text-align:center;font-weight:bold;color:#842029;background:#fdf2f2;">${leaveCnt}</td>
+            <td style="border:1px solid #333;padding:3px;text-align:center;color:#664d03;">${holCnt}</td>
+            <td style="border:1px solid #333;padding:3px;text-align:center;font-weight:bold;">${offCnt}</td>
+            <td style="border:1px solid #333;padding:3px;text-align:center;font-weight:bold;">${pct}%</td>
+        </tr>`;
+    }).join('') || '<tr><td colspan="8" style="border:1px solid #333;padding:8px;text-align:center;color:#666;">- กรุณาติ๊กเลือกอย่างน้อย 1 ลาน -</td></tr>';
+
+    const totalOff = sumLeave + sumHol;
+    const totalPct = sumTotal ? ((sumReady / sumTotal) * 100).toFixed(1) : '0.0';
+
+    const yardSectionsHtml = yardsOrder.map(y => {
+        const inYard = activeEmps.filter(e => e._yard === y);
+        if (!inYard.length) return '';
+
+        const readyList = inYard.filter(e => !e._off.isOff).sort(sortById);
+        const offList = inYard.filter(e => e._off.isOff).sort((a, b) => {
+            const ca = a._off.category === 'leave' ? 0 : 1;
+            const cb = b._off.category === 'leave' ? 0 : 1;
+            if (ca !== cb) return ca - cb;
+            return sortById(a, b);
+        });
+        const leaveCnt = offList.filter(e => e._off.category === 'leave').length;
+        const holCnt = offList.length - leaveCnt;
+
+        const readyRowsHtml = readyList.length ? readyList.map((e, i) => `<tr>
+            <td style="border:1px solid #333;padding:2.5px 3px;text-align:center;">${i + 1}</td>
+            <td class="xl-text" style="border:1px solid #333;padding:2.5px 3px;text-align:center;font-weight:bold;">${esc(e.id)}</td>
+            <td style="border:1px solid #333;padding:2.5px 5px;">${esc(e.name)}${e.nickname ? ` (${esc(e.nickname)})` : ''}</td>
+            <td style="border:1px solid #333;padding:2.5px 4px;">${esc(e._vehCat)}</td>
+            <td class="xl-text" style="border:1px solid #333;padding:2.5px 3px;text-align:center;font-weight:bold;">${esc(e.truckPlate || '-')}</td>
+            <td style="border:1px solid #333;padding:2.5px 3px;text-align:center;">${esc(e.employmentType || '-')}</td>
+        </tr>`).join('') : '<tr><td colspan="6" style="border:1px solid #333;padding:8px;text-align:center;color:#666;">- ไม่มีพนักงานพร้อมทำงาน -</td></tr>';
+
+        const offRowsHtml = offList.length ? offList.map((e, i) => {
+            const isLeave = e._off.category === 'leave';
+            const periodTxt = isLeave
+                ? (e._off.startDate === e._off.endDate
+                    ? `${window.formatDate(e._off.startDate)} (${e._off.unit})`
+                    : `${window.formatDate(e._off.startDate)} - ${window.formatDate(e._off.endDate)}`)
+                : '-';
+            const rowBg = isLeave ? 'background:#fff9f9;' : '';
+            return `<tr style="${rowBg}">
+                <td style="border:1px solid #333;padding:2.5px 3px;text-align:center;">${i + 1}</td>
+                <td style="border:1px solid #333;padding:2.5px 5px;"><b>${esc(e.name)}</b>${e.nickname ? ` (${esc(e.nickname)})` : ''}<br><span style="font-size:9px;color:#555;">${esc(e.id)} | ${esc(e._vehCat)} | ${esc(e.truckPlate || '-')}</span></td>
+                <td style="border:1px solid #333;padding:2.5px 4px;font-weight:bold;color:${isLeave ? '#b02a37' : '#664d03'};">${esc(e._off.reasonLabel)}${isLeave ? `<div style="font-size:9px;font-weight:normal;color:#444;">${esc(periodTxt)}</div>` : ''}</td>
+                <td class="xl-text" style="border:1px solid #333;padding:2.5px 3px;text-align:center;font-weight:bold;color:#0a58ca;background:#eef6ff;white-space:nowrap;">${esc(e._returnDate)}</td>
+            </tr>`;
+        }).join('') : '<tr><td colspan="4" style="border:1px solid #333;padding:8px;text-align:center;color:#666;">- ไม่มีพนักงานลา/หยุดงาน -</td></tr>';
+
+        return `<div style="margin-top:12px;">
+            <div style="background:#f1f5f9;border:1px solid #333;border-left:5px solid #059669;padding:4px 10px;margin-bottom:6px;font-weight:bold;font-size:11.5px;display:flex;justify-content:space-between;align-items:center;page-break-after:avoid;">
+                <span>ลานปฏิบัติงาน : ${esc(y)} (ทั้งหมด ${inYard.length} คน)</span>
+                <span style="font-size:10.5px;">พร้อมทำงาน <span style="color:#0f5132;">${readyList.length} คน</span> | ลางาน <span style="color:#b02a37;">${leaveCnt} คน</span> | หยุดตามตาราง ${holCnt} คน</span>
+            </div>
+            <div style="display:flex;gap:10px;align-items:flex-start;">
+                <div style="width:55%;">
+                    <div style="font-weight:bold;margin-bottom:3px;font-size:10.8px;color:#0f5132;">พร้อมทำงาน (${readyList.length} คน)</div>
+                    <table style="width:100%;border-collapse:collapse;font-size:10px;">
+                        <thead>
+                            <tr style="background:#d1e7dd;">
+                                <th style="border:1px solid #333;padding:3px;width:26px;">#</th>
+                                <th style="border:1px solid #333;padding:3px;width:58px;">รหัส</th>
+                                <th style="border:1px solid #333;padding:3px;">ชื่อ-นามสกุล</th>
+                                <th style="border:1px solid #333;padding:3px;width:78px;">ประเภทรถ</th>
+                                <th style="border:1px solid #333;padding:3px;width:66px;">ทะเบียน</th>
+                                <th style="border:1px solid #333;padding:3px;width:48px;">สังกัด</th>
+                            </tr>
+                        </thead>
+                        <tbody>${readyRowsHtml}</tbody>
+                    </table>
+                </div>
+                <div style="width:45%;">
+                    <div style="font-weight:bold;margin-bottom:3px;font-size:10.8px;color:#842029;">ลา / หยุดงาน (${offList.length} คน)</div>
+                    <table style="width:100%;border-collapse:collapse;font-size:10px;">
+                        <thead>
+                            <tr style="background:#f8d7da;">
+                                <th style="border:1px solid #333;padding:3px;width:26px;">#</th>
+                                <th style="border:1px solid #333;padding:3px;">ชื่อ-นามสกุล / ทะเบียน</th>
+                                <th style="border:1px solid #333;padding:3px;width:120px;">ประเภทการลา / หยุด</th>
+                                <th style="border:1px solid #333;padding:3px;width:82px;background:#cfe2ff;">วันกลับมาทำงาน</th>
+                            </tr>
+                        </thead>
+                        <tbody>${offRowsHtml}</tbody>
+                    </table>
+                </div>
+            </div>
+        </div>`;
+    }).join('') || '<div style="text-align:center;padding:20px;color:#666;">- ไม่พบข้อมูลพนักงานตามเงื่อนไขที่เลือก -</div>';
+
+    const reportDateThai = window.formatThaiDateFull(dateStr + 'T00:00:00');
+    const printedAt = new Date().toLocaleString('th-TH', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+    const yardTxt = yardState.isAll ? 'ทุกลาน' : (yardState.values.map(y => y.split(' ')[0]).join(', ') || '-');
+    const grpTxt = grpState.isAll ? 'ทุกกลุ่มงาน' : (grpState.values.join(', ') || '-');
+    const typTxt = typState.isAll ? 'ทุกสังกัด' : (typState.values.join(', ') || '-');
+    const filterSubtitle = `ลาน: ${yardTxt} | กลุ่มงาน: ${grpTxt} | สังกัด: ${typTxt}`;
+
+    container.innerHTML = `<div style="font-family:Sarabun,sans-serif;color:#000;font-size:11px;">
+        <div style="text-align:center;margin-bottom:8px;border-bottom:2px solid #222;padding-bottom:6px;">
+            <div style="font-size:15.5px;font-weight:bold;">รายงานเช็กความพร้อมกำลังพลประจำวัน (MANPOWER READINESS REPORT)</div>
+            <div style="font-size:13px;font-weight:bold;">ห้างหุ้นส่วนจำกัด วีเคที แอนด์ ทรานสปอร์ต</div>
+            <div style="font-size:11px;color:#333;margin-top:2px;">ประจำวันที่ <b>${esc(reportDateThai)}</b> | ${esc(filterSubtitle)}</div>
+            <div style="font-size:10.5px;color:#555;">
+                ทั้งหมด <b>${sumTotal} คน</b> | พร้อมทำงาน <b style="color:#0f5132;">${sumReady} คน</b> | ลางาน <b style="color:#b02a37;">${sumLeave} คน</b> | หยุดตามตาราง <b>${sumHol} คน</b> (พิมพ์เมื่อ ${esc(printedAt)})
+            </div>
+        </div>
+
+        <div style="font-weight:bold;margin-bottom:4px;font-size:11.5px;">ส่วนที่ 1 : สรุปยอดกำลังพลแยกตามลานปฏิบัติงาน</div>
+        <table style="width:100%;border-collapse:collapse;margin-bottom:8px;font-size:10.5px;">
             <thead>
-                <tr style="background:#d1e7dd;">
-                    <th style="border:1px solid #333;padding:5px;">ลำดับ</th>
-                    <th style="border:1px solid #333;padding:5px;">รหัส</th>
-                    <th style="border:1px solid #333;padding:5px;">ชื่อ-นามสกุล</th>
-                    <th style="border:1px solid #333;padding:5px;">ลานปฏิบัติงาน</th>
-                    <th style="border:1px solid #333;padding:5px;">ประเภทรถ/งาน</th>
-                    <th style="border:1px solid #333;padding:5px;">ตำแหน่ง</th>
-                    <th style="border:1px solid #333;padding:5px;">ทะเบียนรถ</th>
-                    <th style="border:1px solid #333;padding:5px;">สังกัด</th>
-                    <th style="border:1px solid #333;padding:5px;">สถานะ</th>
-                    <th style="border:1px solid #333;padding:5px;">แหล่งข้อมูลลาน</th>
+                <tr style="background:#e9ecef;">
+                    <th style="border:1px solid #333;padding:4px;width:40px;">ลำดับ</th>
+                    <th style="border:1px solid #333;padding:4px;text-align:left;">ลานปฏิบัติงาน</th>
+                    <th style="border:1px solid #333;padding:4px;width:90px;">ทั้งหมด (คน)</th>
+                    <th style="border:1px solid #333;padding:4px;width:100px;background:#d1e7dd;">พร้อมทำงาน</th>
+                    <th style="border:1px solid #333;padding:4px;width:85px;background:#f8d7da;">ลางาน</th>
+                    <th style="border:1px solid #333;padding:4px;width:100px;background:#fff3cd;">หยุดตามตาราง</th>
+                    <th style="border:1px solid #333;padding:4px;width:90px;">รวมไม่อยู่</th>
+                    <th style="border:1px solid #333;padding:4px;width:85px;">% พร้อมทำงาน</th>
                 </tr>
             </thead>
-            <tbody>${rowsHtml}</tbody>
+            <tbody>
+                ${summaryRowsHtml}
+                <tr style="background:#cfe2ff;font-weight:bold;">
+                    <td colspan="2" style="border:1px solid #333;padding:4px 8px;text-align:right;">รวมทั้งสิ้น</td>
+                    <td style="border:1px solid #333;padding:4px;text-align:center;">${sumTotal}</td>
+                    <td style="border:1px solid #333;padding:4px;text-align:center;color:#0f5132;">${sumReady}</td>
+                    <td style="border:1px solid #333;padding:4px;text-align:center;color:#842029;">${sumLeave}</td>
+                    <td style="border:1px solid #333;padding:4px;text-align:center;">${sumHol}</td>
+                    <td style="border:1px solid #333;padding:4px;text-align:center;">${totalOff}</td>
+                    <td style="border:1px solid #333;padding:4px;text-align:center;">${totalPct}%</td>
+                </tr>
+            </tbody>
         </table>
-    </body></html>`;
+
+        ${yardSectionsHtml}
+
+        <div style="display:flex;justify-content:space-between;margin-top:18px;padding:0 40px;page-break-inside:avoid;">
+            <div style="text-align:center;">ลงชื่อ .................................................. ผู้จัดทำรายงาน<br>( .................................................. )<br>วันที่ ........ / ........ / ............</div>
+            <div style="text-align:center;">ลงชื่อ .................................................. หัวหน้าฝ่ายขนส่ง / ผู้อนุมัติ<br>( .................................................. )<br>วันที่ ........ / ........ / ............</div>
+        </div>
+    </div>`;
+};
+
+window._ensureHtml2Pdf = function() {
+    if (typeof window.html2pdf !== 'undefined') return Promise.resolve();
+    return new Promise((resolve, reject) => {
+        const sc = document.createElement('script');
+        sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js';
+        sc.onload = resolve;
+        sc.onerror = () => reject(new Error('โหลดไลบรารีสร้าง PDF ไม่สำเร็จ'));
+        document.head.appendChild(sc);
+    });
+};
+
+window._segmentThaiDomForPdf = function(root) {
+    if (!root || typeof Intl === 'undefined' || !Intl.Segmenter) return;
+    const seg = new Intl.Segmenter('th', { granularity: 'word' });
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+    const nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+
+    nodes.forEach(node => {
+        const txt = node.nodeValue;
+        if (!txt || !/[\u0E00-\u0E7F]/.test(txt)) return;
+        const p = node.parentElement;
+        if (!p || ['SCRIPT', 'STYLE'].includes(p.tagName)) return;
+
+        const frag = document.createDocumentFragment();
+        for (const part of seg.segment(txt)) {
+            const s = part.segment;
+            if (/^\s+$/.test(s)) {
+                frag.appendChild(document.createTextNode(s));
+            } else {
+                const sp = document.createElement('span');
+                sp.style.display = 'inline-block';
+                sp.style.whiteSpace = 'pre';
+                sp.style.letterSpacing = 'normal';
+                sp.textContent = s;
+                frag.appendChild(sp);
+            }
+        }
+        node.parentNode.replaceChild(frag, node);
+    });
+};
+
+window.exportReadinessOfflineHtml = function() {
+    const startStr = document.getElementById('rdPdfDate')?.value || window._toLocalIsoDate(new Date());
+    const endInput = document.getElementById('rdPdfEndDate')?.value;
+    const endStr = (endInput && endInput >= startStr) ? endInput : startStr;
+
+    const sDate = new Date(startStr + 'T00:00:00');
+    const eDate = new Date(endStr + 'T00:00:00');
+    const diffDays = Math.round((eDate - sDate) / 86400000) + 1;
+
+    if (diffDays < 1) return Swal.fire('วันที่ไม่ถูกต้อง', 'วันที่สิ้นสุดต้องไม่น้อยกว่าวันที่เริ่มต้น', 'warning');
+    if (diffDays > 31) return Swal.fire('ช่วงวันที่ยาวเกินไป', 'กรุณาเลือกช่วงวันที่ไม่เกิน 31 วันต่อไฟล์ครับ', 'warning');
+
+    const yardState = window._getRdPdfCheckedState('rdPdfYardCb');
+    const grpState = window._getRdPdfCheckedState('rdPdfGroupCb');
+    const typState = window._getRdPdfCheckedState('rdPdfTypeCb');
+    const esc = v => String(v ?? '').replace(/&/g, '&').replace(/</g, '<').replace(/>/g, '>');
+
+    const allYards = ['คลองหลวง ปทุมธานี', 'กิ่งแก้ว สมุทรปราการ', 'แหลมฉบัง ชลบุรี', 'ไม่ระบุลาน / ส่วนกลาง'];
+    const yardsOrder = yardState.isAll ? allYards : allYards.filter(y => yardState.values.includes(y));
+    const sortById = (a, b) => String(a.id || '').localeCompare(String(b.id || ''), 'th', { numeric: true });
+
+    const yardTxt = yardState.isAll ? 'ทุกลาน' : (yardState.values.map(y => y.split(' ')[0]).join(', ') || '-');
+    const grpTxt = grpState.isAll ? 'ทุกกลุ่มงาน' : (grpState.values.join(', ') || '-');
+    const typTxt = typState.isAll ? 'ทุกสังกัด' : (typState.values.join(', ') || '-');
+    const filterSubtitle = `ลาน: ${yardTxt} | กลุ่มงาน: ${grpTxt} | สังกัด: ${typTxt}`;
+    const printedAt = new Date().toLocaleString('th-TH', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+    const thDaysFull = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์'];
+    const thDaysShort = ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'];
+
+    const baseEmps = (window.allEmpData || [])
+        .filter(e => {
+            if (window.isSystemDummyAccount(e) || e.status !== 'Active') return false;
+            if (!grpState.isAll && !grpState.values.includes(e.empGroup)) return false;
+            if (!typState.isAll && !typState.values.includes(e.employmentType)) return false;
+            return true;
+        })
+        .map(emp => ({
+            ...emp,
+            _yard: window.resolveYardZoneInfo(emp).yard,
+            _vehCat: window.resolveVehicleCategory(emp)
+        }))
+        .filter(emp => yardsOrder.includes(emp._yard));
+
+    const pagesMap = {};
+    const dateOptions = [];
+    const cur = new Date(sDate);
+
+    while (cur <= eDate) {
+        const dIso = window._toLocalIsoDate(cur);
+        const dayFull = thDaysFull[cur.getDay()];
+        const dayShort = thDaysShort[cur.getDay()];
+        const thaiFull = window.formatThaiDateFull(dIso + 'T00:00:00');
+
+        const dayEmps = baseEmps.map(emp => {
+            const offInfo = window.getEmployeeOffDetailOnDate(emp, dIso);
+            return {
+                ...emp,
+                _off: offInfo,
+                _returnDate: offInfo.isOff ? window.calcReturnToWorkDate(emp, dIso, offInfo) : '-'
+            };
+        });
+
+        let sumTotal = 0, sumReady = 0, sumLeave = 0, sumHol = 0;
+        const summaryRowsHtml = yardsOrder.map((y, idx) => {
+            const inYard = dayEmps.filter(e => e._yard === y);
+            const readyCnt = inYard.filter(e => !e._off.isOff).length;
+            const leaveCnt = inYard.filter(e => e._off.isOff && e._off.category === 'leave').length;
+            const holCnt = inYard.filter(e => e._off.isOff && e._off.category !== 'leave').length;
+            const offCnt = leaveCnt + holCnt;
+            const pct = inYard.length ? ((readyCnt / inYard.length) * 100).toFixed(1) : '0.0';
+            sumTotal += inYard.length;
+            sumReady += readyCnt;
+            sumLeave += leaveCnt;
+            sumHol += holCnt;
+            return `<tr>
+                <td style="text-align:center;">${idx + 1}</td>
+                <td style="font-weight:bold;">${esc(y)}</td>
+                <td style="text-align:center;font-weight:bold;">${inYard.length}</td>
+                <td style="text-align:center;font-weight:bold;color:#0f5132;background:#eefaf3;">${readyCnt}</td>
+                <td style="text-align:center;font-weight:bold;color:#842029;background:#fdf2f2;">${leaveCnt}</td>
+                <td style="text-align:center;color:#664d03;">${holCnt}</td>
+                <td style="text-align:center;font-weight:bold;">${offCnt}</td>
+                <td style="text-align:center;font-weight:bold;">${pct}%</td>
+            </tr>`;
+        }).join('');
+
+        const totalOff = sumLeave + sumHol;
+        const totalPct = sumTotal ? ((sumReady / sumTotal) * 100).toFixed(1) : '0.0';
+
+        const yardSectionsHtml = yardsOrder.map(y => {
+            const inYard = dayEmps.filter(e => e._yard === y);
+            if (!inYard.length) return '';
+
+            const readyList = inYard.filter(e => !e._off.isOff).sort(sortById);
+            const offList = inYard.filter(e => e._off.isOff).sort((a, b) => {
+                const ca = a._off.category === 'leave' ? 0 : 1;
+                const cb = b._off.category === 'leave' ? 0 : 1;
+                if (ca !== cb) return ca - cb;
+                return sortById(a, b);
+            });
+            const leaveCnt = offList.filter(e => e._off.category === 'leave').length;
+            const holCnt = offList.length - leaveCnt;
+
+            const readyRowsHtml = readyList.length ? readyList.map((e, i) => `<tr>
+                <td style="text-align:center;">${i + 1}</td>
+                <td style="text-align:center;font-weight:bold;">${esc(e.id)}</td>
+                <td>${esc(e.name)}${e.nickname ? ` (${esc(e.nickname)})` : ''}</td>
+                <td>${esc(e._vehCat)}</td>
+                <td style="text-align:center;font-weight:bold;">${esc(e.truckPlate || '-')}</td>
+                <td style="text-align:center;">${esc(e.employmentType || '-')}</td>
+            </tr>`).join('') : '<tr><td colspan="6" style="padding:8px;text-align:center;color:#666;">- ไม่มีพนักงานพร้อมทำงาน -</td></tr>';
+
+            const offRowsHtml = offList.length ? offList.map((e, i) => {
+                const isLeave = e._off.category === 'leave';
+                const periodTxt = isLeave
+                    ? (e._off.startDate === e._off.endDate
+                        ? `${window.formatDate(e._off.startDate)} (${e._off.unit})`
+                        : `${window.formatDate(e._off.startDate)} - ${window.formatDate(e._off.endDate)}`)
+                    : '-';
+                return `<tr style="${isLeave ? 'background:#fff9f9;' : ''}">
+                    <td style="text-align:center;">${i + 1}</td>
+                    <td><b>${esc(e.name)}</b>${e.nickname ? ` (${esc(e.nickname)})` : ''}<br><span style="font-size:9px;color:#555;">${esc(e.id)} | ${esc(e._vehCat)} | ${esc(e.truckPlate || '-')}</span></td>
+                    <td style="font-weight:bold;color:${isLeave ? '#b02a37' : '#664d03'};">${esc(e._off.reasonLabel)}${isLeave ? `<div style="font-size:9px;font-weight:normal;color:#444;">${esc(periodTxt)}</div>` : ''}</td>
+                    <td style="text-align:center;font-weight:bold;color:#0a58ca;background:#eef6ff;white-space:nowrap;">${esc(e._returnDate)}</td>
+                </tr>`;
+            }).join('') : '<tr><td colspan="4" style="padding:8px;text-align:center;color:#666;">- ไม่มีพนักงานลา/หยุดงาน -</td></tr>';
+
+            return `<div class="yard-block">
+                <div class="yard-header">
+                    <span>ลานปฏิบัติงาน : ${esc(y)} (ทั้งหมด ${inYard.length} คน)</span>
+                    <span style="font-size:10.5px;">พร้อมทำงาน <span style="color:#0f5132;">${readyList.length} คน</span> | ลางาน <span style="color:#b02a37;">${leaveCnt} คน</span> | หยุดตามตาราง ${holCnt} คน</span>
+                </div>
+                <div class="two-col">
+                    <div class="col-left">
+                        <div class="sub-head" style="color:#0f5132;">พร้อมทำงาน (${readyList.length} คน)</div>
+                        <table class="tbl tbl-sm">
+                            <thead><tr style="background:#d1e7dd;"><th width="26">#</th><th width="58">รหัส</th><th>ชื่อ-นามสกุล</th><th width="78">ประเภทรถ</th><th width="66">ทะเบียน</th><th width="48">สังกัด</th></tr></thead>
+                            <tbody>${readyRowsHtml}</tbody>
+                        </table>
+                    </div>
+                    <div class="col-right">
+                        <div class="sub-head" style="color:#842029;">ลา / หยุดงาน (${offList.length} คน)</div>
+                        <table class="tbl tbl-sm">
+                            <thead><tr style="background:#f8d7da;"><th width="26">#</th><th>ชื่อ-นามสกุล / ทะเบียน</th><th width="120">ประเภทการลา / หยุด</th><th width="82" style="background:#cfe2ff;">วันกลับมาทำงาน</th></tr></thead>
+                            <tbody>${offRowsHtml}</tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>`;
+        }).join('');
+
+        pagesMap[dIso] = `
+            <div class="doc-head">
+                <div class="doc-title">รายงานเช็กความพร้อมกำลังพลประจำวัน (MANPOWER READINESS REPORT)</div>
+                <div class="doc-comp">ห้างหุ้นส่วนจำกัด วีเคที แอนด์ ทรานสปอร์ต</div>
+                <div class="date-banner">ประจำวัน${dayFull}ที่ ${esc(thaiFull)}</div>
+                <div class="doc-meta">${esc(filterSubtitle)}</div>
+                <div class="doc-sum">
+                    ทั้งหมด <b>${sumTotal} คน</b> | พร้อมทำงาน <b style="color:#0f5132;">${sumReady} คน</b> | ลางาน <b style="color:#b02a37;">${sumLeave} คน</b> | หยุดตามตาราง <b>${sumHol} คน</b> (สร้างข้อมูลเมื่อ ${esc(printedAt)})
+                </div>
+            </div>
+            <div class="sub-head" style="color:#000;font-size:11.5px;">ส่วนที่ 1 : สรุปยอดกำลังพลแยกตามลานปฏิบัติงาน</div>
+            <table class="tbl" style="margin-bottom:8px;">
+                <thead>
+                    <tr style="background:#e9ecef;">
+                        <th width="40">ลำดับ</th><th style="text-align:left;">ลานปฏิบัติงาน</th><th width="90">ทั้งหมด (คน)</th>
+                        <th width="100" style="background:#d1e7dd;">พร้อมทำงาน</th><th width="85" style="background:#f8d7da;">ลางาน</th>
+                        <th width="100" style="background:#fff3cd;">หยุดตามตาราง</th><th width="90">รวมไม่อยู่</th><th width="85">% พร้อมทำงาน</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${summaryRowsHtml}
+                    <tr style="background:#cfe2ff;font-weight:bold;">
+                        <td colspan="2" style="text-align:right;padding-right:8px;">รวมทั้งสิ้น</td>
+                        <td style="text-align:center;">${sumTotal}</td>
+                        <td style="text-align:center;color:#0f5132;">${sumReady}</td>
+                        <td style="text-align:center;color:#842029;">${sumLeave}</td>
+                        <td style="text-align:center;">${sumHol}</td>
+                        <td style="text-align:center;">${totalOff}</td>
+                        <td style="text-align:center;">${totalPct}%</td>
+                    </tr>
+                </tbody>
+            </table>
+            ${yardSectionsHtml}
+            <div class="sign-row">
+                <div>ลงชื่อ .................................................. ผู้จัดทำรายงาน<br>( .................................................. )<br>วันที่ ........ / ........ / ............</div>
+                <div>ลงชื่อ .................................................. หัวหน้าฝ่ายขนส่ง / ผู้อนุมัติ<br>( .................................................. )<br>วันที่ ........ / ........ / ............</div>
+            </div>`;
+
+        dateOptions.push({
+            iso: dIso,
+            label: `${dayShort} ${window.formatDate(dIso)} — พร้อม ${sumReady} | ลา ${sumLeave} | หยุด ${sumHol}`
+        });
+
+        cur.setDate(cur.getDate() + 1);
+    }
+
+    const safeJson = JSON.stringify(pagesMap).replace(/<\/script/gi, '<\\/script');
+    const optHtml = dateOptions.map(o => `<option value="${o.iso}">${esc(o.label)}</option>`).join('');
+
+    const htmlDoc = `<!DOCTYPE html><html lang="th"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>รายงานกำลังพล_${startStr}_${endStr}</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+@page { size: A4 landscape; margin: 8mm 10mm; }
+* { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+body { font-family: 'Sarabun', Tahoma, sans-serif; margin: 0; background: #e2e8f0; color: #000; font-size: 11px; }
+.topbar { position: sticky; top: 0; z-index: 100; background: #0f172a; color: #fff; padding: 10px 16px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; box-shadow: 0 4px 12px rgba(0,0,0,0.2); }
+.nav-grp { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.btn { border: none; border-radius: 999px; padding: 7px 14px; font-family: inherit; font-weight: 700; font-size: 12.5px; cursor: pointer; }
+.btn-nav { background: #334155; color: #fff; }
+.btn-nav:hover { background: #475569; }
+.btn-print { background: #ef4444; color: #fff; }
+.btn-print:hover { background: #dc2626; }
+select.date-sel { padding: 7px 12px; border-radius: 999px; border: 2px solid #10b981; font-family: inherit; font-weight: 700; font-size: 13px; color: #0f172a; background: #fff; min-width: 280px; }
+.sheet { max-width: 1120px; margin: 14px auto; background: #fff; padding: 18px 22px; border-radius: 8px; box-shadow: 0 6px 24px rgba(0,0,0,0.1); }
+.doc-head { text-align: center; border-bottom: 2px solid #222; padding-bottom: 8px; margin-bottom: 10px; }
+.doc-title { font-size: 16px; font-weight: 700; }
+.doc-comp { font-size: 13px; font-weight: 700; margin-top: 1px; }
+.date-banner { display: inline-block; margin: 6px 0 4px; padding: 4px 20px; background: #ecfdf5; border: 2px solid #059669; border-radius: 999px; font-size: 15px; font-weight: 700; color: #065f46; }
+.doc-meta { font-size: 11px; color: #333; }
+.doc-sum { font-size: 10.5px; color: #555; margin-top: 2px; }
+.tbl { width: 100%; border-collapse: collapse; font-size: 10.5px; }
+.tbl th, .tbl td { border: 1px solid #333; padding: 3px 5px; vertical-align: middle; }
+.tbl-sm { font-size: 10px; }
+.tbl-sm th, .tbl-sm td { padding: 2.5px 4px; }
+.yard-block { margin-top: 12px; }
+.yard-header { background: #f1f5f9; border: 1px solid #333; border-left: 5px solid #059669; padding: 4px 10px; margin-bottom: 6px; font-weight: 700; font-size: 11.5px; display: flex; justify-content: space-between; align-items: center; page-break-after: avoid; }
+.two-col { display: flex; gap: 10px; align-items: flex-start; }
+.col-left { width: 55%; }
+.col-right { width: 45%; }
+.sub-head { font-weight: 700; margin-bottom: 3px; font-size: 10.8px; }
+.sign-row { display: flex; justify-content: space-between; margin-top: 20px; padding: 0 40px; text-align: center; page-break-inside: avoid; }
+tr { page-break-inside: avoid; }
+thead { display: table-header-group; }
+@media (max-width: 820px) { .two-col { flex-direction: column; } .col-left, .col-right { width: 100%; } .sheet { margin: 8px; padding: 12px; } }
+@media print { .no-print { display: none !important; } body { background: #fff; } .sheet { max-width: 100%; margin: 0; padding: 0; box-shadow: none; border-radius: 0; } .two-col { flex-direction: row !important; } .col-left { width: 55% !important; } .col-right { width: 45% !important; } }
+</style></head><body>
+<div class="topbar no-print">
+    <div style="font-weight:700;font-size:14px;color:#34d399;">VKT Manpower Offline (${diffDays} วัน)</div>
+    <div class="nav-grp">
+        <button class="btn btn-nav" onclick="stepDate(-1)">◀ วันก่อนหน้า</button>
+        <select id="dateSel" class="date-sel" onchange="renderDay(this.value)">${optHtml}</select>
+        <button class="btn btn-nav" onclick="stepDate(1)">วันถัดไป ▶</button>
+    </div>
+    <button class="btn btn-print" onclick="window.print()">🖨️ พิมพ์ / บันทึก PDF หน้านี้</button>
+</div>
+<div class="sheet" id="reportRoot"></div>
+<script>
+const PAGES = ${safeJson};
+const KEYS = Object.keys(PAGES);
+function renderDay(d) {
+    document.getElementById('reportRoot').innerHTML = PAGES[d] || '';
+    document.getElementById('dateSel').value = d;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+function stepDate(delta) {
+    const sel = document.getElementById('dateSel');
+    const idx = KEYS.indexOf(sel.value) + delta;
+    if (idx >= 0 && idx < KEYS.length) renderDay(KEYS[idx]);
+}
+renderDay(KEYS[0]);
+<\/script></body></html>`;
 
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob(['\ufeff', html], { type: 'application/vnd.ms-excel;charset=utf-8;' }));
-    a.download = `VKT_Ready_Staff_${dateStr}.xls`;
+    a.href = URL.createObjectURL(new Blob(['\ufeff', htmlDoc], { type: 'text/html;charset=utf-8;' }));
+    a.download = startStr === endStr ? `VKT_Manpower_${startStr}.html` : `VKT_Manpower_${startStr}_to_${endStr}.html`;
     a.click();
 };
 
@@ -1886,14 +2458,21 @@ window.renderSafetyDoc6 = function() {
     </div>`;
 };
 
-window.printSafetyDoc = function(elementId, docTitle) {
+window.printSafetyDoc = function(elementId, docTitle, orientation = 'portrait') {
     const el = document.getElementById(elementId);
     if (!el) return;
-    const w = window.open('', '_blank', 'width=1100,height=800');
+    const w = window.open('', '_blank', 'width=1200,height=850');
     if (!w) return;
-    w.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>${docTitle}</title>
-        <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;700&display=swap" rel="stylesheet">
-        <style>@page{size:A4 portrait;margin:10mm;}body{font-family:Sarabun,sans-serif;margin:0;color:#000;background:#fff;}tr{page-break-inside:avoid;}thead{display:table-header-group;}</style>
+    const pageOri = orientation === 'landscape' ? 'landscape' : 'portrait';
+    w.document.write(`<!DOCTYPE html><html lang="th"><head><meta charset="UTF-8"><title>${docTitle}</title>
+        <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+        <style>
+            @page { size: A4 ${pageOri}; margin: 8mm 10mm; }
+            * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+            body { font-family: 'Sarabun', sans-serif; margin: 0; color: #000; background: #fff; }
+            tr { page-break-inside: avoid; }
+            thead { display: table-header-group; }
+        </style>
     </head><body>${el.innerHTML}<script>window.onload=function(){setTimeout(function(){window.print();},400);};<\/script></body></html>`);
     w.document.close();
 };

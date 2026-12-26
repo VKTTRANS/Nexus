@@ -271,6 +271,9 @@
                     </div>
                     <div class="ms-auto d-flex align-items-center gap-2 flex-wrap">
                         <span class="badge bg-success text-dark fs-6 px-3 py-2 rounded-pill" id="readyTotalBadge">พร้อมทำงาน 0 คน</span>
+                        <button type="button" class="btn btn-sm btn-danger rounded-pill px-3 fw-bold text-nowrap" onclick="window.openReadinessPdfModal()">
+                            <i class="bi bi-file-earmark-pdf-fill me-1"></i>Export PDF (แนวนอน)
+                        </button>
                         <button type="button" class="btn btn-sm btn-outline-success rounded-pill px-3 fw-bold text-nowrap" onclick="window.exportDailyReadinessExcel()">
                             <i class="bi bi-file-earmark-excel-fill me-1"></i>Export Excel
                         </button>
@@ -845,6 +848,91 @@
             </div>
         </div>
     </div>
+
+    <div class="modal fade admin-popup-modal" id="readinessPdfModal" tabindex="-1">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content border-neon-success">
+            <div class="modal-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <h5 class="modal-title fw-bold text-success mb-0">
+                    <i class="bi bi-file-earmark-pdf-fill me-2"></i>รายงานเช็กความพร้อมกำลังพล (แนวนอน 2 ฝั่ง)
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="p-3 mb-3 rounded border border-secondary border-opacity-25 bg-black bg-opacity-50">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pb-2 mb-2 border-bottom border-secondary border-opacity-25">
+                        <div class="d-flex flex-wrap align-items-center gap-2">
+                            <label class="small text-muted fw-bold text-nowrap mb-0">วันที่:</label>
+                            <input type="date" id="rdPdfDate" class="form-control form-control-sm text-warning fw-bold" style="width:150px;" onchange="window.renderReadinessPdfReport()">
+                            <label class="small text-muted fw-bold text-nowrap mb-0">ถึง (สำหรับ HTML):</label>
+                            <input type="date" id="rdPdfEndDate" class="form-control form-control-sm text-info fw-bold" style="width:150px;">
+                        </div>
+                        <div class="d-flex align-items-center gap-2 flex-wrap">
+                            <button type="button" class="btn btn-sm btn-outline-info rounded-pill px-3 fw-bold text-nowrap" onclick="window.exportSafetyDocExcel('readinessPdfPrintArea', 'รายงานกำลังพล_เช็กพร้อมทำงาน')">
+                                <i class="bi bi-file-earmark-excel-fill me-1"></i>Excel
+                            </button>
+                            <button type="button" class="btn btn-sm btn-success text-dark rounded-pill px-3 fw-bold text-nowrap" onclick="window.exportReadinessOfflineHtml()">
+                                <i class="bi bi-filetype-html me-1"></i>HTML (เลือกวันได้)
+                            </button>
+                            <button type="button" class="btn btn-sm btn-primary rounded-pill px-3 fw-bold text-nowrap" onclick="window.downloadReadinessPdf(this)">
+                                <i class="bi bi-download me-1"></i>Download PDF
+                            </button>
+                            <button type="button" class="btn btn-sm btn-danger rounded-pill px-3 fw-bold text-nowrap" onclick="window.printSafetyDoc('readinessPdfPrintArea', 'รายงานกำลังพล_เช็กพร้อมทำงาน', 'landscape')">
+                                <i class="bi bi-printer-fill me-1"></i>Print PDF
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="row g-2">
+                        <div class="col-lg-5 col-md-12">
+                            <div class="p-2 px-3 rounded border border-secondary border-opacity-25 bg-white bg-opacity-50 h-100">
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <span class="small fw-bold text-info">ลานปฏิบัติงาน</span>
+                                    <a href="javascript:void(0)" class="small text-success text-decoration-none fw-bold" onclick="window.toggleRdPdfCheckAll('rdPdfYardCb')">ทั้งหมด</a>
+                                </div>
+                                <div class="d-flex flex-wrap gap-3 small">
+                                    <label class="form-check-label d-flex align-items-center gap-1" style="cursor:pointer;"><input type="checkbox" class="form-check-input m-0" name="rdPdfYardCb" value="คลองหลวง ปทุมธานี" checked onchange="window.renderReadinessPdfReport()"> คลองหลวง</label>
+                                    <label class="form-check-label d-flex align-items-center gap-1" style="cursor:pointer;"><input type="checkbox" class="form-check-input m-0" name="rdPdfYardCb" value="กิ่งแก้ว สมุทรปราการ" checked onchange="window.renderReadinessPdfReport()"> กิ่งแก้ว</label>
+                                    <label class="form-check-label d-flex align-items-center gap-1" style="cursor:pointer;"><input type="checkbox" class="form-check-input m-0" name="rdPdfYardCb" value="แหลมฉบัง ชลบุรี" checked onchange="window.renderReadinessPdfReport()"> แหลมฉบัง</label>
+                                    <label class="form-check-label d-flex align-items-center gap-1" style="cursor:pointer;"><input type="checkbox" class="form-check-input m-0" name="rdPdfYardCb" value="ไม่ระบุลาน / ส่วนกลาง" checked onchange="window.renderReadinessPdfReport()"> ไม่ระบุลาน</label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-lg-4 col-md-7">
+                            <div class="p-2 px-3 rounded border border-secondary border-opacity-25 bg-white bg-opacity-50 h-100">
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <span class="small fw-bold text-warning">กลุ่มงาน</span>
+                                    <a href="javascript:void(0)" class="small text-success text-decoration-none fw-bold" onclick="window.toggleRdPdfCheckAll('rdPdfGroupCb')">ทั้งหมด</a>
+                                </div>
+                                <div class="d-flex flex-wrap gap-3 small">
+                                    <label class="form-check-label d-flex align-items-center gap-1" style="cursor:pointer;"><input type="checkbox" class="form-check-input m-0" name="rdPdfGroupCb" value="พขร." checked onchange="window.renderReadinessPdfReport()"> พขร.</label>
+                                    <label class="form-check-label d-flex align-items-center gap-1" style="cursor:pointer;"><input type="checkbox" class="form-check-input m-0" name="rdPdfGroupCb" value="เด็กรถ,โฟร์คลิฟ" checked onchange="window.renderReadinessPdfReport()"> เด็กรถ,โฟร์คลิฟ</label>
+                                    <label class="form-check-label d-flex align-items-center gap-1" style="cursor:pointer;"><input type="checkbox" class="form-check-input m-0" name="rdPdfGroupCb" value="ออฟฟิศ" checked onchange="window.renderReadinessPdfReport()"> ออฟฟิศ</label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-lg-3 col-md-5">
+                            <div class="p-2 px-3 rounded border border-secondary border-opacity-25 bg-white bg-opacity-50 h-100">
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <span class="small fw-bold text-success">สังกัด</span>
+                                    <a href="javascript:void(0)" class="small text-success text-decoration-none fw-bold" onclick="window.toggleRdPdfCheckAll('rdPdfTypeCb')">ทั้งหมด</a>
+                                </div>
+                                <div class="d-flex flex-wrap gap-3 small">
+                                    <label class="form-check-label d-flex align-items-center gap-1" style="cursor:pointer;"><input type="checkbox" class="form-check-input m-0" name="rdPdfTypeCb" value="VKT" checked onchange="window.renderReadinessPdfReport()"> VKT</label>
+                                    <label class="form-check-label d-flex align-items-center gap-1" style="cursor:pointer;"><input type="checkbox" class="form-check-input m-0" name="rdPdfTypeCb" value="รถร่วม" checked onchange="window.renderReadinessPdfReport()"> รถร่วม</label>
+                                    <label class="form-check-label d-flex align-items-center gap-1" style="cursor:pointer;"><input type="checkbox" class="form-check-input m-0" name="rdPdfTypeCb" value="VKT/รถร่วม" checked onchange="window.renderReadinessPdfReport()"> VKT/รถร่วม</label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div id="readinessPdfPrintArea" class="p-3 rounded bg-white text-dark" style="overflow-x: auto;"></div>
+            </div>
+        </div>
+    </div>
+</div>
 
     <div class="modal fade admin-popup-modal" id="safetyDoc6Modal" tabindex="-1">
         <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
