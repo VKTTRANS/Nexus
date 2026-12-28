@@ -1296,11 +1296,14 @@
             <div class="modal-content border-neon-warning">
                 <div class="modal-header d-flex justify-content-between align-items-center gap-2 flex-wrap">
                     <h5 class="modal-title fw-bold text-warning mb-0"><i class="bi bi-calendar-x me-2"></i>จัดการวันหยุดบริษัทประจำปี</h5>
-                    <div class="d-flex align-items-center gap-2">
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
                         <label class="small text-muted mb-0">เลือกปี:</label>
                         <select id="holidayModalYearFilter" class="form-select form-select-sm bg-dark text-warning border-warning rounded-pill w-auto px-3" onchange="window.syncHolidayYearFilter('modal', this.value)">
                             <option value="all">ทุกปี</option>
                         </select>
+                        <button type="button" class="btn btn-sm btn-danger rounded-pill px-3 fw-bold" onclick="window.exportHolidayCalendarPDF()">
+                            <i class="bi bi-file-earmark-pdf-fill me-1"></i>Export PDF ปฏิทิน
+                        </button>
                         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
                     </div>
                 </div>

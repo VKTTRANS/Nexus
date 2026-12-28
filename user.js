@@ -2428,3 +2428,238 @@ window.printAccidentOnFly = function(docNo, accObj = null) {
     </body></html>`);
     w.document.close();
 };
+
+window.u_exportHolidayCalendarPDF = function() {
+    const selVal = document.getElementById('u_balanceYearSelect')?.value;
+    const year = selVal ? parseInt(selVal, 10) : new Date().getFullYear();
+    const thYear = year + 543;
+    const showSatOff = !!(window.currentUserData && window.currentUserData.isAltSat);
+
+    const holidays = (window.u_holidayDataMap || [])
+        .filter(h => String(h.date || '').startsWith(`${year}-`))
+        .sort((a, b) => String(a.date).localeCompare(String(b.date)));
+
+    const shortenHolidayName = (raw) => {
+        let s = String(raw || '').trim();
+        const isSub = s.includes('ชดเชย');
+        s = s.replace(/\s*\([^)]*\)/g, '').trim();
+
+        let shortName = s;
+        if (s.includes('สุทิดา') || s.includes('พระราชินี')) shortName = 'วันเฉลิมฯ พระราชินี';
+        else if (s.includes('พระเจ้าอยู่หัว') || s.includes('วชิราลงกรณ')) shortName = 'วันเฉลิมฯ ร.10';
+        else if (s.includes('สวรรคต') || s.includes('นวมินทร')) shortName = 'วันนวมินทรมหาราช (ร.9)';
+        else if (s.includes('วันพ่อ') || s.includes('พระบรมราชสมภพ')) shortName = 'วันพ่อแห่งชาติ / วันชาติ';
+        else if (s.includes('วันแม่') || s.includes('สิริกิติ์')) shortName = 'วันแม่แห่งชาติ';
+        else if (s.includes('แรงงาน')) shortName = 'วันแรงงานแห่งชาติ';
+        else if (s.includes('ปิยมหาราช')) shortName = 'วันปิยมหาราช';
+        else if (s.includes('รัฐธรรมนูญ')) shortName = 'วันรัฐธรรมนูญ';
+        else if (s.includes('จักรี')) shortName = 'วันจักรี';
+        else if (s.includes('ฉัตรมงคล')) shortName = 'วันฉัตรมงคล';
+        else if (s.includes('อาสาฬหบูชา')) shortName = 'วันอาสาฬหบูชา';
+        else if (s.includes('เข้าพรรษา')) shortName = 'วันเข้าพรรษา';
+        else if (s.includes('วิสาขบูชา')) shortName = 'วันวิสาขบูชา';
+        else if (s.includes('มาฆบูชา')) shortName = 'วันมาฆบูชา';
+        else if (s.includes('สงกรานต์')) shortName = 'วันสงกรานต์';
+        else if (s.includes('ขึ้นปีใหม่')) shortName = 'วันขึ้นปีใหม่';
+        else if (s.includes('สิ้นปี')) shortName = 'วันสิ้นปี';
+        else if (s.includes('กรณีพิเศษ')) shortName = 'วันหยุดพิเศษ';
+        else shortName = s.replace(/^วันหยุดชดเชย\s*/g, '').trim();
+
+        return isSub ? `ชดเชย ${shortName}` : shortName;
+    };
+
+    const holMap = {};
+    holidays.forEach(h => {
+        const key = String(h.date).slice(0, 10);
+        const sName = shortenHolidayName(h.name);
+        holMap[key] = holMap[key] ? `${holMap[key]} / ${sName}` : sName;
+    });
+
+    const thMonths = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
+    const thMonthsShort = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+    const thDays = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'];
+
+    const monthsHtml = thMonths.map((mName, mIdx) => {
+        const firstDay = new Date(year, mIdx, 1).getDay();
+        const daysInMonth = new Date(year, mIdx + 1, 0).getDate();
+
+        let dayOfWeek = firstDay;
+        let rows = '<tr>';
+        for (let i = 0; i < firstDay; i++) rows += '<td class="empty"></td>';
+
+        for (let d = 1; d <= daysInMonth; d++) {
+            const iso = `${year}-${String(mIdx + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+            const dObj = new Date(year, mIdx, d);
+            const isHol = !!holMap[iso];
+            const isSun = dayOfWeek === 0;
+            const isSatOff = showSatOff && typeof window.u_isAltSatOff === 'function' && window.u_isAltSatOff(dObj);
+
+            const cls = isHol ? 'hol' : (isSun ? 'sun' : (isSatOff ? 'sat-off' : ''));
+            const titleTxt = holMap[iso] || (isSatOff ? 'วันเสาร์หยุด' : '');
+            rows += `<td class="${cls}" title="${titleTxt}">${d}</td>`;
+            dayOfWeek++;
+            if (dayOfWeek === 7 && d < daysInMonth) {
+                rows += '</tr><tr>';
+                dayOfWeek = 0;
+            }
+        }
+        if (dayOfWeek > 0 && dayOfWeek < 7) {
+            for (let i = dayOfWeek; i < 7; i++) rows += '<td class="empty"></td>';
+        }
+        rows += '</tr>';
+
+        return `
+            <div class="month-box">
+                <div class="month-title">${mName} ${thYear}</div>
+                <table class="cal-tbl">
+                    <thead><tr>${thDays.map((dn, idx) => `<th class="${idx === 0 ? 'sun-head' : ''}">${dn}</th>`).join('')}</tr></thead>
+                    <tbody>${rows}</tbody>
+                </table>
+            </div>`;
+    }).join('');
+
+    const listHtml = holidays.length
+        ? holidays.map((h, i) => {
+            const dObj = new Date(String(h.date).slice(0, 10) + 'T00:00:00');
+            const dTxt = isNaN(dObj) ? h.date : `${dObj.getDate()} ${thMonthsShort[dObj.getMonth()]} ${String(thYear).slice(-2)}`;
+            const shortName = shortenHolidayName(h.name);
+            return `<div class="hol-item"><span class="hol-num">${i + 1}.</span> <b class="hol-date">${dTxt}</b> : ${shortName}</div>`;
+        }).join('')
+        : '<div style="color:#666;text-align:center;">ยังไม่มีรายการวันหยุดในปีนี้</div>';
+
+    const satLegendHtml = showSatOff
+        ? '<span><span class="dot" style="background:#fef3c7;border:1px solid #f59e0b;"></span>วันเสาร์หยุด</span>'
+        : '';
+
+    const logoUrl = new URL('Logo VKT.jpg', window.location.href).href;
+    const fileName = `ปฏิทินวันหยุด_${thYear}.pdf`;
+    const w = window.open('', '_blank', 'width=1200,height=850');
+    if (!w) return;
+
+    w.document.write(`<!DOCTYPE html><html lang="th"><head><meta charset="UTF-8">
+        <title>ปฏิทินวันหยุดบริษัท_${thYear}</title>
+        <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"><\/script>
+        <style>
+            @page { size: A4 landscape; margin: 5mm; }
+            * { box-sizing: border-box; letter-spacing: normal !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+            body { font-family: 'Sarabun', sans-serif; color: #0f172a; margin: 0; background: #e2e8f0; padding: 10px 0; font-size: 11px; }
+            .toolbar { width: 1040px; max-width: 96%; margin: 0 auto 8px; display: flex; justify-content: flex-end; gap: 8px; }
+            .btn-dl { background: #0284c7; color: #fff; border: none; padding: 8px 18px; border-radius: 6px; font-family: 'Sarabun', sans-serif; font-weight: 700; font-size: 13px; cursor: pointer; }
+            .btn-dl:disabled { opacity: 0.6; cursor: wait; }
+            .btn-print { background: #dc2626; color: #fff; border: none; padding: 8px 18px; border-radius: 6px; font-family: 'Sarabun', sans-serif; font-weight: 700; font-size: 13px; cursor: pointer; }
+            .page {
+                width: 1040px;
+                height: 700px;
+                overflow: hidden;
+                margin: 0 auto;
+                background: #fff;
+                padding: 10px 14px;
+                box-shadow: 0 6px 20px rgba(0,0,0,0.08);
+                display: flex;
+                flex-direction: column;
+                justify-content: space-between;
+            }
+            .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #059669; padding-bottom: 5px; margin-bottom: 7px; flex-shrink: 0; }
+            .head-left { display: flex; align-items: center; gap: 10px; }
+            .head-left img { width: 42px; height: 42px; object-fit: cover; border-radius: 6px; border: 1px solid #cbd5e1; }
+            .legend { display: flex; gap: 14px; font-size: 12px; font-weight: 600; align-items: center; }
+            .dot { display: inline-block; width: 13px; height: 13px; border-radius: 3px; vertical-align: middle; margin-right: 5px; }
+            .cal-grid {
+                flex: 1;
+                display: grid;
+                grid-template-columns: repeat(4, 1fr);
+                grid-template-rows: repeat(3, 1fr);
+                gap: 6px 8px;
+                margin-bottom: 7px;
+                min-height: 0;
+            }
+            .month-box { border: 1px solid #cbd5e1; border-radius: 6px; overflow: hidden; display: flex; flex-direction: column; }
+            .month-title { background: #059669; color: #fff; text-align: center; font-weight: 700; padding: 2.5px 0; font-size: 11.5px; }
+            .cal-tbl { width: 100%; flex: 1; border-collapse: collapse; table-layout: fixed; text-align: center; font-size: 11px; }
+            .cal-tbl th { background: #f1f5f9; padding: 2px 0; font-weight: 700; border-bottom: 1px solid #cbd5e1; font-size: 10px; }
+            .cal-tbl th.sun-head { color: #dc2626; }
+            .cal-tbl td { padding: 1.5px 0; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+            .cal-tbl td.sun { color: #dc2626; font-weight: 600; background: #fef2f2; }
+            .cal-tbl td.sat-off { color: #b45309; font-weight: 700; background: #fef3c7; }
+            .cal-tbl td.hol { background: #dc2626; color: #fff; font-weight: 700; border-radius: 2px; }
+            .hol-summary { border: 1px solid #cbd5e1; border-radius: 6px; padding: 6px 12px; background: #f8fafc; flex-shrink: 0; }
+            .hol-summary-title { font-weight: 700; color: #059669; margin-bottom: 4px; font-size: 11.5px; }
+            .hol-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px 12px; font-size: 10.5px; line-height: 1.4; }
+            .hol-item { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+            .hol-num { color: #64748b; }
+            .hol-date { color: #b91c1c; }
+            @media print {
+                body { background: #fff; padding: 0; }
+                .no-print { display: none !important; }
+                .page { box-shadow: none; padding: 0; width: 100%; height: 195mm; }
+            }
+        </style>
+    </head><body>
+        <div class="toolbar no-print">
+            <button id="btnDownloadCalPdf" class="btn-dl" onclick="downloadCalendarPdf()">ดาวน์โหลด PDF ลงเครื่อง</button>
+            <button class="btn-print" onclick="window.print()">พิมพ์เอกสาร</button>
+        </div>
+        <div class="page" id="calendarPdfPage">
+            <div class="header">
+                <div class="head-left">
+                    <img src="${logoUrl}" crossorigin="anonymous" onerror="this.style.display='none'">
+                    <div>
+                        <div style="font-size:15.5px;font-weight:700;color:#059669;">ปฏิทินวันหยุดประจำปี พ.ศ. ${thYear} (${year})</div>
+                        <div style="font-size:11.5px;font-weight:600;">ห้างหุ้นส่วนจำกัด วีเคที แอนด์ ทรานสปอร์ต (รวม ${holidays.length} วัน)</div>
+                    </div>
+                </div>
+                <div class="legend">
+                    <span><span class="dot" style="background:#dc2626;"></span>วันหยุดบริษัท</span>
+                    ${satLegendHtml}
+                    <span><span class="dot" style="background:#fef2f2;border:1px solid #fca5a5;"></span>วันอาทิตย์</span>
+                </div>
+            </div>
+            <div class="cal-grid">${monthsHtml}</div>
+            <div class="hol-summary">
+                <div class="hol-summary-title">รายการวันหยุดบริษัทประจำปี พ.ศ. ${thYear} (ทั้งหมด ${holidays.length} วัน)</div>
+                <div class="hol-list">${listHtml}</div>
+            </div>
+        </div>
+        <script>
+            async function downloadCalendarPdf() {
+                const btn = document.getElementById('btnDownloadCalPdf');
+                const el = document.getElementById('calendarPdfPage');
+                btn.disabled = true;
+                btn.innerText = 'กำลังสร้างไฟล์ PDF...';
+                const oldMargin = el.style.margin;
+                try {
+                    if (document.fonts && document.fonts.ready) await document.fonts.ready;
+                    window.scrollTo(0, 0);
+                    el.style.margin = '0';
+                    const opt = {
+                        margin: [4, 4, 4, 4],
+                        filename: '${fileName}',
+                        image: { type: 'jpeg', quality: 0.98 },
+                        html2canvas: {
+                            scale: 2,
+                            useCORS: true,
+                            backgroundColor: '#ffffff',
+                            scrollX: 0,
+                            scrollY: 0,
+                            x: 0,
+                            y: 0,
+                            width: 1040,
+                            height: 700,
+                            windowWidth: 1040
+                        },
+                        jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' }
+                    };
+                    await html2pdf().set(opt).from(el).save();
+                } catch (e) {
+                    alert('ไม่สามารถดาวน์โหลดอัตโนมัติได้ กรุณากดปุ่ม พิมพ์เอกสาร แล้วเลือก Save as PDF');
+                } finally {
+                    el.style.margin = oldMargin;
+                    btn.disabled = false;
+                    btn.innerText = 'ดาวน์โหลด PDF ลงเครื่อง';
+                }
+            }
+        <\/script>
+    </body></html>`);
+    w.document.close();
+};
